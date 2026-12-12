@@ -120,3 +120,69 @@ describe('DAT-04 kiểu ô', () => {
     expect(rowVector(t, [null, 5.0, ''])).toEqual(['', '5']);
   });
 });
+
+describe('DAT-04 rowVector đối xứng máy - Sheet (mọi ColType)', () => {
+  const enumVals = [{ value: 'high', label: 'Cao' }];
+  const cases: { col: ColumnDef; rec: unknown; forms: unknown[] }[] = [
+    { col: col({ type: 'text' }), rec: 'abc', forms: ['abc', ' abc ', 'abc\r'] },
+    { col: col({ type: 'longtext' }), rec: 'a\nb', forms: ['a\r\nb', ' a\nb '] },
+    {
+      col: col({ type: 'date' }),
+      rec: '2026-12-12',
+      forms: ['2026-12-12', '12/12/2026', '2026-12-12T00:00:00.000Z', ' 2026-12-12 '],
+    },
+    { col: col({ type: 'time' }), rec: '08:05', forms: ['08:05', '8:05', '08:05:00'] },
+    { col: col({ type: 'int' }), rec: 5, forms: [5, '5', '5.0', ' 5 '] },
+    { col: col({ type: 'number' }), rec: 1.5, forms: [1.5, '1,5', '1.5', '1.50'] },
+    {
+      col: col({ type: 'bool' }),
+      rec: true,
+      forms: ['Có', 'có', 'x', 'X', 'TRUE', '1', 'yes', true],
+    },
+    { col: col({ type: 'bool' }), rec: false, forms: ['', null, false, '  '] },
+    {
+      col: col({ type: 'enum', values: enumVals }),
+      rec: 'high',
+      forms: ['Cao', 'cao', 'high', 'HIGH', ' Cao '],
+    },
+    {
+      col: col({ type: 'weekdays' }),
+      rec: [1, 3, 7],
+      forms: ['T2 T4 CN', 't2,t4,cn', 'cn t2 T4', 'T4, T2 CN T2'],
+    },
+    { col: col({ type: 'lines' }), rec: ['a', 'b'], forms: ['a\nb', 'a\r\nb', ' a \n\n b '] },
+  ];
+  for (const c of cases) {
+    it(`DAT-04 ${c.col.type} ${JSON.stringify(c.rec)}: mọi dạng Sheet cùng vector`, () => {
+      const t: TableDef = { key: 'k', sheet: 'S', prefix: 'k', cols: [c.col] };
+      const local = rowVector(t, recordToRow(t, { f: c.rec }, ctx));
+      for (const f of c.forms) expect(rowVector(t, [f as never]), String(f)).toEqual(local);
+    });
+  }
+  it('DAT-04 ô rỗng ở mọi kiểu cùng vector rỗng', () => {
+    const types = [
+      'text',
+      'longtext',
+      'date',
+      'time',
+      'int',
+      'number',
+      'bool',
+      'enum',
+      'weekdays',
+      'lines',
+    ] as const;
+    for (const type of types) {
+      const t: TableDef = { key: 'k', sheet: 'S', prefix: 'k', cols: [col({ type })] };
+      const local = rowVector(t, recordToRow(t, { f: undefined }, ctx));
+      for (const f of [null, '', ' ', false]) expect(rowVector(t, [f]), `${type}`).toEqual(local);
+    }
+  });
+  it('DAT-04 ngày/giờ có đuôi rác không được nhận', () => {
+    expect(() => fromCell(col({ type: 'date' }), '2026-12-12abc', ctx)).toThrow();
+    expect(() => fromCell(col({ type: 'time' }), '8:05abc', ctx)).toThrow();
+  });
+  it('DAT-04 NFC: nhãn gõ dạng NFD vẫn nhận', () => {
+    expect(fromCell(col({ type: 'bool' }), 'Có'.normalize('NFD'), ctx)).toBe(true);
+  });
+});

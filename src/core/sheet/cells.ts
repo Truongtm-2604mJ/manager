@@ -17,7 +17,7 @@ function norm(c: unknown): string {
   if (c == null || c === false) return '';
   if (c === true) return 'Có';
   if (typeof c === 'number') return Number.isFinite(c) ? String(c) : '';
-  return String(c).replace(/\r\n?/g, '\n').trim();
+  return String(c).normalize('NFC').replace(/\r\n?/g, '\n').trim();
 }
 
 export function headersOf(t: TableDef): string[] {
@@ -31,19 +31,26 @@ export function isDeleteMark(c: Cell): boolean {
   return DELETE_MARKS.has(s);
 }
 
-function dateOf(col: ColumnDef, s: string): string {
+function parseDate(s: string): string | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  const out = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
-  if (!isYmd(out)) bad(col, 'phải có dạng YYYY-MM-DD');
-  return out;
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[T ]\S*)?$/.exec(s);
+  const out = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : iso ? iso[1] : null;
+  return out !== null && isYmd(out) ? out : null;
+}
+
+function parseTime(s: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m) return null;
+  const t = `${m[1].padStart(2, '0')}:${m[2]}`;
+  return isHm(t) ? t : null;
+}
+
+function dateOf(col: ColumnDef, s: string): string {
+  return parseDate(s) ?? bad(col, 'phải có dạng YYYY-MM-DD');
 }
 
 function timeOf(col: ColumnDef, s: string): string {
-  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
-  if (!m) bad(col, 'phải có dạng HH:MM');
-  const t = `${m[1].padStart(2, '0')}:${m[2]}`;
-  if (!isHm(t)) bad(col, 'giờ không hợp lệ');
-  return t;
+  return parseTime(s) ?? bad(col, 'phải có dạng HH:MM');
 }
 
 function numberOf(col: ColumnDef, c: Cell, s: string): number {
@@ -165,22 +172,38 @@ export function recordToRow(t: TableDef, rec: Record<string, unknown>, ctx: RefL
   return t.cols.map((c) => toCell(c, rec[c.field], ctx));
 }
 
+const NO_REFS: RefLookup = {
+  exists: () => false,
+  idByName: () => null,
+  nameOf: () => '',
+};
+
 function canon(col: ColumnDef, c: Cell | undefined): string {
   const s = norm(c);
   if (s === '') return '';
-  if (col.type === 'int' || col.type === 'number') {
-    const x = Number(s.replace(',', '.'));
-    return Number.isFinite(x) ? String(x) : s;
+  if (col.ref) return s;
+  switch (col.type) {
+    case 'int':
+    case 'number': {
+      const x = Number(s.replace(',', '.'));
+      return Number.isFinite(x) ? String(x) : s;
+    }
+    case 'date':
+      return parseDate(s) ?? s;
+    case 'time':
+      return parseTime(s) ?? s;
+    case 'bool':
+    case 'enum':
+    case 'weekdays':
+    case 'lines':
+      try {
+        return norm(toCell(col, fromCell(col, c, NO_REFS), NO_REFS));
+      } catch {
+        return s;
+      }
+    default:
+      return s;
   }
-  if (col.type === 'date') {
-    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-    return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
-  }
-  if (col.type === 'time') {
-    const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
-    return m ? `${m[1].padStart(2, '0')}:${m[2]}` : s;
-  }
-  return s;
 }
 
 /** Vector so sánh: bỏ cột chỉ đọc, trim, số về chuỗi chuẩn. */

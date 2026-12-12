@@ -64,3 +64,21 @@ describe('DAT-04 đọc bảng Sheet', () => {
     expect(rec.id).toBe('d-2026-12-12');
   });
 });
+
+describe('DAT-04 cột thiếu / tiêu đề lạ', () => {
+  it('DAT-04 cột optional thiếu mà không có old thì không có khóa', () => {
+    const r = readSheetTable(t, { headers: ['Mã', 'Tên', 'Ngày'], rows: [['t1', 'a', '']] });
+    const rec = rowToRecord(t, r.rows[0], ctx);
+    expect(Object.hasOwn(rec, 'note')).toBe(false);
+  });
+  it('DAT-04 tiêu đề trùng tên thuộc tính Object không gây nhầm', () => {
+    const r = readSheetTable(t, { headers: ['Mã', 'Tên', 'Ngày'], rows: [['t1', 'a', '']] });
+    expect(Object.hasOwn(r.rows[0].obj, 'Ghi')).toBe(false);
+    const t3: TableDef = {
+      ...t,
+      cols: [{ header: 'constructor', field: 'c', type: 'text', optional: true }],
+    };
+    const r3 = readSheetTable(t3, { headers: ['Mã'], rows: [['t1']] });
+    expect(rowToRecord(t3, r3.rows[0], ctx)).toEqual({ id: 't1' });
+  });
+});

@@ -27,7 +27,7 @@ export function readSheetTable(
   rows.forEach((cells, i) => {
     const obj: Record<string, Cell> = {};
     have.forEach((h, j) => {
-      if (h !== '' && !(h in obj)) obj[h] = cells[j] ?? null;
+      if (h !== '' && !Object.hasOwn(obj, h)) obj[h] = cells[j] ?? null;
     });
     if (dataHeaders.every((h) => text(obj[h]) === '')) return;
     out.rows.push({
@@ -51,8 +51,9 @@ export function rowToRecord(
   const rec: Record<string, unknown> = {};
   for (const c of t.cols) {
     if (c.readOnly) continue;
-    if (!(c.header in row.obj)) rec[c.field] = old?.[c.field];
-    else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
+    if (!Object.hasOwn(row.obj, c.header)) {
+      if (old && Object.hasOwn(old, c.field)) rec[c.field] = old[c.field];
+    } else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
   }
   const id = row.id || (old?.id as string | undefined) || t.idFrom?.(rec) || '';
   if (id) rec.id = id;
