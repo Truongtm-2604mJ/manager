@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { lang, setLang, t } from '../core/i18n/i18n';
 import { FinanceHome } from '../finance/FinanceHome';
 import { PlanHome } from '../plan/PlanHome';
 import { MODULES, type ModuleId } from './modules';
@@ -31,12 +32,17 @@ export function App() {
             aria-selected={m.id === active}
             onClick={() => select(m.id)}
           >
-            {m.label}
+            {t(m.labelKey)}
           </button>
         ))}
       </div>
       <main class="content">{active === 'plan' ? <PlanHome /> : <FinanceHome />}</main>
-      <footer class="version">{versionLabel()}</footer>
+      <footer class="version">
+        <button type="button" onClick={() => setLang(lang.value === 'vi' ? 'en' : 'vi')}>
+          {t('app.lang.switch')}
+        </button>{' '}
+        {versionLabel()}
+      </footer>
     </div>
   );
 }
