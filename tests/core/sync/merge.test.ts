@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BaseRecord } from '../../../src/core/storage/types';
+import { headersOf } from '../../../src/core/sheet/cells';
+import type { TableDef } from '../../../src/core/sheet/types';
 import { merge } from '../../../src/core/sync/merge';
 import type { Base, PulledTables } from '../../../src/core/sync/types';
 import {
@@ -582,6 +584,153 @@ describe('core/sync/merge', () => {
     expect(pulled).toEqual(snapPulled);
     expect(w.local).toEqual(snapLocal);
     expect(w.base).toEqual(snapBase);
+  });
+
+  it('dòng lỗi trên trang thiếu cột optional → giữ giá trị máy ở cột đó qua hai lần đồng bộ', () => {
+    const w = world({ parents: [rec('p_a', { name: 'A', note: 'keep me' })] });
+    w.sync({}, T1);
+    const dropNote = (t: PulledTables) => {
+      const i = col(t, 'Cha', 'Ghi chú');
+      t['Cha'].headers.splice(i, 1);
+      for (const r of t['Cha'].rows) r.splice(i, 1);
+    };
+    const bad = w.edit((t) => {
+      setCell(t, 'Cha', 'p_a', 'Tên', 'x'.repeat(41));
+      dropNote(t);
+    });
+    const res = w.sync(bad, T2);
+    expect(res.report.rejected).toHaveLength(1);
+    expect(rowOf(res.tables, 'Cha', 'p_a')[col(res.tables, 'Cha', 'Ghi chú')]).toBe('keep me');
+    // người dùng sửa lại tên trên trang đầy đủ cột vừa nhận
+    const fixed = w.edit((t) => {
+      setCell(t, 'Cha', 'p_a', 'Tên', 'A2');
+      setCell(t, 'Cha', 'p_a', TECH.note, '');
+    });
+    const res2 = w.sync(fixed, T3);
+    expect(res2.ops).toEqual([
+      {
+        store: 'parents',
+        put: expect.objectContaining({ id: 'p_a', name: 'A2', note: 'keep me' }),
+      },
+    ]);
+    w.sync(clone(w.sheet), T4);
+    expect(w.get('parents', 'p_a')).toMatchObject({ name: 'A2', note: 'keep me' });
+  });
+
+  it('idFrom: dòng mới mã trống có dấu Xóa trùng ngày bản ghi có sẵn → chỉ rơi khỏi Sheet', () => {
+    const w = seeded();
+    const pulled = w.edit((t) => {
+      setCell(t, 'Ngày', '2026-12-10', 'Nội dung', 'sửa trên Sheet');
+      addRow(t, 'Ngày', { 'Ngày viết': '10/12/2026', 'Nội dung': 'gõ nhầm', [TECH.del]: 'x' });
+    });
+    const res = w.sync(pulled, T2);
+    expect(res.ops).toEqual([
+      { store: 'days', put: expect.objectContaining({ id: '2026-12-10', body: 'sửa trên Sheet' }) },
+    ]);
+    expect(res.report.deleted).toBe(0);
+    expect(res.tables['Ngày'].rows.map((r) => [r[0], r[2]])).toEqual([
+      ['2026-12-10', 'sửa trên Sheet'],
+    ]);
+  });
+
+  for (const order of ['trước', 'sau']) {
+    it(`idFrom: dòng mã trống đứng ${order} dòng có Mã cùng ngày → dòng có Mã thắng, dòng mã trống bị từ chối`, () => {
+      const w = seeded();
+      const pulled = w.edit((t) => {
+        setCell(t, 'Ngày', '2026-12-10', 'Nội dung', 'sửa đúng');
+        const typed = t['Ngày'].headers.map((h) =>
+          h === 'Ngày viết' ? '10/12/2026' : h === 'Nội dung' ? 'gõ mới' : '',
+        );
+        if (order === 'trước') t['Ngày'].rows.unshift(typed);
+        else t['Ngày'].rows.push(typed);
+      });
+      const res = w.sync(pulled, T2);
+      expect(res.ops).toEqual([
+        { store: 'days', put: expect.objectContaining({ id: '2026-12-10', body: 'sửa đúng' }) },
+      ]);
+      expect(res.report.rejected).toEqual([
+        { sheet: 'Ngày', line: order === 'trước' ? 2 : 3, error: 'Mã bị trùng ở dòng khác' },
+      ]);
+      expect(res.tables['Ngày'].rows.map((r) => [r[0], r[2]])).toEqual([
+        ['2026-12-10', 'sửa đúng'],
+        ['', 'gõ mới'],
+      ]);
+    });
+  }
+
+  it('nameField tường minh: tham chiếu theo tên dùng trường đó', () => {
+    const tags: TableDef = {
+      key: 'tags',
+      sheet: 'Nhãn',
+      prefix: 't',
+      nameField: 'label',
+      cols: [
+        { header: 'Mô tả', field: 'desc', type: 'text' },
+        { header: 'Nhãn', field: 'label', type: 'text', required: true },
+      ],
+    };
+    const items: TableDef = {
+      key: 'items',
+      sheet: 'Mục',
+      prefix: 'i',
+      cols: [
+        { header: 'Nhãn', field: 'tagId', type: 'text', ref: { table: 'tags', by: 'name' } },
+        { header: 'Tên', field: 'title', type: 'text' },
+      ],
+    };
+    const res = merge({
+      tables: [tags, items],
+      local: {
+        tags: [rec('t_1', { desc: 'mô tả', label: 'Đỏ' })],
+        items: [rec('i_1', { tagId: 't_1', title: 'Một' })],
+      },
+      trashed: {},
+      pulled: {
+        Mục: {
+          headers: headersOf(items),
+          rows: [['', 'Đỏ', 'Hai', '', '', '']],
+        },
+      },
+      pulledAt: T1,
+      base: null,
+      now: T1,
+      newId: () => 'i_2',
+    });
+    expect(res.report.rejected).toEqual([]);
+    expect(res.ops).toEqual([{ store: 'items', put: { id: 'i_2', tagId: 't_1', title: 'Hai' } }]);
+    expect(res.tables['Mục'].rows[0][1]).toBe('Đỏ');
+  });
+
+  it('FR-DATA-03 Sửa lúc so theo thời điểm thật; Sửa lúc không đọc được → dùng thời điểm pull', () => {
+    const w = seeded();
+    w.local.children[0] = { ...w.local.children[0], title: 'Máy sửa', updatedAt: T3 } as BaseRecord;
+    // 2026-12-04T08:00+07:00 = 01:00Z, sau máy (T3 = 00:00Z) dù chuỗi so sánh khác
+    const res = w.sync(
+      w.edit((t) => {
+        setCell(t, 'Con', 'c_1', 'Tiêu đề', 'Sheet sửa');
+        setCell(t, 'Con', 'c_1', TECH.stamp, '2026-12-04T08:00:00+07:00');
+      }),
+      T4,
+      { pulledAt: T2 },
+    );
+    expect(res.ops[0]?.put).toMatchObject({ title: 'Sheet sửa' });
+
+    const w2 = seeded();
+    w2.local.children[0] = {
+      ...w2.local.children[0],
+      title: 'Máy sửa',
+      updatedAt: T3,
+    } as BaseRecord;
+    const res2 = w2.sync(
+      w2.edit((t) => {
+        setCell(t, 'Con', 'c_1', 'Tiêu đề', 'Sheet sửa');
+        setCell(t, 'Con', 'c_1', TECH.stamp, 'zzz không phải ngày');
+      }),
+      T4,
+      { pulledAt: T2 },
+    );
+    expect(res2.ops).toEqual([]);
+    expect(res2.report.overwrittenSheet).toBe(1);
   });
 
   it('newId mặc định dùng tiền tố bảng', () => {

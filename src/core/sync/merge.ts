@@ -41,9 +41,16 @@ function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** Trường tên của bảng (dùng cho tham chiếu theo tên): cột chữ đầu tiên không phải tham chiếu. */
+/** Trường tên của bảng (dùng cho tham chiếu theo tên): `nameField`, không có thì cột chữ đầu tiên không phải tham chiếu. */
 function nameField(t: TableDef | undefined): string {
-  return t?.cols.find((c) => c.type === 'text' && !c.ref && !c.readOnly)?.field ?? 'name';
+  return (
+    t?.nameField ?? t?.cols.find((c) => c.type === 'text' && !c.ref && !c.readOnly)?.field ?? 'name'
+  );
+}
+
+/** Thời điểm (ms) của chuỗi ISO; không đọc được → NaN. */
+function instant(s: unknown): number {
+  return typeof s === 'string' && s !== '' ? Date.parse(s) : NaN;
 }
 
 /**
@@ -143,16 +150,6 @@ export function merge(input: MergeInput): MergeResult {
     trash.get(t.key)?.delete(String(rec.id));
   };
 
-  /** Mã của dòng: cột Mã, hoặc suy từ trường (idFrom) khi Mã trống. Không suy được → ''. */
-  const idOf = (t: TableDef, row: SheetRow): string => {
-    if (row.id || !t.idFrom) return row.id;
-    try {
-      return String(rowToRecord(t, row, ctx).id ?? '');
-    } catch {
-      return '';
-    }
-  };
-
   // 1) Dấu Xóa, mọi bảng (cha trước con).
   for (const t of tables) {
     const tab = read.get(t.key)!;
@@ -160,9 +157,11 @@ export function merge(input: MergeInput): MergeResult {
     for (const row of tab.rows) {
       if (!row.del) continue;
       handled.add(row);
-      const id = idOf(t, row);
+      // Chỉ xóa khi dòng mang Mã tường minh của bản ghi có sẵn. Mã trống (kể cả bảng idFrom),
+      // mã lạ: rơi khỏi Sheet, không báo lỗi.
+      const id = row.id;
       const rec = id ? live(t.key).get(id) : undefined;
-      if (!rec) continue; // mã lạ hoặc dòng mới: rơi khỏi Sheet, không báo lỗi
+      if (!rec) continue;
       ops.push({ store: t.key, trash: id });
       live(t.key).delete(id);
       trash.get(t.key)?.set(id, rec);
@@ -177,6 +176,8 @@ export function merge(input: MergeInput): MergeResult {
     if (tab.skip) continue;
     const baseRows = base?.rows[t.key] ?? {};
     const seen = new Set<string>();
+    // Mã ghi tường minh trên trang: dòng mã trống suy ra trùng mã này luôn thua, bất kể thứ tự.
+    const explicit = new Set(tab.rows.filter((r) => r.id).map((r) => r.id));
     const missing = new Set(tab.missing);
     /** Ô để so sánh: cột thiếu trên Sheet lấy giá trị của bản ghi máy (hoặc thùng rác). */
     const cellsFor = (row: SheetRow, old: Rec | undefined): Cell[] => {
@@ -198,6 +199,10 @@ export function merge(input: MergeInput): MergeResult {
           continue;
         }
         id = String(fresh.id ?? '');
+        if (id && explicit.has(id)) {
+          reject(t, row, 'Mã bị trùng ở dòng khác');
+          continue;
+        }
       }
 
       if (id) {
@@ -243,9 +248,15 @@ export function merge(input: MergeInput): MergeResult {
       let takeSheet = sheetCh && !phoneCh;
       const conflict = sheetCh && phoneCh;
       if (conflict) {
-        const sheetTime = row.stamp && row.stamp > (base?.at ?? '') ? row.stamp : pulledAt;
-        const phoneTime = String(rec.updatedAt ?? '');
-        takeSheet = sheetTime >= phoneTime;
+        // So theo thời điểm thật; Sửa lúc không đọc được hoặc không mới hơn mốc → thời điểm pull.
+        const stamp = instant(row.stamp);
+        const baseAt = instant(base?.at);
+        const sheetTime =
+          !Number.isNaN(stamp) && (Number.isNaN(baseAt) || stamp > baseAt)
+            ? stamp
+            : instant(pulledAt);
+        const phoneTime = instant(rec.updatedAt);
+        takeSheet = Number.isNaN(phoneTime) || !(sheetTime < phoneTime);
         if (!takeSheet) report.overwrittenSheet++;
       }
       if (!takeSheet) continue;
@@ -290,12 +301,22 @@ export function merge(input: MergeInput): MergeResult {
     }
     report.toSheet += rows.length;
     const headers = headersOf(t);
-    for (const r of rej)
+    const missing = new Set(read.get(t.key)!.missing);
+    for (const r of rej) {
+      // Cột optional thiếu trên Sheet: điền giá trị của bản ghi máy (hoặc thùng rác) cùng mã,
+      // để lần sau ô trống không bị coi là Sheet đã xóa giá trị.
+      const id = r.keep || r.row.id;
+      const old = id ? (live(t.key).get(id) ?? trash.get(t.key)?.get(id)) : undefined;
+      const pc = old && missing.size ? recordToRow(t, old, ctx) : undefined;
       rows.push(
-        headers.map((h) =>
-          h === TECH.note ? r.error : h === TECH.stamp ? '' : (r.row.obj[h] ?? ''),
-        ),
+        headers.map((h, j) => {
+          if (h === TECH.note) return r.error;
+          if (h === TECH.stamp) return '';
+          if (pc && missing.has(h)) return pc[j - 1] ?? '';
+          return r.row.obj[h] ?? '';
+        }),
       );
+    }
     newBase.rows[t.key] = br;
     out[t.sheet] = { headers, rows };
   }

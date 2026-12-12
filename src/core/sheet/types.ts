@@ -35,6 +35,8 @@ export interface TableDef {
   /** Tiền tố newId. */
   prefix: string;
   cols: ColumnDef[];
+  /** Trường tên dùng cho tham chiếu theo tên; mặc định là cột chữ đầu tiên không phải tham chiếu. */
+  nameField?: string;
   /** Mã suy từ trường, ví dụ ngày. */
   idFrom?: (rec: Record<string, unknown>) => string;
   sort?: (a: Record<string, unknown>, b: Record<string, unknown>) => number;
