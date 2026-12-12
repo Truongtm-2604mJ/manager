@@ -3,7 +3,7 @@
 | Mục | Giá trị |
 |---|---|
 | Ngày | 12/12/2026 |
-| Trạng thái | Nháp, chờ người dùng duyệt |
+| Trạng thái | Đã duyệt 12/12/2026 |
 | Đặc tả gốc | `docs/requirements.md` (SRS 1.0, đã duyệt) — tài liệu này nói **làm thế nào**; đặc tả nói **làm gì**. Mâu thuẫn thì đặc tả đúng |
 | Ứng dụng cũ | Repo `ct02` (thư mục `../ct02`), vẫn chạy hằng ngày cho tới khi chuyển hẳn |
 
