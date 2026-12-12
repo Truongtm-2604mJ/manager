@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-gas/
+*.keystore
+*.jks
+.env*
+*.local.md
+.superpowers/
