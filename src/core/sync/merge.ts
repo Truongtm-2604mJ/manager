@@ -1,0 +1,304 @@
+import { headersOf, recordToRow, rowVector } from '../sheet/cells';
+import { readSheetTable, rowToRecord } from '../sheet/table';
+import type { Cell, RefLookup, SheetRow, TableDef } from '../sheet/types';
+import { TECH } from '../sheet/types';
+import type { BaseRecord } from '../storage/types';
+import { newId as coreNewId } from '../util/id';
+import type { Base, MergeOp, MergeReport, PulledTables } from './types';
+
+export interface MergeInput {
+  /** Thứ tự cha → con. */
+  tables: TableDef[];
+  /** Chỉ bản ghi chưa vào thùng rác. */
+  local: Record<string, BaseRecord[]>;
+  trashed: Record<string, BaseRecord[]>;
+  pulled: PulledTables;
+  pulledAt: string;
+  base: Base | null;
+  now: string;
+  newId?: (prefix: string) => string;
+}
+
+export interface MergeResult {
+  ops: MergeOp[];
+  tables: PulledTables;
+  base: Base;
+  report: MergeReport;
+  changedPhone: number;
+}
+
+type Rec = Record<string, unknown>;
+
+function key(s: unknown): string {
+  return s == null ? '' : String(s).normalize('NFC').trim();
+}
+
+function same(a: readonly string[] | undefined, b: readonly string[]): boolean {
+  return !!a && a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+function message(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** Trường tên của bảng (dùng cho tham chiếu theo tên): cột chữ đầu tiên không phải tham chiếu. */
+function nameField(t: TableDef | undefined): string {
+  return t?.cols.find((c) => c.type === 'text' && !c.ref && !c.readOnly)?.field ?? 'name';
+}
+
+/**
+ * Gộp ba bên: bản ghi trong máy, bảng trên Sheet và mốc lần trước.
+ * Hàm thuần: không sửa đầu vào; trả về thao tác ghi cho máy, các trang để gửi và mốc mới.
+ */
+export function merge(input: MergeInput): MergeResult {
+  const { tables, pulled, pulledAt, now } = input;
+  const base = input.base;
+  const makeId = input.newId ?? ((p: string) => coreNewId(p));
+  const defs = new Map(tables.map((t) => [t.key, t]));
+
+  // Trạng thái máy đang dựng trong lần gộp (bản sao, theo thứ tự gốc).
+  const cur = new Map<string, Map<string, Rec>>();
+  const trash = new Map<string, Map<string, Rec>>();
+  const storeKeys = new Set([...tables.map((t) => t.key), ...Object.keys(input.local)]);
+  for (const k of storeKeys) {
+    cur.set(k, new Map((input.local[k] ?? []).map((r) => [r.id, { ...r } as Rec])));
+    trash.set(k, new Map((input.trashed[k] ?? []).map((r) => [r.id, { ...r } as Rec])));
+  }
+  const live = (k: string): Map<string, Rec> => {
+    let m = cur.get(k);
+    if (!m) cur.set(k, (m = new Map()));
+    return m;
+  };
+
+  // Tên đã biết trước lần gộp (mốc và máy): để dòng con trên Sheet còn ghi tên cũ của cha vẫn tìm được cha.
+  const knownNames = new Map<string, Map<string, Set<string>>>();
+  const remember = (table: string, name: string, id: string): void => {
+    if (!name) return;
+    let byName = knownNames.get(table);
+    if (!byName) knownNames.set(table, (byName = new Map()));
+    let ids = byName.get(name);
+    if (!ids) byName.set(name, (ids = new Set()));
+    ids.add(id);
+  };
+  for (const k of storeKeys) {
+    const f = nameField(defs.get(k));
+    for (const r of input.local[k] ?? []) remember(k, key((r as unknown as Rec)[f]), r.id);
+    const t = defs.get(k);
+    const rows = base?.rows[k];
+    if (t && rows) {
+      const idx = t.cols.filter((c) => !c.readOnly).findIndex((c) => c.field === f);
+      if (idx >= 0) for (const [id, v] of Object.entries(rows)) remember(k, key(v[idx]), id);
+    }
+  }
+
+  const ctx: RefLookup = {
+    exists: (table, id) => live(table).has(id),
+    idByName: (table, name) => {
+      const n = key(name);
+      const f = nameField(defs.get(table));
+      const hits = [...live(table).values()]
+        .filter((r) => key(r[f]) === n)
+        .map((r) => String(r.id));
+      if (hits.length === 1) return hits[0];
+      if (hits.length > 1) return 'ambiguous';
+      const old = [...(knownNames.get(table)?.get(n) ?? [])].filter((id) => live(table).has(id));
+      if (old.length === 1) return old[0];
+      return old.length > 1 ? 'ambiguous' : null;
+    },
+    nameOf: (table, id) => {
+      const r = live(table).get(id);
+      return r ? key(r[nameField(defs.get(table))]) : '';
+    },
+  };
+
+  const report: MergeReport = {
+    fromSheet: 0,
+    created: 0,
+    deleted: 0,
+    toSheet: 0,
+    overwrittenPhone: 0,
+    overwrittenSheet: 0,
+    rejected: [],
+    ignoredSheets: [],
+  };
+  const ops: MergeOp[] = [];
+  const read = new Map(tables.map((t) => [t.key, readSheetTable(t, pulled[t.sheet])]));
+  /** Dòng bị từ chối; `keep` = giữ dòng Sheet thay cho bản trong máy và giữ mốc cũ. */
+  const rejected = new Map<string, { row: SheetRow; error: string; keep: string }[]>();
+  const handled = new Set<SheetRow>();
+  const deletedNow = new Map<string, Set<string>>();
+  for (const t of tables) {
+    rejected.set(t.key, []);
+    deletedNow.set(t.key, new Set());
+    if (read.get(t.key)!.skip) report.ignoredSheets.push(t.sheet);
+  }
+  const reject = (t: TableDef, row: SheetRow, error: string, keep = ''): void => {
+    rejected.get(t.key)!.push({ row, error, keep });
+    report.rejected.push({ sheet: t.sheet, line: row.line, error });
+    handled.add(row);
+  };
+  const put = (t: TableDef, rec: Rec): void => {
+    ops.push({ store: t.key, put: rec });
+    live(t.key).set(String(rec.id), rec);
+    trash.get(t.key)?.delete(String(rec.id));
+  };
+
+  /** Mã của dòng: cột Mã, hoặc suy từ trường (idFrom) khi Mã trống. Không suy được → ''. */
+  const idOf = (t: TableDef, row: SheetRow): string => {
+    if (row.id || !t.idFrom) return row.id;
+    try {
+      return String(rowToRecord(t, row, ctx).id ?? '');
+    } catch {
+      return '';
+    }
+  };
+
+  // 1) Dấu Xóa, mọi bảng (cha trước con).
+  for (const t of tables) {
+    const tab = read.get(t.key)!;
+    if (tab.skip) continue;
+    for (const row of tab.rows) {
+      if (!row.del) continue;
+      handled.add(row);
+      const id = idOf(t, row);
+      const rec = id ? live(t.key).get(id) : undefined;
+      if (!rec) continue; // mã lạ hoặc dòng mới: rơi khỏi Sheet, không báo lỗi
+      ops.push({ store: t.key, trash: id });
+      live(t.key).delete(id);
+      trash.get(t.key)?.set(id, rec);
+      deletedNow.get(t.key)!.add(id);
+      report.deleted++;
+    }
+  }
+
+  // 2) Thêm / sửa, cha trước con.
+  for (const t of tables) {
+    const tab = read.get(t.key)!;
+    if (tab.skip) continue;
+    const baseRows = base?.rows[t.key] ?? {};
+    const seen = new Set<string>();
+    const missing = new Set(tab.missing);
+    /** Ô để so sánh: cột thiếu trên Sheet lấy giá trị của bản ghi máy (hoặc thùng rác). */
+    const cellsFor = (row: SheetRow, old: Rec | undefined): Cell[] => {
+      if (!old || missing.size === 0) return row.cells;
+      const pc = recordToRow(t, old, ctx);
+      return row.cells.map((c, j) => (missing.has(t.cols[j].header) ? pc[j] : c));
+    };
+
+    for (const row of tab.rows) {
+      if (handled.has(row)) continue;
+
+      let id = row.id;
+      let fresh: Rec | undefined; // bản đã đọc khi phải suy mã
+      if (!id && t.idFrom) {
+        try {
+          fresh = rowToRecord(t, row, ctx);
+        } catch (e) {
+          reject(t, row, message(e));
+          continue;
+        }
+        id = String(fresh.id ?? '');
+      }
+
+      if (id) {
+        if (deletedNow.get(t.key)!.has(id)) continue; // đã xóa trong lần này
+        if (seen.has(id)) {
+          reject(t, row, 'Mã bị trùng ở dòng khác');
+          continue;
+        }
+        seen.add(id);
+      }
+
+      const rec = id ? live(t.key).get(id) : undefined;
+
+      if (!rec) {
+        const gone = id ? trash.get(t.key)?.get(id) : undefined;
+        const baseVec = id ? baseRows[id] : undefined;
+        // Đã từng gửi mà máy không còn (máy đã xóa): Sheet không đổi → để rơi khỏi Sheet.
+        if (baseVec && same(baseVec, rowVector(t, cellsFor(row, gone)))) continue;
+        try {
+          const parsed = rowToRecord(t, row, ctx, gone);
+          let next: Rec;
+          if (gone) {
+            next = { ...gone, ...parsed };
+            delete next.deletedAt;
+          } else {
+            next = { ...parsed };
+            if (!next.id) next.id = id || makeId(t.prefix);
+          }
+          put(t, next);
+          report.created++;
+        } catch (e) {
+          reject(t, row, message(e), id);
+        }
+        continue;
+      }
+
+      const sv = rowVector(t, cellsFor(row, rec));
+      const pv = rowVector(t, recordToRow(t, rec, ctx));
+      if (same(sv, pv)) continue;
+      const baseVec = baseRows[id] as string[] | undefined;
+      const sheetCh = baseVec ? !same(sv, baseVec) : true;
+      const phoneCh = baseVec ? !same(pv, baseVec) : false;
+      let takeSheet = sheetCh && !phoneCh;
+      const conflict = sheetCh && phoneCh;
+      if (conflict) {
+        const sheetTime = row.stamp && row.stamp > (base?.at ?? '') ? row.stamp : pulledAt;
+        const phoneTime = String(rec.updatedAt ?? '');
+        takeSheet = sheetTime >= phoneTime;
+        if (!takeSheet) report.overwrittenSheet++;
+      }
+      if (!takeSheet) continue;
+      try {
+        const parsed = rowToRecord(t, row, ctx, rec);
+        const next: Rec = { ...rec, ...parsed, id: rec.id };
+        const changed = Object.keys(parsed).some(
+          (k) => JSON.stringify(parsed[k]) !== JSON.stringify(rec[k]),
+        );
+        if (!changed) continue; // khác chỉ vì tên cha đổi: không có gì mới
+        if (conflict) report.overwrittenPhone++;
+        put(t, next);
+        report.fromSheet++;
+      } catch (e) {
+        reject(t, row, message(e), id);
+      }
+    }
+  }
+
+  // 3) Các trang để gửi và mốc mới.
+  const out: PulledTables = {};
+  const newBase: Base = { at: now, rows: {} };
+  for (const t of tables) {
+    const oldRows = base?.rows[t.key] ?? {};
+    if (read.get(t.key)!.skip) {
+      newBase.rows[t.key] = { ...oldRows };
+      continue;
+    }
+    const rej = rejected.get(t.key)!;
+    const keep = new Set(rej.map((r) => r.keep).filter(Boolean));
+    const recs = [...live(t.key).values()];
+    if (t.sort) recs.sort(t.sort);
+    const rows: Cell[][] = [];
+    const br: Record<string, string[]> = {};
+    for (const id of keep) if (oldRows[id]) br[id] = oldRows[id];
+    for (const rec of recs) {
+      const id = String(rec.id);
+      if (keep.has(id)) continue; // dòng Sheet đang lỗi thay chỗ bản trong máy tới khi được sửa
+      const cells = recordToRow(t, rec, ctx);
+      br[id] = rowVector(t, cells);
+      rows.push([id, ...cells.map((c) => c ?? ''), '', '', '']);
+    }
+    report.toSheet += rows.length;
+    const headers = headersOf(t);
+    for (const r of rej)
+      rows.push(
+        headers.map((h) =>
+          h === TECH.note ? r.error : h === TECH.stamp ? '' : (r.row.obj[h] ?? ''),
+        ),
+      );
+    newBase.rows[t.key] = br;
+    out[t.sheet] = { headers, rows };
+  }
+
+  return { ops, tables: out, base: newBase, report, changedPhone: ops.length };
+}
