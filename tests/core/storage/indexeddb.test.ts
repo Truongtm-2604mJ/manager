@@ -46,3 +46,65 @@ describe('indexedDbAdapter', () => {
     expect(snap.stores.tasks).toHaveLength(1);
   });
 });
+
+describe('indexedDbAdapter lỗi trong giao dịch và mở/nâng cấp', () => {
+  const bad = { createdAt: 'x', updatedAt: 'x' } as unknown as ReturnType<typeof rec>;
+
+  it('NFR-REL-02 write lỗi giữa giao dịch: ném đúng một lỗi, DB không đổi', async () => {
+    const a = await open(['tasks']);
+    await expect(
+      a.write([
+        { store: 'tasks', put: rec('t_000000000001') },
+        { store: 'tasks', put: bad },
+      ]),
+    ).rejects.toBeDefined();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await a.load()).stores.tasks).toEqual([]);
+  });
+
+  it('NFR-REL-02 replace lỗi giữa giao dịch: dữ liệu và schemaVersion cũ còn nguyên', async () => {
+    const a = await open(['tasks'], 1);
+    await a.write([{ store: 'tasks', put: rec('t_000000000001') }]);
+    await expect(
+      a.replace({ schemaVersion: 9, stores: { tasks: [rec('t_000000000002'), bad] } }),
+    ).rejects.toBeDefined();
+    await new Promise((r) => setTimeout(r, 20));
+    const snap = await a.load();
+    expect(snap.schemaVersion).toBe(1);
+    expect(snap.stores.tasks.map((r) => r.id)).toEqual(['t_000000000001']);
+  });
+
+  it('thêm store khi kết nối khác không chịu đóng thì từ chối storage.blocked, không treo', async () => {
+    const a = await open(['tasks']);
+    a.close();
+    const raw = factory.open('test-db');
+    const held = await new Promise<IDBDatabase>((res) => {
+      raw.onsuccess = () => res(raw.result);
+    });
+    await expect(open(['tasks', 'notes'])).rejects.toMatchObject({ code: 'storage.blocked' });
+    held.close();
+  });
+
+  it('versionchange đóng adapter đang giữ để adapter khác nâng cấp được', async () => {
+    const a = await open(['tasks']);
+    const b = await open(['tasks', 'notes']);
+    expect((await b.load()).stores.notes).toEqual([]);
+    await expect(a.load()).rejects.toBeDefined();
+  });
+
+  it('schemaVersion được ghi cùng giao dịch tạo store', async () => {
+    const a = await open(['tasks'], 4);
+    a.close();
+    const raw = factory.open('test-db');
+    const v = await new Promise<unknown>((res) => {
+      raw.onsuccess = () => {
+        const g = raw.result.transaction('_meta').objectStore('_meta').get('schemaVersion');
+        g.onsuccess = () => {
+          raw.result.close();
+          res(g.result);
+        };
+      };
+    });
+    expect(v).toBe(4);
+  });
+});
