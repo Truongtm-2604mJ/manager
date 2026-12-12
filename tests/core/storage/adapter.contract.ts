@@ -87,5 +87,18 @@ export function runAdapterContract(name: string, make: MakeAdapter): void {
       const snap = await a.load();
       expect((snap.stores.tasks[0] as unknown as Record<string, unknown>).title).toBe('a');
     });
+
+    it('NFR-REL-02 put bản ghi không có id chuỗi thì cả lô không được lưu', async () => {
+      const a = await make(['tasks']);
+      const bad = { createdAt: 'x', updatedAt: 'x' } as unknown as BaseRecord;
+      await expect(
+        a.write([
+          { store: 'tasks', put: rec('t_000000000001') },
+          { store: 'tasks', put: bad },
+        ]),
+      ).rejects.toThrow();
+      const snap = await a.load();
+      expect(snap.stores.tasks).toEqual([]);
+    });
   });
 }

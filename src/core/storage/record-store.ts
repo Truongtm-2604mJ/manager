@@ -107,10 +107,10 @@ export async function createRecordStore(
       },
       trash(store, id) {
         const r = mustGet(store, id);
-        stage(store, id, { ...r, deletedAt: at });
+        stage(store, id, { ...r, deletedAt: at, updatedAt: at });
       },
       restore(store, id) {
-        const rec = { ...mustGet(store, id) };
+        const rec = { ...mustGet(store, id), updatedAt: at };
         delete rec.deletedAt;
         stage(store, id, rec);
       },
@@ -199,12 +199,13 @@ export async function createRecordStore(
       return { schemaVersion: version, stores };
     },
     replaceAll(s) {
-      const copy = clone(s);
+      // Bumped synchronously and kept on failure: a sync that captured gen must see the change.
+      generation += 1;
       return enqueue(async () => {
+        const copy = clone(s);
         await adapter.replace(copy);
         load(copy);
         version = copy.schemaVersion;
-        generation += 1;
         notify();
       });
     },

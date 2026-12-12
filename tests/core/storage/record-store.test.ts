@@ -326,7 +326,7 @@ describe('record-store tuần tự hóa', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 
-  it('NFR-REL-02 replaceAll lỗi thì bộ nhớ, gen và phiên bản không đổi', async () => {
+  it('NFR-REL-02 replaceAll lỗi thì bộ nhớ không đổi nhưng gen vẫn tăng', async () => {
     const { make, adapter } = setup();
     const failing: StorageAdapter = {
       ...adapter,
@@ -338,7 +338,43 @@ describe('record-store tuần tự hóa', () => {
     const s = await make(failing);
     await s.put<Item>('items', { id: ID, name: 'a' });
     await expect(s.replaceAll(SNAP)).rejects.toThrow('nope');
-    expect(s.gen()).toBe(0);
+    expect(s.gen()).toBe(1);
+    expect(s.schemaVersion()).toBe(1);
     expect(s.all('items').map((r) => r.id)).toEqual([ID]);
+  });
+
+  it('NFR-REL-02 replaceAll không await: gen đã tăng ngay', async () => {
+    const { make } = setup();
+    const s = await make();
+    const p = s.replaceAll(SNAP);
+    expect(s.gen()).toBe(1);
+    await p;
+    expect(s.gen()).toBe(1);
+  });
+
+  it('NFR-REL-02 replaceAll với dữ liệu không clone được trả promise bị từ chối', async () => {
+    const { make } = setup();
+    const s = await make();
+    let p: Promise<void> | undefined;
+    expect(() => {
+      p = s.replaceAll({ schemaVersion: 1, stores: { items: [{ f: () => 1 } as never] } });
+    }).not.toThrow();
+    await expect(p).rejects.toThrow();
+  });
+
+  it('DAT-02 trash và restore đặt updatedAt = now', async () => {
+    const ID = 'it_000000000001';
+    const { make, clock } = setup();
+    const s = await make();
+    await s.put<Item>('items', { id: ID, name: 'a' });
+    clock.set('2026-01-02T00:00:00.000Z');
+    await s.trash('items', ID);
+    expect(s.get('items', ID, { includeTrashed: true })?.updatedAt).toBe(
+      '2026-01-02T00:00:00.000Z',
+    );
+    clock.set('2026-01-03T00:00:00.000Z');
+    await s.restore('items', ID);
+    expect(s.get('items', ID)?.updatedAt).toBe('2026-01-03T00:00:00.000Z');
+    expect(s.get('items', ID)?.createdAt).toBe('2026-01-01T00:00:00.000Z');
   });
 });

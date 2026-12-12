@@ -31,7 +31,12 @@ export function memoryAdapter(stores: string[], initial?: Snapshot): StorageAdap
       return { schemaVersion, stores: out };
     },
     async write(ops: WriteOp[]) {
-      for (const op of ops) assertKnown(op.store);
+      for (const op of ops) {
+        assertKnown(op.store);
+        if ('put' in op && typeof (op.put as { id?: unknown }).id !== 'string') {
+          throw new AppError('storage.invalid_record', op.store);
+        }
+      }
       for (const op of ops) {
         const inner = data.get(op.store);
         if (!inner) continue;
