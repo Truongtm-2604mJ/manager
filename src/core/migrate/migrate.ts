@@ -8,6 +8,11 @@ export function migrate(s: Snapshot, migrations: Migration[], target: number): S
   if (s.schemaVersion > target) {
     throw new AppError('migrate.too_new', `schemaVersion ${s.schemaVersion} > ${target}`);
   }
+  const seen = new Set<number>();
+  for (const m of migrations) {
+    if (seen.has(m.to)) throw new AppError('migrate.duplicate', `duplicate step to ${m.to}`);
+    seen.add(m.to);
+  }
   let cur: Snapshot = structuredClone(s);
   const steps = migrations
     .filter((m) => m.to > s.schemaVersion && m.to <= target)

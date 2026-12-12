@@ -58,22 +58,36 @@ export function parseBackup(
   if (raw.format !== opts.format) throw new AppError('backup.wrong_format');
   if (raw.schemaVersion > opts.schemaVersion) throw new AppError('backup.too_new');
 
+  const data: Record<string, BaseRecord[]> = {};
+  for (const name of Object.keys(raw.data)) {
+    const list = raw.data[name];
+    if (!Array.isArray(list) || !list.every(isObj)) throw new AppError('backup.invalid_shape');
+    data[name] = list as unknown as BaseRecord[];
+  }
+  let migrated: Snapshot;
+  try {
+    migrated = migrate(
+      { schemaVersion: raw.schemaVersion, stores: data },
+      opts.migrations,
+      opts.schemaVersion,
+    );
+  } catch (e) {
+    if (e instanceof AppError && e.code.startsWith('migrate.')) {
+      throw new AppError('backup.migrate_failed', e.message);
+    }
+    throw e;
+  }
   const stores: Record<string, BaseRecord[]> = {};
   for (const name of opts.stores) {
-    const list = raw.data[name];
-    if (list === undefined) {
-      stores[name] = [];
-      continue;
-    }
-    if (!Array.isArray(list)) throw new AppError('backup.invalid_shape');
+    const list = Object.hasOwn(migrated.stores, name) ? migrated.stores[name] : [];
     for (const r of list) {
-      if (!isObj(r) || !isStr(r.id) || !isStr(r.createdAt) || !isStr(r.updatedAt)) {
+      if (!isStr(r.id) || !isStr(r.createdAt) || !isStr(r.updatedAt)) {
         throw new AppError('backup.invalid_record');
       }
     }
-    stores[name] = list as BaseRecord[];
+    stores[name] = list;
   }
-  return migrate({ schemaVersion: raw.schemaVersion, stores }, opts.migrations, opts.schemaVersion);
+  return { schemaVersion: migrated.schemaVersion, stores };
 }
 
 export function backupFileName(prefix: string, now?: Date): string {

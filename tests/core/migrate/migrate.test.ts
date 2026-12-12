@@ -37,6 +37,11 @@ describe('migrate', () => {
     );
     expect(() => migrate(base(1), [], 2)).toThrow(expect.objectContaining({ code: 'migrate.gap' }));
   });
+  it('DAT-05 hai bước cùng đích → migrate.duplicate', () => {
+    expect(() => migrate(base(1), [tag(2), tag(2)], 2)).toThrow(
+      expect.objectContaining({ code: 'migrate.duplicate' }),
+    );
+  });
   it('DAT-05 không sửa đối tượng đầu vào', () => {
     const s = base(1);
     const copy = structuredClone(s);

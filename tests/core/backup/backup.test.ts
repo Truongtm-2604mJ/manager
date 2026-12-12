@@ -99,7 +99,7 @@ describe('backup', () => {
       expect(() => parseBackup(t, opts)).toThrow(code('backup.invalid_record'));
     }
     const t = await withEdit((o) => ((o.data as Record<string, unknown[]>).items[0] = 5));
-    expect(() => parseBackup(t, opts)).toThrow(code('backup.invalid_record'));
+    expect(() => parseBackup(t, opts)).toThrow(code('backup.invalid_shape'));
   });
   it('DAT-05 store lạ bị bỏ qua, store thiếu thành []', async () => {
     const t = await withEdit((o) => {
@@ -110,6 +110,48 @@ describe('backup', () => {
     const snap = parseBackup(t, opts);
     expect(snap.stores.other).toEqual([]);
     expect(snap.stores).not.toHaveProperty('alien');
+  });
+  it('DAT-05 file cũ không có đường chuyển → backup.migrate_failed', async () => {
+    const t = await withEdit((o) => (o.schemaVersion = 0));
+    expect(() => parseBackup(t, opts)).toThrow(code('backup.migrate_failed'));
+  });
+  it('DAT-05 bản ghi được kiểm tra sau khi chuyển phiên bản', () => {
+    const old = JSON.stringify({
+      format: 'manager-plan',
+      schemaVersion: 1,
+      exportedAt: 'x',
+      app: 'manager',
+      data: { oldTasks: [{ id: 't_000000000001', createdAt: 'c' }] },
+    });
+    const up: Migration = {
+      to: 2,
+      up: (s) => ({
+        ...s,
+        stores: {
+          items: s.stores.oldTasks.map((r) => ({ ...r, updatedAt: r.createdAt })),
+        },
+      }),
+    };
+    const o2 = { ...opts, schemaVersion: 2, migrations: [up] };
+    expect(parseBackup(old, o2).stores.items[0].updatedAt).toBe('c');
+    const bad: Migration = {
+      to: 2,
+      up: (s) => ({ ...s, stores: { items: [{ createdAt: 'c', updatedAt: 'u' } as never] } }),
+    };
+    expect(() => parseBackup(old, { ...o2, migrations: [bad] })).toThrow(
+      code('backup.invalid_record'),
+    );
+  });
+  it('DAT-05 data dùng thuộc tính riêng, không đọc từ prototype', () => {
+    const t = JSON.stringify({
+      format: 'manager-plan',
+      schemaVersion: 1,
+      exportedAt: 'x',
+      app: 'm',
+      data: {},
+    });
+    const snap = parseBackup(t, { ...opts, stores: ['toString', 'items'] });
+    expect(snap.stores.toString).toEqual([]);
   });
   it('DAT-03 backupFileName ghép tiền tố và ngày', () => {
     expect(backupFileName('manager-plan', new Date(2026, 11, 12))).toBe(
