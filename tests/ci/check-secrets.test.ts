@@ -49,6 +49,15 @@ test('NFR-SEC-03 khóa riêng PEM trong nội dung thì thoát 1', () => {
   expect(run(dir).code).toBe(1);
 });
 
+test('NFR-SEC-03 khóa riêng trong docs/other.md thì thoát 1', () => {
+  mkdirSync(join(dir, 'docs'));
+  writeFileSync(join(dir, 'docs', 'other.md'), '-----BEGIN PRIV' + 'ATE KEY-----\n');
+  git('add', '.');
+  const r = run(dir);
+  expect(r.code).toBe(1);
+  expect(r.out).toContain('docs/other.md');
+});
+
 test('NFR-SEC-03 file .keystore chưa git add thì không tính', () => {
   writeFileSync(join(dir, 'release.keystore'), 'x');
   expect(run(dir).code).toBe(0);

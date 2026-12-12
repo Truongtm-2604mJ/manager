@@ -11,6 +11,9 @@ const badContent = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ];
 
+// Exact paths only (no globs) that legitimately quote the secret patterns.
+const contentAllowlist = new Set(['docs/superpowers/plans/2026-12-12-v2-phase0-skeleton.md']);
+
 const files = execFileSync('git', ['ls-files', '-z'], { cwd: dir, encoding: 'utf8' })
   .split('\0')
   .filter(Boolean);
@@ -28,7 +31,7 @@ for (const f of files) {
     continue; // deleted or unreadable
   }
   if (text.includes('\0')) continue; // binary
-  if (f.startsWith('docs/')) continue; // prose may quote the patterns; names still checked
+  if (contentAllowlist.has(f)) continue; // exact files that quote the patterns as prose
   if (badContent.some((re) => re.test(text))) hits.push(`${f} (secret content)`);
 }
 
