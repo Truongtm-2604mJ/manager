@@ -1,0 +1,81 @@
+import { AppError } from '../errors';
+import { migrate, type Migration } from '../migrate/migrate';
+import type { RecordStore } from '../storage/record-store';
+import type { BaseRecord, Snapshot } from '../storage/types';
+import { nowIso, todayYmd } from '../util/date';
+
+export type BackupFile = {
+  format: string;
+  schemaVersion: number;
+  exportedAt: string;
+  app: string;
+  data: Record<string, BaseRecord[]>;
+};
+
+/** Serialises every record, trashed ones included. */
+export function exportBackup(
+  store: RecordStore,
+  opts: { format: string; app: string; now?: () => Date },
+): string {
+  const snap = store.snapshot();
+  const file: BackupFile = {
+    format: opts.format,
+    schemaVersion: snap.schemaVersion,
+    exportedAt: nowIso(opts.now ? opts.now() : new Date()),
+    app: opts.app,
+    data: snap.stores,
+  };
+  return JSON.stringify(file, null, 2);
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/** Validates and migrates a backup; never touches any store. Throws AppError on rejection. */
+export function parseBackup(
+  text: string,
+  opts: { format: string; schemaVersion: number; migrations: Migration[]; stores: string[] },
+): Snapshot {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new AppError('backup.invalid_json');
+  }
+  if (
+    !isObj(raw) ||
+    typeof raw.format !== 'string' ||
+    typeof raw.exportedAt !== 'string' ||
+    typeof raw.app !== 'string' ||
+    typeof raw.schemaVersion !== 'number' ||
+    !Number.isInteger(raw.schemaVersion) ||
+    raw.schemaVersion < 0 ||
+    !isObj(raw.data)
+  ) {
+    throw new AppError('backup.invalid_shape');
+  }
+  if (raw.format !== opts.format) throw new AppError('backup.wrong_format');
+  if (raw.schemaVersion > opts.schemaVersion) throw new AppError('backup.too_new');
+
+  const stores: Record<string, BaseRecord[]> = {};
+  for (const name of opts.stores) {
+    const list = raw.data[name];
+    if (list === undefined) {
+      stores[name] = [];
+      continue;
+    }
+    if (!Array.isArray(list)) throw new AppError('backup.invalid_shape');
+    for (const r of list) {
+      if (!isObj(r) || !isStr(r.id) || !isStr(r.createdAt) || !isStr(r.updatedAt)) {
+        throw new AppError('backup.invalid_record');
+      }
+    }
+    stores[name] = list as BaseRecord[];
+  }
+  return migrate({ schemaVersion: raw.schemaVersion, stores }, opts.migrations, opts.schemaVersion);
+}
+
+export function backupFileName(prefix: string, now?: Date): string {
+  return `${prefix}-${todayYmd(now)}.json`;
+}
