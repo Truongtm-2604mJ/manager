@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-gas
+package-lock.json
+tests/lint/fixtures
+docs
+.superpowers
