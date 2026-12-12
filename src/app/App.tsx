@@ -38,7 +38,11 @@ export function App() {
       </div>
       <main class="content">{active === 'plan' ? <PlanHome /> : <FinanceHome />}</main>
       <footer class="version">
-        <button type="button" onClick={() => setLang(lang.value === 'vi' ? 'en' : 'vi')}>
+        <button
+          type="button"
+          lang={lang.value === 'vi' ? 'en' : 'vi'}
+          onClick={() => setLang(lang.value === 'vi' ? 'en' : 'vi')}
+        >
           {t('app.lang.switch')}
         </button>{' '}
         {versionLabel()}

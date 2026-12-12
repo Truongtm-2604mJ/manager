@@ -37,5 +37,6 @@ test('FR-SET-04 đổi ngôn ngữ cập nhật giao diện ngay, không tải l
   expect(screen.getByRole('tab', { name: 'Finance' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Plan' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('lang', 'vi');
   expect(localStorage.getItem('manager.lang')).toBe('en');
 });

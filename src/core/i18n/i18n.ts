@@ -22,10 +22,16 @@ export function initialLang(): Lang {
   }
 }
 
+function applyHtmlLang(l: Lang): void {
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+}
+
 export const lang = signal<Lang>(initialLang());
+applyHtmlLang(lang.value);
 
 export function setLang(l: Lang): void {
   lang.value = l;
+  applyHtmlLang(l);
   try {
     localStorage.setItem(STORAGE_KEY, l);
   } catch {

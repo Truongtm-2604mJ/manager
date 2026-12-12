@@ -38,3 +38,13 @@ test('FR-SET-04 giá trị lạ trong manager.lang thì dùng tiếng Việt', (
   localStorage.setItem('manager.lang', 'en');
   expect(initialLang()).toBe('en');
 });
+test('FR-SET-04 đổi ngôn ngữ cập nhật thuộc tính lang của html', () => {
+  setLang('en');
+  expect(document.documentElement.lang).toBe('en');
+  setLang('vi');
+  expect(document.documentElement.lang).toBe('vi');
+});
+test('FR-SET-04 khóa lạ bị kiểu từ chối', () => {
+  // @ts-expect-error unknown key must not satisfy MessageKey
+  expect(() => t('no.such.key')).toThrow();
+});
