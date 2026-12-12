@@ -5,3 +5,4 @@ package-lock.json
 tests/lint/fixtures
 docs
 .superpowers
+android

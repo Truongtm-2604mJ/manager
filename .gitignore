@@ -6,3 +6,10 @@ dist-gas/
 .env*
 *.local.md
 .superpowers/
+
+# Android build output
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
