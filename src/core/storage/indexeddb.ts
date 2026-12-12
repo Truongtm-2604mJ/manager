@@ -1,5 +1,6 @@
 import { wrap, type IDBPDatabase, type IDBPTransaction } from 'idb';
 import { AppError } from '../errors';
+import { openIdb } from './idb-open';
 import type { BaseRecord, Snapshot, StorageAdapter, WriteOp } from './types';
 
 const META = '_meta';
@@ -9,10 +10,6 @@ const OPEN_ATTEMPTS = 3;
 /**
  * Opens the database. Missing object stores (and `_meta` with the initial schemaVersion) are
  * created inside the upgrade transaction itself, so a crash cannot leave stores without a version.
- *
- * - `versionchange` from another connection closes this one so that others can upgrade.
- * - If our own upgrade is blocked by a connection that does not close, the promise rejects with
- *   `AppError('storage.blocked')` instead of hanging; a connection that opens late is closed.
  */
 function open(
   factory: IDBFactory,
@@ -21,38 +18,13 @@ function open(
   stores: string[],
   schemaVersion: number,
 ): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = factory.open(name, version);
-    let settled = false;
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(META)) {
-        db.createObjectStore(META).put(schemaVersion, SCHEMA_KEY);
-      }
-      for (const s of stores) {
-        if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
-      }
-    };
-    req.onblocked = () => {
-      if (settled) return;
-      settled = true;
-      reject(new AppError('storage.blocked', name));
-    };
-    req.onerror = () => {
-      if (settled) return;
-      settled = true;
-      reject(req.error ?? new AppError('storage.open_failed', name));
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      db.onversionchange = () => db.close();
-      if (settled) {
-        db.close();
-        return;
-      }
-      settled = true;
-      resolve(db);
-    };
+  return openIdb(factory, name, version, (db) => {
+    if (!db.objectStoreNames.contains(META)) {
+      db.createObjectStore(META).put(schemaVersion, SCHEMA_KEY);
+    }
+    for (const s of stores) {
+      if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
+    }
   });
 }
 

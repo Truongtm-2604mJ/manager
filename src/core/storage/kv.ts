@@ -1,4 +1,5 @@
 import { AppError } from '../errors';
+import { openIdb } from './idb-open';
 
 export interface KeyValue {
   get<T>(key: string): Promise<T | undefined>;
@@ -23,41 +24,13 @@ export function memoryKv(): KeyValue {
 
 const STORE = 'kv';
 
-function openDb(factory: IDBFactory, name: string): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = factory.open(name, 1);
-    let settled = false;
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE);
-    };
-    req.onblocked = () => {
-      if (settled) return;
-      settled = true;
-      reject(new AppError('storage.blocked', name));
-    };
-    req.onerror = () => {
-      if (settled) return;
-      settled = true;
-      reject(req.error ?? new AppError('storage.open_failed', name));
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      db.onversionchange = () => db.close();
-      if (settled) {
-        db.close();
-        return;
-      }
-      settled = true;
-      resolve(db);
-    };
-  });
-}
-
 export async function indexedDbKv(
   dbName: string,
   factory: IDBFactory = indexedDB,
 ): Promise<KeyValue> {
-  const db = await openDb(factory, dbName);
+  const db = await openIdb(factory, dbName, 1, (d) => {
+    if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
+  });
   function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest): Promise<T> {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, mode);
@@ -70,7 +43,7 @@ export async function indexedDbKv(
   return {
     get: <T>(key: string) => run<T | undefined>('readonly', (s) => s.get(key)),
     set: async (key, value) => {
-      await run('readwrite', (s) => s.put(structuredClone(value), key));
+      await run('readwrite', (s) => s.put(value, key));
     },
     del: async (key) => {
       await run('readwrite', (s) => s.delete(key));

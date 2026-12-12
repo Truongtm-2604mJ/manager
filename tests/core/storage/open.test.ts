@@ -1,16 +1,19 @@
 import { memoryAdapter } from '../../../src/core/storage/memory';
 import { openRecordStore } from '../../../src/core/storage/open';
+import type { Migration } from '../../../src/core/migrate/migrate';
 import type { StorageAdapter } from '../../../src/core/storage/types';
 import { AppError } from '../../../src/core/errors';
 
 const r = (id: string) => ({ id, createdAt: 'a', updatedAt: 'a' });
-const up2 = {
+const up2: Migration = {
   to: 2,
-  up: (s: { schemaVersion: number; stores: Record<string, { id: string }[]> }) => ({
+  up: (s) => ({
     ...s,
-    stores: { tasks: s.stores.tasks.map((x) => ({ ...x, migrated: true })) },
+    stores: {
+      tasks: (s.stores.tasks ?? []).map((x) => ({ ...x, migrated: true })),
+    },
   }),
-} as never;
+};
 
 function spy(a: StorageAdapter) {
   const calls = { replace: 0, write: 0 };
@@ -52,5 +55,21 @@ describe('openRecordStore', () => {
     const store = await openRecordStore(s.adapter, { schemaVersion: 2, migrations: [up2] });
     expect(store.all('tasks')).toHaveLength(1);
     expect(s.calls).toEqual({ replace: 0, write: 0 });
+  });
+
+  it('migration lỗi thì không ghi gì, dữ liệu giữ nguyên', async () => {
+    const a = memoryAdapter(['tasks'], { schemaVersion: 1, stores: { tasks: [r('t1')] } });
+    const s = spy(a);
+    const bad: Migration = {
+      to: 2,
+      up: () => {
+        throw new Error('boom');
+      },
+    };
+    await expect(
+      openRecordStore(s.adapter, { schemaVersion: 2, migrations: [bad] }),
+    ).rejects.toThrow('boom');
+    expect(s.calls).toEqual({ replace: 0, write: 0 });
+    expect((await a.load()).schemaVersion).toBe(1);
   });
 });

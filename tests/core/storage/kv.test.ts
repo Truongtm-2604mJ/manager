@@ -26,13 +26,13 @@ function suite(name: string, make: () => Promise<KeyValue>) {
 }
 
 suite('memoryKv', async () => memoryKv());
-let factory: IDBFactory;
-beforeEach(() => {
-  factory = new IDBFactory();
-});
-suite('indexedDbKv', () => indexedDbKv('kv-db', factory));
-
 describe('indexedDbKv', () => {
+  let factory: IDBFactory;
+  beforeEach(() => {
+    factory = new IDBFactory();
+  });
+  suite('kv suite', () => indexedDbKv('kv-db', factory));
+
   it('mở lại vẫn thấy giá trị', async () => {
     const a = await indexedDbKv('kv-db', factory);
     await a.set('k', { x: 1 });
