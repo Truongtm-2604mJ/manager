@@ -1,0 +1,193 @@
+import { AppError } from '../errors';
+import { isYmd } from '../util/date';
+import { isHm } from '../util/time';
+import type { Cell, ColumnDef, RefLookup, TableDef } from './types';
+import { TECH } from './types';
+
+const WD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const DELETE_MARKS = new Set(['x', 'xóa', 'xoá', 'có', 'yes', 'true', '1']);
+const BOOL_TRUE = new Set(['có', 'x', 'true', '1', 'yes']);
+
+function bad(col: ColumnDef, reason: string): never {
+  throw new AppError('sheet.bad_cell', `${col.header}: ${reason}`);
+}
+
+/** Chuẩn hóa ô về chuỗi: rỗng, `Có`, số chuẩn, xuống dòng `\n`, bỏ khoảng trắng hai đầu. */
+function norm(c: unknown): string {
+  if (c == null || c === false) return '';
+  if (c === true) return 'Có';
+  if (typeof c === 'number') return Number.isFinite(c) ? String(c) : '';
+  return String(c).replace(/\r\n?/g, '\n').trim();
+}
+
+export function headersOf(t: TableDef): string[] {
+  return [TECH.id, ...t.cols.map((c) => c.header), TECH.del, TECH.stamp, TECH.note];
+}
+
+export function isDeleteMark(c: Cell): boolean {
+  if (c === true) return true;
+  if (c == null || c === false) return false;
+  const s = String(c).normalize('NFC').replace(/\s+/g, '').toLowerCase();
+  return DELETE_MARKS.has(s);
+}
+
+function dateOf(col: ColumnDef, s: string): string {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  const out = m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
+  if (!isYmd(out)) bad(col, 'phải có dạng YYYY-MM-DD');
+  return out;
+}
+
+function timeOf(col: ColumnDef, s: string): string {
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+  if (!m) bad(col, 'phải có dạng HH:MM');
+  const t = `${m[1].padStart(2, '0')}:${m[2]}`;
+  if (!isHm(t)) bad(col, 'giờ không hợp lệ');
+  return t;
+}
+
+function numberOf(col: ColumnDef, c: Cell, s: string): number {
+  const x = typeof c === 'number' ? c : Number(s.replace(',', '.'));
+  if (s === '' || !Number.isFinite(x)) bad(col, 'phải là số');
+  return x;
+}
+
+function range(col: ColumnDef, x: number, integer: boolean): void {
+  const { min, max } = col;
+  if (integer && !Number.isInteger(x)) bad(col, 'phải là số nguyên');
+  if (min !== undefined && x < min)
+    bad(col, `phải từ ${min}${max !== undefined ? ` đến ${max}` : ' trở lên'}`);
+  if (max !== undefined && x > max) bad(col, `phải từ ${min ?? '…'} đến ${max}`);
+}
+
+function weekdaysOf(col: ColumnDef, s: string): number[] {
+  const out = new Set<number>();
+  for (const tok of s
+    .toUpperCase()
+    .split(/[\s,]+/)
+    .filter(Boolean)) {
+    const i = WD.indexOf(tok);
+    if (i < 0) bad(col, `"${tok}" không hợp lệ (dùng T2 T3 T4 T5 T6 T7 CN)`);
+    out.add(i + 1);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+export function toCell(col: ColumnDef, value: unknown, ctx: RefLookup): Cell {
+  if (value == null) return '';
+  if (col.ref) {
+    const id = String(value);
+    if (id === '') return '';
+    return col.ref.by === 'name' ? ctx.nameOf(col.ref.table, id) : id;
+  }
+  switch (col.type) {
+    case 'int':
+    case 'number':
+      return typeof value === 'number' ? value : '';
+    case 'bool':
+      return value ? 'Có' : '';
+    case 'enum': {
+      const v = col.values?.find((x) => x.value === value);
+      return v ? v.label : String(value);
+    }
+    case 'weekdays':
+      return Array.isArray(value)
+        ? [...new Set(value as number[])]
+            .filter((d) => d >= 1 && d <= 7)
+            .sort((a, b) => a - b)
+            .map((d) => WD[d - 1])
+            .join(' ')
+        : '';
+    case 'lines':
+      return Array.isArray(value) ? value.map(String).join('\n') : '';
+    default:
+      return String(value);
+  }
+}
+
+export function fromCell(col: ColumnDef, cell: Cell | undefined, ctx: RefLookup): unknown {
+  const s = norm(cell);
+  const empty = s === '';
+  if (empty && col.required) bad(col, 'không được để trống');
+  if (col.ref) {
+    if (empty) return '';
+    if (col.ref.by === 'id') {
+      if (!ctx.exists(col.ref.table, s)) bad(col, `không có mã "${s}"`);
+      return s;
+    }
+    const id = ctx.idByName(col.ref.table, s);
+    if (id === null) bad(col, `không có mục nào tên "${s}"`);
+    if (id === 'ambiguous') bad(col, `trùng tên "${s}"`);
+    return id;
+  }
+  switch (col.type) {
+    case 'text':
+    case 'longtext': {
+      if (col.maxLength !== undefined && s.length > col.maxLength)
+        bad(col, `dài quá ${col.maxLength} ký tự`);
+      return s;
+    }
+    case 'date':
+      return empty ? '' : dateOf(col, s);
+    case 'time':
+      return empty ? '' : timeOf(col, s);
+    case 'int':
+    case 'number': {
+      if (empty) return null;
+      const x = numberOf(col, cell as Cell, s);
+      range(col, x, col.type === 'int');
+      return x;
+    }
+    case 'bool': {
+      if (empty) return false;
+      if (BOOL_TRUE.has(s.toLowerCase())) return true;
+      return bad(col, 'phải là "Có" hoặc để trống');
+    }
+    case 'enum': {
+      if (empty) return '';
+      const l = s.toLowerCase();
+      const v = col.values?.find((x) => x.label.toLowerCase() === l || x.value.toLowerCase() === l);
+      if (!v)
+        bad(col, `"${s}" không hợp lệ (dùng ${(col.values ?? []).map((x) => x.label).join(', ')})`);
+      return v.value;
+    }
+    case 'weekdays':
+      return weekdaysOf(col, s);
+    case 'lines':
+      return s
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean);
+  }
+}
+
+export function recordToRow(t: TableDef, rec: Record<string, unknown>, ctx: RefLookup): Cell[] {
+  return t.cols.map((c) => toCell(c, rec[c.field], ctx));
+}
+
+function canon(col: ColumnDef, c: Cell | undefined): string {
+  const s = norm(c);
+  if (s === '') return '';
+  if (col.type === 'int' || col.type === 'number') {
+    const x = Number(s.replace(',', '.'));
+    return Number.isFinite(x) ? String(x) : s;
+  }
+  if (col.type === 'date') {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+    return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : s.slice(0, 10);
+  }
+  if (col.type === 'time') {
+    const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+    return m ? `${m[1].padStart(2, '0')}:${m[2]}` : s;
+  }
+  return s;
+}
+
+/** Vector so sánh: bỏ cột chỉ đọc, trim, số về chuỗi chuẩn. */
+export function rowVector(t: TableDef, cells: Cell[]): string[] {
+  const out: string[] = [];
+  t.cols.forEach((c, i) => {
+    if (!c.readOnly) out.push(canon(c, cells[i]));
+  });
+  return out;
+}
