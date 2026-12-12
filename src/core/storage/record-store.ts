@@ -57,11 +57,25 @@ export async function createRecordStore(
   load(initial);
 
   const notify = (): void => {
-    for (const fn of [...listeners]) fn();
+    for (const fn of [...listeners]) {
+      try {
+        fn();
+      } catch (e) {
+        console.error('record-store listener failed', e);
+      }
+    }
   };
 
+  /** FIFO queue: each mutation derives from the state left by the previous one. */
+  let tail: Promise<unknown> = Promise.resolve();
+  function enqueue<R>(job: () => Promise<R>): Promise<R> {
+    const p = tail.then(job);
+    tail = p.catch(() => undefined);
+    return p;
+  }
+
   /** Runs `fn` against an overlay; writes to the adapter first, then commits to memory. */
-  async function run<R>(fn: (tx: RecordTx) => R): Promise<R> {
+  async function run<R>(fn: (tx: RecordTx) => R, at: string): Promise<R> {
     const ops: WriteOp[] = [];
     const overlay = new Map<string, Map<string, BaseRecord | null>>();
     const lookup = (store: string, id: string): BaseRecord | undefined => {
@@ -82,7 +96,6 @@ export async function createRecordStore(
     };
     const tx: RecordTx = {
       put<T extends BaseRecord>(store: string, rec: Input<T>): T {
-        const at = nowIso(now());
         const prev = lookup(store, rec.id);
         const full = {
           ...clone(rec),
@@ -94,7 +107,7 @@ export async function createRecordStore(
       },
       trash(store, id) {
         const r = mustGet(store, id);
-        stage(store, id, { ...r, deletedAt: nowIso(now()) });
+        stage(store, id, { ...r, deletedAt: at });
       },
       restore(store, id) {
         const rec = { ...mustGet(store, id) };
@@ -106,6 +119,10 @@ export async function createRecordStore(
       },
     };
     const result = fn(tx);
+    if (result instanceof Promise) {
+      void result.catch(() => undefined);
+      throw new AppError('record.async_batch');
+    }
     if (ops.length === 0) return result;
     await adapter.write(ops);
     for (const [store, m] of overlay) {
@@ -138,40 +155,58 @@ export async function createRecordStore(
       if (!r || (r.deletedAt && !o?.includeTrashed)) return undefined;
       return clone(r) as T;
     },
-    put: (store, rec) => run((tx) => tx.put(store, rec)),
-    trash: (store, id) => run((tx) => tx.trash(store, id)),
-    restore: (store, id) => run((tx) => tx.restore(store, id)),
-    remove: (store, id) => run((tx) => tx.remove(store, id)),
+    put: (store, rec) => {
+      const at = nowIso(now());
+      return enqueue(() => run((tx) => tx.put(store, rec), at));
+    },
+    trash: (store, id) => {
+      const at = nowIso(now());
+      return enqueue(() => run((tx) => tx.trash(store, id), at));
+    },
+    restore: (store, id) => {
+      const at = nowIso(now());
+      return enqueue(() => run((tx) => tx.restore(store, id), at));
+    },
+    remove: (store, id) => {
+      const at = nowIso(now());
+      return enqueue(() => run((tx) => tx.remove(store, id), at));
+    },
     async purgeTrash() {
+      const at = nowIso(now());
       const cutoff = now().getTime() - TRASH_DAYS * DAY_MS;
       let n = 0;
-      await run((tx) => {
-        for (const [store, inner] of data) {
-          for (const r of inner.values()) {
-            if (r.deletedAt && Date.parse(r.deletedAt) < cutoff) {
-              tx.remove(store, r.id);
-              n += 1;
+      await enqueue(() =>
+        run((tx) => {
+          for (const [store, inner] of data) {
+            for (const r of inner.values()) {
+              if (r.deletedAt && Date.parse(r.deletedAt) < cutoff) {
+                tx.remove(store, r.id);
+                n += 1;
+              }
             }
           }
-        }
-      });
+        }, at),
+      );
       return n;
     },
     async batch(fn) {
-      await run(fn);
+      const at = nowIso(now());
+      await enqueue(() => run(fn, at));
     },
     snapshot() {
       const stores: Record<string, BaseRecord[]> = {};
       for (const [name, inner] of data) stores[name] = [...inner.values()].map(clone);
       return { schemaVersion: version, stores };
     },
-    async replaceAll(s) {
+    replaceAll(s) {
       const copy = clone(s);
-      await adapter.replace(copy);
-      load(copy);
-      version = copy.schemaVersion;
-      generation += 1;
-      notify();
+      return enqueue(async () => {
+        await adapter.replace(copy);
+        load(copy);
+        version = copy.schemaVersion;
+        generation += 1;
+        notify();
+      });
     },
     gen: () => generation,
     subscribe(fn) {
