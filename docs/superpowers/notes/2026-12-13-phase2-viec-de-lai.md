@@ -14,9 +14,11 @@ Thử một lần trên Sheet nháp, không dùng dữ liệu thật. Môi trư�
 - Ô `@` KHÔNG chặn công thức khi `setValues`: `=1+1` thành công thức (hiện `2`), `=Không phải công thức` thành `#ERROR!`, `'q +5 @a` mất dấu `'` đầu. Đã sửa bằng cách luôn thêm dấu `'` (xem Quyết định đã chốt).
 - Mã kết nối: `ScriptApp.getService().getUrl()` trong script gắn vào Sheet trả URL của bản triển khai khác (404). Đã đổi sang hỏi URL ứng dụng web ở lần đầu.
 
+- Sau khi sửa (lần thử thứ hai, 2026-12-13): `=1+1`, `'q +5 @a`, `=Không phải công thức`, `- x` ghi lên và đọc lại nguyên văn: ĐẠT. Đồng bộ lần hai không có thay đổi (`skipped`): ĐẠT. Xóa bản ghi trên máy thì `deleteRows` bỏ đúng dòng khi có hàng tiêu đề cố định: ĐẠT. Sheet thử đã được dọn về trang trắng.
+
 Còn chưa thử:
 
-- `deleteRows`, `insertColumnAfter`/`insertColumnBefore` khi có hàng cố định ở đầu trang.
+- `insertColumnAfter`/`insertColumnBefore` (chỉ chạy khi bố cục bảng đổi ở bản sau).
 - Dấu `Sửa lúc` của `onEdit` khớp múi giờ khi so với lúc bắt đầu snapshot (C1).
 
 ## Phase 3 (nghiệp vụ Kế hoạch, nối app)
