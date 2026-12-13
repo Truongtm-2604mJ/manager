@@ -359,7 +359,8 @@ export const WEEK_TASKS: TableDef = {
     { header: 'Kết thúc', field: 'end', type: 'time' },
   ],
   sort: by('week', 'tacticId', 'name'),
-  validate: all(timeOrder, unique('weekTasks', 'name', 'Tên nhiệm vụ', ['tacticId', 'week'])),
+  // Không chặn trùng tên: chỉ khi Việc ngày gọi đúng nhiệm vụ đó theo tên mà trùng thì mới bị từ chối ("trùng").
+  validate: timeOrder,
 };
 
 const PERCENTS = [0, 25, 50, 75, 100];

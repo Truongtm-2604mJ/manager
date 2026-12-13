@@ -66,6 +66,10 @@ export function planGuideRows(): Cell[][] {
     [
       'Tên mốc, tên chu kỳ không được trùng. Tên lĩnh vực và mục tiêu dài hạn không trùng trong cùng nhóm; tên mục tiêu 12 tuần không trùng trong cùng chu kỳ.',
     ],
+    [
+      'Nhiệm vụ tuần cùng tên được phép; nhưng nếu Việc ngày cần chọn một trong số đó thì hãy đặt tên khác nhau, nếu không dòng Việc ngày bị từ chối vì tên trùng.',
+    ],
+    ['Cột Mã luôn được ẩn lại mỗi lần đồng bộ.'],
     ['STT (trang Mốc) chỉ là số thứ tự hiển thị, không dùng để nhận diện dòng.'],
   ];
 }

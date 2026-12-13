@@ -143,9 +143,9 @@ describe('các trang Sheet của Kế hoạch', () => {
       longGoals: { group: 'work' },
       goals: { cycleId: 'cy1' },
       tactics: { goalId: 'gl1' },
-      weekTasks: { tacticId: 'tc1', week: 2 },
     };
     for (const key of byName) {
+      if (key === 'weekTasks') continue; // trùng tên cho phép; Việc ngày báo "trùng" khi cần chọn
       const t = PLAN_TABLES.find((x) => x.key === key)!;
       expect(t.nameField).toBe('name');
       const ctx = lookup({ [key]: { A: ['x1'] } });

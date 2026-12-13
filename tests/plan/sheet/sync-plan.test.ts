@@ -397,6 +397,36 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(await w.run()).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
   });
 
+  it('hai nhiệm vụ tuần cùng tên trong một nhiệm vụ 12 tuần và một tuần: đồng bộ bình thường; Việc ngày chọn trúng tên đó thì bị từ chối vì trùng', async () => {
+    const seed = planSeed();
+    seed.weekTasks.push({ ...seed.weekTasks[0], id: 'wt2' }); // cùng tên, cùng nhiệm vụ, cùng tuần
+    const w = await world(seed);
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    w.tick();
+    w.G.edit('Nhiệm vụ tuần', w.G.find('Nhiệm vụ tuần', 'Mã', 'wt2'), 'Mô tả', 'đổi');
+    w.G.addRow('Nhiệm vụ tuần', {
+      'Nhiệm vụ 12 tuần': 'Chạy buổi sáng',
+      Tuần: 2,
+      'Tên nhiệm vụ': 'Chạy buổi sáng',
+      'Ưu tiên': 'Vừa',
+    });
+    w.G.addRow('Việc ngày', {
+      'Nhiệm vụ tuần': 'Chạy buổi sáng',
+      Ngày: '2026-12-20',
+      'Bắt đầu': '06:00',
+      'Kết thúc': '06:30',
+      'Ưu tiên': 'Vừa',
+    });
+    w.tick();
+    const r2 = await w.run();
+    expect(get(w.store, 'weekTasks', 'wt2')?.desc).toBe('đổi');
+    expect(w.store.all('weekTasks')).toHaveLength(3);
+    expect(r2.rejected).toHaveLength(1);
+    expect(r2.rejected[0].sheet).toBe('Việc ngày');
+    expect(r2.rejected[0].error).toContain('trùng, hãy chọn thêm');
+  });
+
   it('cột Mã ẩn trên mọi trang sửa được; ô tên cha có danh sách thả xuống lấy từ cột tên của trang cha, vẫn cho dán', async () => {
     const w = await world();
     await w.run();

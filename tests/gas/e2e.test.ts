@@ -686,6 +686,34 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(w.store.all('parents')).toHaveLength(3);
   });
 
+  it('bản chép có dấu Xóa nằm TRƯỚC dòng giữ Mã: bản chép bị xóa, mọi ghi vào đúng dòng giữ Mã, cột người dùng không lệch', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const userCol = w.G.headers('Con').length + 1;
+    w.G.edit('Con', 1, userCol, 'Riêng');
+    w.G.edit('Con', w.G.find('Con', 'Mã', 'c1'), userCol, 'ghi của c1');
+    w.G.edit('Con', w.G.find('Con', 'Mã', 'c2'), userCol, 'ghi của c2');
+    const at = w.G.addRow('Con', { Mã: 'c1', Cha: 'A', 'Tiêu đề': 'Bản chép', Xóa: 'x' });
+    w.G.edit('Con', at, userCol, 'ghi của bản chép');
+    w.G.reverseRows('Con'); // bản chép, c2, c1
+    expect(w.G.value('Con', 2, 'Tiêu đề')).toBe('Bản chép');
+    w.tick();
+    await w.store.put<Rec>('children', { ...get(w.store, 'children', 'c1')!, title: 'Máy đổi' });
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(r.created).toBe(0);
+    expect(w.store.all('children')).toHaveLength(2);
+    expect(field(w.store, 'children', 'c1', 'title')).toBe('Máy đổi');
+    expect(ids(w.G, 'Con')).toEqual(['c2', 'c1']);
+    const r1 = w.G.find('Con', 'Mã', 'c1');
+    expect(w.G.value('Con', r1, 'Tiêu đề')).toBe('Máy đổi');
+    expect(w.G.value('Con', r1, 'Riêng')).toBe('ghi của c1');
+    expect(w.G.value('Con', w.G.find('Con', 'Mã', 'c2'), 'Riêng')).toBe('ghi của c2');
+    w.tick();
+    expect(await w.run()).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
+  });
+
   it("N1 công thức và chữ '007 ở cột người dùng thêm không bị đóng băng hay đổi kiểu qua các lần đồng bộ", async () => {
     const w = await world();
     await w.run();
