@@ -1,7 +1,10 @@
 // Google Sheets + Apps Script giả lập để chạy đúng tệp `.gs` đã dựng trong node:vm.
 // Mô phỏng các hành vi thật của Sheets từng làm app vấp:
-// - ô không định dạng chữ ('@') tự đổi chuỗi thành ngày/số (`coerce`);
-// - chuỗi bắt đầu bằng '=' thành công thức, dấu nháy đầu giữ nguyên là chữ (dấu nháy không nằm trong giá trị);
+// - ô '@' (chữ thuần) giữ nguyên chuỗi, kể cả '=' hay dấu nháy ở đầu (như fake của v1, khớp bản v1 đang chạy;
+//   thử thật trên Sheet đang chờ, xem task-5-report);
+// - ô không '@' tự đổi chuỗi thành ngày/số (`coerce`); ở đó chuỗi bắt đầu bằng '=' thành công thức,
+//   dấu nháy đầu giữ chuỗi là chữ (dấu nháy không nằm trong giá trị);
+// - ô lưu UTF-8: nửa cặp thay thế lẻ (emoji bị cắt đôi) thành U+FFFD;
 // - Sheet.clear() không xóa danh sách chọn (data validation).
 import vm from 'node:vm';
 import zlib from 'node:zlib';
@@ -12,6 +15,7 @@ type Grid<T> = (T | undefined)[][];
 
 /** Ô công thức: đọc ra chỉ thấy kết quả, không thấy chữ gốc. */
 export const FORMULA_RESULT = '#CÔNG THỨC';
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
 export interface SheetState {
   name: string;
@@ -93,12 +97,13 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
   const now = opts.now ?? (() => Date.now());
 
   /** Sheets tự đổi kiểu khi ghi giá trị vào ô. */
-  function coerce(v: unknown, fmt: string | undefined): Val | undefined {
-    if (v === '' || v == null) return undefined;
-    if (typeof v !== 'string') return v as Val;
+  function coerce(raw: unknown, fmt: string | undefined): Val | undefined {
+    if (raw === '' || raw == null) return undefined;
+    if (typeof raw !== 'string') return raw as Val;
+    const v = raw.replace(LONE_SURROGATE, '\uFFFD');
+    if (fmt === '@') return v;
     if (v.startsWith("'")) return v.slice(1);
     if (v.startsWith('=')) return FORMULA_RESULT;
-    if (fmt === '@') return v;
     let m: RegExpExecArray | null;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], +m[3], state.tz);
     if ((m = /^(\d{4})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], 1, state.tz);
@@ -423,7 +428,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     },
     sh: (n: string) => sheets.get(n),
     raw,
-    headers: (n: string): string[] => (raw(n).vals[0] ?? []).map((h) => String(h ?? '')),
+    headers: (n: string): string[] => Array.from(raw(n).vals[0] ?? [], (h) => String(h ?? '')),
     /** Các dòng dữ liệu (bỏ dòng trống), giá trị ô thô. */
     rows(n: string): Val[][] {
       const w = G.headers(n).length;

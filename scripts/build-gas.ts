@@ -24,7 +24,8 @@ export interface GasSpec {
     name: string;
     key: string;
     headers: string[];
-    cols: { header: string; type: ColType; list?: string[] }[];
+    /** `optional`: cột được phép thiếu trên trang (như `readSheetTable`): thiếu cột khác mà có dữ liệu → không ghi đè. */
+    cols: { header: string; type: ColType; list?: string[]; optional?: boolean }[];
   }[];
 }
 
@@ -37,7 +38,8 @@ export function gasSpec(module: GasModule, tables: TableDef[], version: string):
     const hs = headersOf(t);
     if (new Set(hs).size !== hs.length) throw new Error(`Trang "${t.sheet}" có tiêu đề cột trùng`);
   }
-  const text = (header: string) => ({ header, type: 'text' as ColType });
+  const text = (header: string, optional?: boolean) =>
+    optional ? { header, type: 'text' as ColType, optional } : { header, type: 'text' as ColType };
   return {
     module,
     version,
@@ -55,13 +57,16 @@ export function gasSpec(module: GasModule, tables: TableDef[], version: string):
               : c.type === 'bool'
                 ? ['Có']
                 : undefined;
-          return list
-            ? { header: c.header, type: c.type, list }
-            : { header: c.header, type: c.type };
+          return {
+            header: c.header,
+            type: c.type,
+            ...(list ? { list } : {}),
+            ...(c.optional ? { optional: true } : {}),
+          };
         }),
-        text(TECH.del),
-        text(TECH.stamp),
-        text(TECH.note),
+        text(TECH.del, true),
+        text(TECH.stamp, true),
+        text(TECH.note, true),
       ],
     })),
   };

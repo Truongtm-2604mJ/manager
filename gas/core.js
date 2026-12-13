@@ -63,7 +63,9 @@ function padRow_(r, w) {
   for (let i = 0; i < w; i++) o.push(r && r[i] != null ? r[i] : '');
   return o;
 }
-// Chuỗi bắt đầu bằng = + - @ bị Sheets hiểu là công thức: thêm dấu nháy để giữ nguyên là chữ.
+// Chỉ dùng cho ô KHÔNG định dạng '@' (ngày, số): chuỗi bắt đầu bằng = + - @ ở đó bị Sheets hiểu là
+// công thức, nên thêm dấu nháy. Ô '@' giữ nguyên chữ, không thêm gì (như bản v1 đang chạy).
+// TODO(triển khai): thử thật trên Sheet setValues([["=1+1","'x","-x"]]) vào ô '@' — đang chờ kết quả.
 function safe_(v) {
   if (v == null) return '';
   return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
@@ -83,9 +85,8 @@ function hash_(s) {
 
 // ---------- đọc ----------
 // Ô → giá trị gửi app: ngày "yyyy-MM-dd" theo múi giờ của Sheet, giờ "HH:mm", số giữ nguyên, còn lại là chữ.
-function cell_(v) {
+function cell_(v, tz) {
   if (isDate_(v)) {
-    const tz = tz_();
     if (v.getFullYear() < 1900) return Utilities.formatDate(v, tz, 'HH:mm');
     const hm = Utilities.formatDate(v, tz, 'HH:mm');
     return Utilities.formatDate(v, tz, 'yyyy-MM-dd') + (hm === '00:00' ? '' : ' ' + hm);
@@ -99,11 +100,15 @@ function readTable_(name) {
   const sh = ss_().getSheetByName(name);
   if (!sh || sh.getLastRow() < 1 || sh.getLastColumn() < 1) return null;
   const vals = sh.getDataRange().getValues();
+  const tz = tz_();
+  const conv = function (c) {
+    return cell_(c, tz);
+  };
   const headers = vals[0].map(function (h) {
-    return String(cell_(h));
+    return String(conv(h));
   });
   const rows = [];
-  for (let i = 1; i < vals.length; i++) rows.push(vals[i].map(cell_));
+  for (let i = 1; i < vals.length; i++) rows.push(vals[i].map(conv));
   return { headers: headers, rows: rows };
 }
 function names_(req) {
@@ -141,32 +146,52 @@ function layoutSig_(cols) {
     })
     .join('|');
 }
-// Định dạng và danh sách chọn cho các dòng [from, from+count): đặt lại mỗi lần ghi để ô không bị Sheets tự đổi kiểu.
-function prepRows_(sh, cols, from, count) {
-  if (count <= 0) return;
-  const fmts = [];
-  const one = cols.map(function (c) {
-    return FORMATS[c.type] || '@';
-  });
-  for (let i = 0; i < count; i++) fmts.push(one);
-  sh.getRange(from, 1, count, cols.length).setNumberFormats(fmts);
-  cols.forEach(function (c, j) {
-    if (!c.list || !c.list.length) return;
-    const rule = SpreadsheetApp.newDataValidation()
-      .requireValueInList(c.list, true)
-      .setAllowInvalid(true)
-      .build();
-    sh.getRange(from, j + 1, count, 1).setDataValidation(rule);
+function fmtOf_(c) {
+  return FORMATS[c.type] || '@';
+}
+function nonEmpty_(v) {
+  return v !== '' && v != null;
+}
+function identity_(pos) {
+  return pos.every(function (p, j) {
+    return p === j;
   });
 }
-// Ô gửi lên: ngày "YYYY-MM-DD" ở cột ngày thành ngày thật; chữ chống công thức.
+// Định dạng và danh sách chọn cho các dòng [from, from+count) ở các cột `pos` (vị trí 0-based trên trang).
+// Đặt lại mỗi lần ghi, TRƯỚC khi ghi giá trị, để ô không bị Sheets tự đổi kiểu.
+// `fresh` (bố cục vừa đổi): cột không có danh sách chọn thì xóa danh sách cũ.
+function prepRows_(sh, cols, pos, from, count, fresh) {
+  if (count <= 0) return;
+  if (identity_(pos)) {
+    const one = cols.map(fmtOf_);
+    const fmts = [];
+    for (let i = 0; i < count; i++) fmts.push(one);
+    sh.getRange(from, 1, count, cols.length).setNumberFormats(fmts);
+  } else {
+    cols.forEach(function (c, j) {
+      sh.getRange(from, pos[j] + 1, count, 1).setNumberFormat(fmtOf_(c));
+    });
+  }
+  cols.forEach(function (c, j) {
+    const rg = sh.getRange(from, pos[j] + 1, count, 1);
+    if (c.list && c.list.length) {
+      rg.setDataValidation(
+        SpreadsheetApp.newDataValidation()
+          .requireValueInList(c.list, true)
+          .setAllowInvalid(true)
+          .build(),
+      );
+    } else if (fresh) rg.clearDataValidations();
+  });
+}
+// Ô gửi lên: ngày "YYYY-MM-DD" ở cột ngày thành ngày thật; ô '@' giữ nguyên chữ; ô khác chống công thức.
 function outRow_(cols, r, tz) {
   return cols.map(function (c, j) {
     const v = r && r[j] != null ? r[j] : '';
     if (c.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
       return Utilities.parseDate(v, tz, 'yyyy-MM-dd');
     }
-    return safe_(v);
+    return fmtOf_(c) === '@' ? v : safe_(v);
   });
 }
 function rowKey_(r, w) {
@@ -193,7 +218,8 @@ function styleEdit_(sh, cols) {
   }
 }
 // Dựng lại cả trang: xóa giá trị, định dạng và danh sách chọn cũ (Sheet.clear() không xóa danh sách chọn).
-function rebuild_(sh, cols, nRows) {
+// Cột người dùng tự thêm được mang theo (xem `carry_`), không bị mất.
+function rebuild_(sh, cols, nRows, width) {
   sh.clear();
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations();
   try {
@@ -201,56 +227,243 @@ function rebuild_(sh, cols, nRows) {
   } catch {
     /* bỏ qua */
   }
-  grow_(sh, nRows + 1 + EXTRA_ROWS, cols.length);
-  sh.getRange(1, 1, 1, cols.length).setNumberFormat('@');
-  prepRows_(sh, cols, 2, sh.getMaxRows() - 1);
+  grow_(sh, nRows + 1 + EXTRA_ROWS, width);
+  sh.getRange(1, 1, 1, width).setNumberFormat('@');
+  prepRows_(
+    sh,
+    cols,
+    cols.map(function (_c, j) {
+      return j;
+    }),
+    2,
+    sh.getMaxRows() - 1,
+    true,
+  );
   styleEdit_(sh, cols);
 }
-function writeEdit_(spec, t, cur) {
+// Ghép dữ liệu cột người dùng tự thêm (`extras`, vị trí cũ) vào dòng mới: theo Mã, dòng chưa có Mã thì theo
+// nội dung các cột dữ liệu. Dòng cũ không ghép được mà có dữ liệu ở cột thêm → giữ lại ở cuối ("mồ côi":
+// các cột dữ liệu trống nên app bỏ qua khi đọc). Bất biến: script không bao giờ xóa chữ người dùng gõ ở cột thêm.
+function carry_(body, curHead, pos, headers, extras, outRows, tz) {
+  const out = { vals: [], orphans: [] };
+  if (!extras.length) {
+    out.vals = outRows.map(function () {
+      return [];
+    });
+    return out;
+  }
+  const tech = [SPEC.tech.id, SPEC.tech.del, SPEC.tech.stamp, SPEC.tech.note];
+  const dataIdx = [];
+  headers.forEach(function (h, k) {
+    if (pos[k] >= 0 && tech.indexOf(h) < 0) dataIdx.push(k);
+  });
+  const idCol = curHead.indexOf(SPEC.tech.id);
+  const byId = {};
+  const byKey = {};
+  const used = [];
+  body.forEach(function (r, i) {
+    if (
+      !extras.some(function (j) {
+        return nonEmpty_(r[j]);
+      })
+    )
+      return;
+    const id = idCol >= 0 ? String(cell_(r[idCol], tz)).trim() : '';
+    if (id) {
+      if (!(id in byId)) byId[id] = i;
+      return;
+    }
+    const key = dataIdx
+      .map(function (k) {
+        return String(cell_(r[pos[k]], tz)).trim();
+      })
+      .join('\u0001');
+    (byKey[key] = byKey[key] || []).push(i);
+  });
+  outRows.forEach(function (r) {
+    const id = String(r[0] == null ? '' : r[0]).trim();
+    let old = id in byId && !used[byId[id]] ? byId[id] : -1;
+    if (old < 0) {
+      const key = dataIdx
+        .map(function (k) {
+          return String(r[k] == null ? '' : r[k]).trim();
+        })
+        .join('\u0001');
+      const list = byKey[key] || [];
+      while (list.length && used[list[0]]) list.shift();
+      if (list.length) old = list.shift();
+    }
+    if (old >= 0) used[old] = true;
+    out.vals.push(
+      extras.map(function (j) {
+        return old >= 0 && body[old][j] != null ? body[old][j] : '';
+      }),
+    );
+  });
+  body.forEach(function (r, i) {
+    if (used[i]) return;
+    const ex = extras.map(function (j) {
+      return r[j] != null ? r[j] : '';
+    });
+    if (ex.some(nonEmpty_)) out.orphans.push(ex);
+  });
+  return out;
+}
+function extraFmt_(v) {
+  if (isDate_(v)) return 'yyyy-mm-dd';
+  return typeof v === 'number' ? 'General' : '@';
+}
+function writeEdit_(spec, t) {
   const existed = !!ss_().getSheetByName(spec.name);
   const sh = sheet_(spec.name);
+  const tz = tz_();
   const headers = (t.headers || []).map(String);
   const w = headers.length;
   const cols = colTypes_(spec, headers);
-  const sig = layoutSig_(cols);
-  const tz = tz_();
   const rows = (t.rows || []).map(function (r) {
     return outRow_(cols, r, tz);
   });
-  const sameHead =
-    !!cur &&
-    cur.headers.length >= w &&
-    headers.every(function (h, i) {
-      return cur.headers[i] === h;
-    }) &&
-    cur.headers.slice(w).every(function (h) {
-      return h === '';
+  const grid =
+    existed && sh.getLastRow() > 0 && sh.getLastColumn() > 0 ? sh.getDataRange().getValues() : [];
+  const curHead = grid.length
+    ? grid[0].map(function (h) {
+        return String(cell_(h, tz)).trim();
+      })
+    : [];
+  const body = grid.slice(1);
+  // Trang thiếu cột bắt buộc mà có dữ liệu: app bỏ qua khi đọc, script cũng không ghi đè.
+  const hasData = body.some(function (r) {
+    return r.some(nonEmpty_);
+  });
+  const missingNeed = spec.cols.some(function (c) {
+    return !c.optional && curHead.indexOf(c.header) < 0;
+  });
+  if (hasData && missingNeed) return -1;
+
+  const pos = headers.map(function (h) {
+    return curHead.indexOf(h);
+  });
+  const found =
+    grid.length > 0 &&
+    pos.every(function (p) {
+      return p >= 0;
     });
-  if (!existed || !sameHead || prop_('L_' + spec.name) !== sig) {
-    rebuild_(sh, cols, rows.length);
-    sh.getRange(1, 1, rows.length + 1, w).setValues([headers].concat(rows));
-    setProp_('L_' + spec.name, sig);
+  const known = {};
+  pos.forEach(function (p) {
+    if (p >= 0) known[p] = true;
+  });
+  // Cột người dùng tự thêm: tiêu đề lạ, hoặc tiêu đề trống mà có dữ liệu.
+  const extras = [];
+  for (let j = 0; j < curHead.length; j++) {
+    if (known[j]) continue;
+    if (
+      nonEmpty_(grid[0][j]) ||
+      body.some(function (r) {
+        return nonEmpty_(r[j]);
+      })
+    )
+      extras.push(j);
+  }
+  const sig = layoutSig_(cols) + '@' + (found ? pos.join(',') : '');
+  const sameLayout = found && prop_('L_' + spec.name) === sig;
+
+  if (!found) {
+    // Bố cục đổi (app nâng cấp thêm/đổi cột) hoặc trang mới: dựng lại, cột dữ liệu đứng đầu, cột thêm theo sau.
+    const c = carry_(body, curHead, pos, headers, extras, t.rows || [], tz);
+    const width = w + extras.length;
+    const all = rows
+      .map(function (r, i) {
+        return r.concat(c.vals[i].length ? c.vals[i] : padRow_([], extras.length));
+      })
+      .concat(
+        c.orphans.map(function (ex) {
+          return padRow_([], w).concat(ex);
+        }),
+      );
+    rebuild_(sh, cols, all.length, width);
+    const head = headers.concat(
+      extras.map(function (j) {
+        return grid[0][j];
+      }),
+    );
+    if (extras.length && all.length) {
+      sh.getRange(2, w + 1, all.length, extras.length).setNumberFormats(
+        all.map(function (r) {
+          return r.slice(w).map(extraFmt_);
+        }),
+      );
+    }
+    sh.getRange(1, 1, all.length + 1, width).setValues([head].concat(all));
+    setProp_('L_' + spec.name, layoutSig_(cols) + '@' + headers.map((_h, j) => j).join(','));
     return rows.length;
   }
-  // Bố cục như cũ: chỉ ghi khoảng dòng khác nhau (nhật ký dài không bị ghi lại cả trang).
-  const a = cur.rows.map(function (r) {
-    return rowKey_(r, w);
+
+  if (!extras.length && identity_(pos) && sameLayout) {
+    // Bố cục như cũ: chỉ ghi khoảng dòng khác nhau (nhật ký dài không bị ghi lại cả trang).
+    const a = body.map(function (r) {
+      return rowKey_(
+        r.map(function (x) {
+          return cell_(x, tz);
+        }),
+        w,
+      );
+    });
+    const b = (t.rows || []).map(function (r) {
+      return rowKey_(r, w);
+    });
+    const n = Math.max(a.length, b.length);
+    let first = 0;
+    while (first < n && a[first] === b[first]) first++;
+    if (first === n) return rows.length;
+    let last = n - 1;
+    while (last > first && a[last] === b[last]) last--;
+    const vals = [];
+    for (let i = first; i <= last; i++) vals.push(i < rows.length ? rows[i] : padRow_([], w));
+    const r0 = grow_(sh, last + 2 + EXTRA_ROWS, w);
+    prepRows_(sh, cols, pos, first + 2, vals.length, false);
+    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
+    sh.getRange(first + 2, 1, vals.length, w).setValues(vals);
+    return rows.length;
+  }
+
+  // Mọi cột dữ liệu có mặt nhưng có cột thêm / cột bị dời chỗ: ghi tại chỗ theo vị trí tiêu đề,
+  // cột thêm được sắp lại theo dòng (theo Mã), không cột nào bị xóa.
+  const c = carry_(body, curHead, pos, headers, extras, t.rows || [], tz);
+  let width = curHead.length;
+  pos.forEach(function (p) {
+    if (p + 1 > width) width = p + 1;
   });
-  const b = (t.rows || []).map(function (r) {
-    return rowKey_(r, w);
-  });
-  const n = Math.max(a.length, b.length);
-  let first = 0;
-  while (first < n && a[first] === b[first]) first++;
-  if (first === n) return rows.length;
-  let last = n - 1;
-  while (last > first && a[last] === b[last]) last--;
-  const vals = [];
-  for (let i = first; i <= last; i++) vals.push(i < rows.length ? rows[i] : padRow_([], w));
-  const r0 = grow_(sh, last + 2 + EXTRA_ROWS, w);
-  prepRows_(sh, cols, first + 2, vals.length);
-  if (sh.getMaxRows() > r0) prepRows_(sh, cols, r0 + 1, sh.getMaxRows() - r0);
-  sh.getRange(first + 2, 1, vals.length, w).setValues(vals);
+  const place = function (known0, ex) {
+    const o = padRow_([], width);
+    if (known0) {
+      known0.forEach(function (v, k) {
+        o[pos[k]] = v;
+      });
+    }
+    extras.forEach(function (j, x) {
+      o[j] = ex[x];
+    });
+    return o;
+  };
+  const all = rows
+    .map(function (r, i) {
+      return place(r, c.vals[i].length ? c.vals[i] : padRow_([], extras.length));
+    })
+    .concat(
+      c.orphans.map(function (ex) {
+        return place(null, ex);
+      }),
+    );
+  const n = Math.max(all.length, body.length);
+  while (all.length < n) all.push(padRow_([], width));
+  const r0 = grow_(sh, n + 1 + EXTRA_ROWS, width);
+  if (!sameLayout) prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
+  else {
+    if (n) prepRows_(sh, cols, pos, 2, n, false);
+    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
+  }
+  if (n) sh.getRange(2, 1, n, width).setValues(all);
+  setProp_('L_' + spec.name, sig);
   return rows.length;
 }
 
@@ -263,7 +476,7 @@ function writeView_(name, rows) {
     if (r && r.length > w) w = r.length;
   });
   const data = (rows || []).map(function (r) {
-    return padRow_(r, w).map(safe_);
+    return padRow_(r, w);
   });
   const h = hash_(JSON.stringify(data));
   if (existed && prop_('V_' + name) === h) return data.length;
@@ -275,7 +488,7 @@ function writeView_(name, rows) {
     rg.setNumberFormats(
       data.map(function (r) {
         return r.map(function (v) {
-          return typeof v === 'number' ? 'General' : '@';
+          return typeof v === 'string' ? '@' : 'General';
         });
       }),
     );
@@ -300,11 +513,18 @@ function backupCount_(sh) {
 function hasBackup_() {
   return backupCount_(ss_().getSheetByName(BACKUP_SHEET)) > 0;
 }
-function writeBackup_(json, at, hash) {
+function writeBackup_(json, at) {
   const sh = sheet_(BACKUP_SHEET);
   const oldN = backupCount_(sh);
   const parts = [];
-  for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+  // Cắt theo ranh giới ký tự: không để phần kết thúc ở nửa đầu một cặp thay thế (emoji…).
+  for (let i = 0; i < json.length;) {
+    let end = Math.min(i + CHUNK, json.length);
+    const c = json.charCodeAt(end - 1);
+    if (end < json.length && c >= 0xd800 && c <= 0xdbff) end--;
+    parts.push(json.slice(i, end));
+    i = end;
+  }
   if (!parts.length) parts.push('');
   const n = Math.max(parts.length, oldN);
   grow_(sh, n + 1, 4);
@@ -323,7 +543,6 @@ function writeBackup_(json, at, hash) {
   rg.setNumberFormat('@');
   rg.setValues(vals);
   sh.hideSheet();
-  setProp_('BK_HASH', hash || hash_(json));
   return parts.length;
 }
 function readBackup_() {
@@ -359,7 +578,7 @@ function snapshot_(req) {
   SPEC.sheets.forEach(function (spec) {
     const t = req.tables[spec.name];
     if (t && Array.isArray(t.headers) && Array.isArray(t.rows))
-      counts[spec.name] = writeEdit_(spec, t, cur[spec.name]);
+      counts[spec.name] = writeEdit_(spec, t);
   });
   const views = [];
   if (req.sheets && typeof req.sheets === 'object') {
@@ -373,7 +592,7 @@ function snapshot_(req) {
   if (Array.isArray(req.guide)) writeView_(GUIDE_SHEET, req.guide);
   const chunks =
     typeof req.backup === 'string'
-      ? writeBackup_(req.backup, req.at, typeof req.backupHash === 'string' ? req.backupHash : '')
+      ? writeBackup_(req.backup, req.at)
       : backupCount_(ss_().getSheetByName(BACKUP_SHEET));
   order_([GUIDE_SHEET].concat(views, EDIT_NAMES));
   return {

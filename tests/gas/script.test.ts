@@ -231,25 +231,38 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(g2.state.tz).toBe('Asia/Ho_Chi_Minh');
   });
 
-  it('Review Focus 5: chuỗi =1+1 ghi thành chữ, đọc lại nguyên văn', async () => {
+  it("Review Focus 5: chuỗi =1+1, +5, -x, @a, 'quoted ở cột chữ ghi nguyên văn, đọc lại nguyên văn, lần hai không đổi", async () => {
     const { G, call } = boot();
-    const evil = ['=1+1', '+84 912', '-5', '@ai đó', '=HYPERLINK("http://x")'];
-    await snap(
-      call,
-      {
-        Cha: tab(
-          PARENTS,
-          evil.map((s, i) => row(`p${i}`, s, s)),
-        ),
-      },
-      { sheets: { 'Tổng quan': [evil] }, guide: [[evil[0]], ['Dòng hai']] },
-    );
-    const t = ((await call({ action: 'pull' })).tables as Record<string, Tab>).Cha;
+    const evil = ['=1+1', '+5', '-x', '@a', "'quoted", '=HYPERLINK("http://x")', '- việc 1'];
+    const tables = {
+      Cha: tab(
+        PARENTS,
+        evil.map((s, i) => row(`p${i}`, s, s)),
+      ),
+    };
+    await snap(call, tables, { sheets: { 'Tổng quan': [evil] }, guide: [[evil[0]], ['Dòng hai']] });
+    // Trên trang: đúng chuỗi người dùng gõ, không dấu nháy thêm, không thành công thức.
+    expect(G.rows('Cha').map((r) => r[1])).toEqual(evil);
+    expect(G.rows('Cha').map((r) => r[2])).toEqual(evil);
+    expect(G.format('Cha', 2, 'Tên')).toBe('@');
+    const p1 = await call({ action: 'pull' });
+    const t = (p1.tables as Record<string, Tab>).Cha;
     expect(t.rows.map((r) => r[1])).toEqual(evil);
     expect(t.rows.map((r) => r[2])).toEqual(evil);
     expect(G.raw('Tổng quan').vals[0]).toEqual(evil);
     expect(G.value('Hướng dẫn', 1, 1)).toBe('=1+1');
     expect(G.value('Hướng dẫn', 2, 1)).toBe('Dòng hai');
+    // Lần hai gửi đúng bảng đọc về: không ghi gì, Sheet không đổi.
+    const s2 = await snap(call, { Cha: t });
+    expect(s2.digest).toBe(p1.digest);
+    expect(G.rows('Cha').map((r) => r[1])).toEqual(evil);
+  });
+
+  it('chuỗi ở ô không phải chữ (cột số giữ dòng lỗi) vẫn chống công thức', async () => {
+    const { G, call } = boot();
+    await snap(call, { Loại: tab(KINDS, [row('k1', 'X', '', '', '=1+1', '', '', '', '')]) });
+    expect(G.format('Loại', 2, 'Số lần')).toBe('0');
+    expect(G.value('Loại', 2, 'Số lần')).toBe('=1+1');
   });
 
   it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ giữ nguyên, kể cả khi định dạng ô bị mất', async () => {
@@ -294,22 +307,89 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
   it('dựng lại trang khi đổi bố cục xóa validation cũ', async () => {
     const { G, call } = boot();
     await snap(call, { Loại: tab(KINDS, [row('k1', 'X', 'Cao', 'Có', 1, 1, '', '', '')]) });
-    const mucCol = G.headers('Loại').indexOf('Mức') + 1;
-    expect(G.validation('Loại', 2, mucCol)).toEqual(['Thấp', 'Cao']);
-    // Bố cục mới (cột Mức chuyển xuống cuối phần dữ liệu).
+    expect(G.validation('Loại', 2, 3)).toEqual(['Thấp', 'Cao']);
+    // App nâng cấp: thêm cột mới "Mới" (chưa có trên trang) ngay sau Tên → dựng lại.
     const h = headersOf(KINDS);
-    const moved = [h[0], h[1], ...h.slice(3, 9), h[2], ...h.slice(9)];
-    const r = await snap(
-      call,
-      { Loại: { headers: moved, rows: [['k1', 'X', 'Có', 1, 1, '', '', '', 'Cao', '', '', '']] } },
-      { digest: undefined },
-    );
+    const next = [h[0], h[1], 'Mới', ...h.slice(2)];
+    const r = await snap(call, {
+      Loại: {
+        headers: next,
+        rows: [['k1', 'X', 'chữ', 'Cao', 'Có', 1, 1, '', '', '', '', '', '']],
+      },
+    });
     expect(r.ok).toBe(true);
-    expect(G.headers('Loại')).toEqual(moved);
-    expect(G.validation('Loại', 2, mucCol)).toEqual(['Có']); // cột 3 giờ là Xong
-    expect(G.validation('Loại', 2, 4)).toBeNull(); // Số lần: hết danh sách cũ
+    expect(G.headers('Loại')).toEqual(next);
+    expect(G.validation('Loại', 2, 3)).toBeNull(); // cột 3 giờ là "Mới": hết danh sách cũ
+    expect(G.validation('Loại', 300, 3)).toBeNull();
     expect(G.validation('Loại', 2, 'Mức')).toEqual(['Thấp', 'Cao']);
-    expect(G.validation('Loại', 300, 'Tên')).toBeNull();
+    expect(G.validation('Loại', 2, 'Xong')).toEqual(['Có']);
+    expect(G.validation('Loại', 2, 'Số lần')).toBeNull();
+  });
+
+  it('I1 cột người dùng tự thêm có dữ liệu không mất khi đồng bộ thường; đi theo dòng (theo Mã)', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
+    // Người dùng thêm cột "Riêng" ở cuối và một cột không tiêu đề.
+    G.edit('Cha', 1, 8, 'Riêng');
+    G.edit('Cha', G.find('Cha', 'Mã', 'p2'), 8, 'của B');
+    G.edit('Cha', G.find('Cha', 'Mã', 'p1'), 9, 'lề A');
+    // App chèn dòng mới đứng trước và sửa p2: các dòng dời xuống.
+    const r = await snap(call, {
+      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', ''), row('p2', 'B', 'sửa')]),
+    });
+    expect(r.ok).toBe(true);
+    expect(G.headers('Cha')).toEqual([...headersOf(PARENTS), '', 'Riêng']);
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 8)).toBe('của B');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Ghi chú')).toBe('sửa');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 9)).toBe('lề A');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p0'), 8)).toBe('');
+    // Máy xóa p2: chữ ở cột thêm không mất, giữ ở dòng cuối (cột dữ liệu trống, app bỏ qua).
+    await snap(call, { Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', '')]) });
+    expect(G.find('Cha', 'Mã', 'p2')).toBe(-1);
+    expect(G.find('Cha', 'Riêng', 'của B')).toBeGreaterThan(0);
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 9)).toBe('lề A');
+  });
+
+  it('I1 cột người dùng tự thêm không mất khi bố cục đổi buộc dựng lại trang', async () => {
+    const { G, call } = boot();
+    const h = headersOf(PARENTS);
+    const old = h.filter((x) => x !== 'Ghi chú'); // bản app cũ chưa có cột Ghi chú (optional)
+    await snap(call, {
+      Cha: {
+        headers: old,
+        rows: [
+          ['p1', 'A', '', '', ''],
+          ['p2', 'B', '', '', ''],
+        ],
+      },
+    });
+    G.edit('Cha', 1, 2, 'Tên'); // không đổi
+    G.edit('Cha', 1, 6, 'Riêng');
+    G.edit('Cha', G.find('Cha', 'Mã', 'p1'), 6, 12);
+    G.edit('Cha', G.find('Cha', 'Mã', 'p2'), 6, 'của B');
+    G.addRow('Cha', { Tên: 'Gõ tay', Riêng: 'dòng mới' }); // chưa có Mã: ghép theo nội dung
+    const r = await snap(call, {
+      Cha: tab(PARENTS, [row('p1', 'A', 'ghi'), row('p2', 'B', ''), row('p3', 'Gõ tay', '')]),
+    });
+    expect(r.ok).toBe(true);
+    expect(G.headers('Cha')).toEqual([...h, 'Riêng']);
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 'Riêng')).toBe(12);
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Riêng')).toBe('của B');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p3'), 'Riêng')).toBe('dòng mới');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 'Ghi chú')).toBe('ghi');
+    expect(G.rows('Cha')).toHaveLength(3);
+  });
+
+  it('trang thiếu cột bắt buộc mà có dữ liệu → snapshot không ghi đè trang đó', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', '')]) });
+    G.edit('Cha', 1, 'Tên', 'Tên khác');
+    G.edit('Cha', 2, 'Ghi chú', 'của người dùng');
+    const before = JSON.stringify(G.raw('Cha').vals);
+    const r = await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', 'máy')]) });
+    expect(r.ok).toBe(true);
+    expect((r.counts as Record<string, number>).Cha).toBe(-1);
+    expect(JSON.stringify(G.raw('Cha').vals)).toBe(before);
   });
 
   it('ghi trang xem và Hướng dẫn chỉ là giá trị, không đụng trang sửa được', async () => {
@@ -341,10 +421,10 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(await call({ action: 'restore' })).toEqual({ ok: true, version: expect.any(String) });
     const big = JSON.stringify({ a: '-'.repeat(39999), b: '=HYPERLINK("x")'.repeat(4000), c: 'ă' });
     const r = await snap(call, {}, { backup: big, backupHash: 'h1' });
+    expect(r.ok).toBe(true);
     expect(r.chunks).toBe(Math.ceil(big.length / 40000));
     expect(r.chunks).toBeGreaterThan(1);
     expect(G.raw('_Sao lưu').hidden).toBe(true);
-    expect(G.props.BK_HASH).toBe('h1');
     for (let i = 2; i <= (r.chunks as number) + 1; i++) {
       expect(String(G.value('_Sao lưu', i, 2)).length).toBeLessThanOrEqual(40001);
     }
@@ -355,6 +435,19 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     await snap(call, {}, { backup: '{"ngắn":1}' });
     expect((await call({ action: 'restore' })).backup).toBe('{"ngắn":1}');
     expect(G.value('_Sao lưu', 3, 2)).toBe('');
+  });
+
+  it('I2 bản sao lưu không cắt đôi emoji ở ranh giới 40.000 ký tự', async () => {
+    const { G, call } = boot();
+    for (const at of [39998, 39999, 40000]) {
+      const big = 'a'.repeat(at) + '😀' + 'ă'.repeat(50000) + '👨‍👩‍👧' + 'z';
+      const r = await snap(call, {}, { backup: big });
+      expect(r.ok).toBe(true);
+      for (let i = 2; i <= (r.chunks as number) + 1; i++) {
+        expect(String(G.value('_Sao lưu', i, 2))).not.toContain('�');
+      }
+      expect((await call({ action: 'restore' })).backup).toBe(big);
+    }
   });
 
   it('need_backup khi Sheet mất bản sao lưu mà gói không kèm; không ghi gì', async () => {

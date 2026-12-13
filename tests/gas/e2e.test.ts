@@ -631,18 +631,47 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     data.parents[0].note = '+84 912 345';
     data.parents[1].note = '-5';
     data.kinds[0].desc = '@mention';
+    data.kinds[0].steps = ['- việc 1', "'trích"];
+    data.children[0].title = "'quoted";
     const w = await world(data);
     const r1 = await w.run();
     expect(r1.rejected).toHaveLength(0);
     expect(w.G.value('Ngày', 2, 'Nội dung')).toBe('=công thức\nDòng hai có "ngoặc"');
     expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 'Ghi chú')).toBe('-5');
+    expect(w.G.value('Con', w.G.find('Con', 'Mã', 'c1'), 'Tiêu đề')).toBe("'quoted");
+    expect(w.G.value('Loại', 2, 'Các bước')).toBe("- việc 1\n'trích");
     const r2 = await w.run();
     expect(r2.skipped).toBe(true);
+    const r3 = await w.run({ manual: true });
+    expect(r3.changedPhone + r3.fromSheet).toBe(0);
     const b = await w.device();
     await b.run();
     expect(field(b.store, 'days', '2026-12-05', 'body')).toBe('=công thức\nDòng hai có "ngoặc"');
     expect(field(b.store, 'parents', 'p1', 'note')).toBe('+84 912 345');
     expect(field(b.store, 'kinds', 'k1', 'desc')).toBe('@mention');
+    expect(field(b.store, 'kinds', 'k1', 'steps')).toEqual(['- việc 1', "'trích"]);
+    expect(field(b.store, 'children', 'c1', 'title')).toBe("'quoted");
+  });
+
+  it('I1 cột người dùng tự thêm trên Sheet không mất qua các lần đồng bộ, đi theo bản ghi', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    w.G.edit('Cha', 1, 8, 'Riêng của tôi');
+    w.G.edit('Cha', w.G.find('Cha', 'Mã', 'p2'), 8, 'ghi tay cho B');
+    w.tick();
+    await w.store.put<Rec>('parents', { id: 'p0', name: '0 đứng đầu', note: '' });
+    w.G.edit('Cha', w.G.find('Cha', 'Mã', 'p1'), 'Ghi chú', 'Sheet sửa');
+    w.tick();
+    const r = await w.run();
+    expect(r.ignoredSheets).toEqual([]);
+    expect(field(w.store, 'parents', 'p1', 'note')).toBe('Sheet sửa');
+    expect(ids(w.G, 'Cha')).toEqual(['p0', 'p1', 'p2']);
+    expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 'Riêng của tôi')).toBe('ghi tay cho B');
+    await w.store.put<Rec>('parents', { ...get(w.store, 'parents', 'p2')!, name: 'B mới' });
+    await w.run();
+    expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 'Riêng của tôi')).toBe('ghi tay cho B');
+    expect(w.store.all('parents')).toHaveLength(3);
   });
 
   it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ: ghi, đọc lại hai lần, lần hai không có thay đổi', async () => {
