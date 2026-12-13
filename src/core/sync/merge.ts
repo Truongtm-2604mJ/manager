@@ -418,7 +418,7 @@ export function merge(input: MergeInput): MergeResult {
           return r.row.obj[h] ?? '';
         }),
       );
-      lines.push(r.row.id && !asNew.has(r.row) ? 0 : r.row.line);
+      lines.push(r.row.line); // luôn báo dòng nguồn: script ghi đúng dòng này, không đoán theo Mã
     }
     newBase.rows[t.key] = br;
     out[t.sheet] = { headers, rows };

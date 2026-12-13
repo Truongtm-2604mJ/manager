@@ -714,6 +714,34 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(await w.run()).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
   });
 
+  it('dòng giữ Mã sửa sai kèm bản chép có dấu Xóa: dòng giữ Mã ở yên cùng ghi chú và cột người dùng, bản chép bị xóa, lần sau ổn định', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const userCol = w.G.headers('Con').length + 1;
+    w.G.edit('Con', 1, userCol, 'Riêng');
+    w.G.edit('Con', w.G.find('Con', 'Mã', 'c1'), userCol, 'ghi của c1');
+    const at = w.G.addRow('Con', { Mã: 'c1', Cha: 'A', 'Tiêu đề': 'Bản chép', Xóa: 'x' });
+    w.G.edit('Con', at, userCol, 'ghi của bản chép');
+    // Sửa sai ở dòng c1 (dòng đầu theo thứ tự Sheet nên giữ Mã); bản chép đứng sau.
+    w.G.edit('Con', w.G.find('Con', 'Mã', 'c1'), 'Ngày', 'không phải ngày');
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toHaveLength(1);
+    expect(r.created).toBe(0);
+    expect(ids(w.G, 'Con')).toEqual(['c1', 'c2']);
+    const r1 = w.G.find('Con', 'Mã', 'c1');
+    expect(w.G.value('Con', r1, 'Riêng')).toBe('ghi của c1');
+    expect(w.G.value('Con', r1, 'Tiêu đề')).toBe('Viết đặc tả');
+    expect(String(w.G.value('Con', r1, 'Ghi chú đồng bộ'))).toContain('Ngày');
+    expect(w.G.rows('Con').some((x) => x.includes('ghi của bản chép'))).toBe(false);
+    w.tick();
+    const r2 = await w.run();
+    expect(r2).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
+    expect(ids(w.G, 'Con')).toEqual(['c1', 'c2']);
+    expect(w.G.value('Con', w.G.find('Con', 'Mã', 'c1'), 'Riêng')).toBe('ghi của c1');
+  });
+
   it("N1 công thức và chữ '007 ở cột người dùng thêm không bị đóng băng hay đổi kiểu qua các lần đồng bộ", async () => {
     const w = await world();
     await w.run();

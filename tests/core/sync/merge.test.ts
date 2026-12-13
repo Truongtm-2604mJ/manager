@@ -416,6 +416,18 @@ describe('core/sync/merge', () => {
     expect(res.base.rows.children.c_1).toEqual(w.base!.rows.children.c_1);
   });
 
+  it('dòng có Mã bị từ chối vẫn được báo số dòng nguồn (script không đoán theo Mã)', () => {
+    const w = seeded();
+    const pulled = w.edit((t) => {
+      setCell(t, 'Con', 'c_1', 'Ngày', 'không phải ngày');
+    });
+    const res = w.sync(pulled, T2);
+    expect(res.report.rejected).toHaveLength(1);
+    const rows = res.tables['Con'].rows;
+    const at = rows.findIndex((r) => r[0] === 'c_1');
+    expect(res.tables['Con'].lines![at]).toBe(2);
+  });
+
   it('mã trùng ở hai dòng, không dòng nào giống bản ghi → dòng đầu tiên giữ Mã', () => {
     const w = seeded();
     const pulled = w.edit((t) => {
