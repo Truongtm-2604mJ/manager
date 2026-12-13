@@ -103,9 +103,11 @@ function getDay(ctx: PlanCtx, id: string): DayTask {
   return d;
 }
 
-/** Dời sang ngày khác: giữ cha, xóa đánh giá (FR-DAY-03). */
+/** Dời việc chưa xong sang ngày khác: giữ cha, xóa đánh giá (FR-DAY-03); việc đã 100% không dời được. */
 export async function moveDayTask(ctx: PlanCtx, id: string, date: Ymd): Promise<DayTask> {
-  return ctx.store.put<DayTask>('dayTasks', { ...getDay(ctx, id), date, percent: null });
+  const cur = getDay(ctx, id);
+  if (cur.percent === 100) throw new AppError('plan.day.move_done', id);
+  return ctx.store.put<DayTask>('dayTasks', { ...cur, date, percent: null });
 }
 
 export async function rateDayTask(
@@ -155,6 +157,8 @@ export function dayAgenda(ctx: PlanCtx, date: Ymd): AgendaItem[] {
 
 const RANK: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
 type Win = [number, number];
+/** Giờ cuối hợp lệ là 23:59 nên không khe nào được kết thúc sau mốc này. */
+const LAST_MIN = 1439;
 
 /**
  * Đề xuất việc ngày (FR-DAY-02). Xác định: không dùng giờ hiện tại hay ngẫu nhiên.
@@ -202,7 +206,7 @@ export function suggestDay(
   );
 
   const windows = (g: Group | null): Win[] => {
-    if (g === 'self') return [[toMinutes(cfg.freeFrom), 1440]];
+    if (g === 'self') return [[toMinutes(cfg.freeFrom), LAST_MIN]];
     if (!cfg.workDays.includes(wd)) return [];
     return cfg.workHours.map((h): Win => [toMinutes(h.start), toMinutes(h.end)]);
   };
@@ -227,7 +231,7 @@ export function suggestDay(
     if (!start && !end) return null;
     const s = start ? toMinutes(start) : toMinutes(end as Hm) - slot;
     const e = end ? toMinutes(end) : s + slot;
-    return s >= 0 && e <= 1440 && e > s ? [s, e] : null;
+    return s >= 0 && e <= LAST_MIN && e > s ? [s, e] : null;
   };
   for (const c of cands) {
     if (!c.wt.start && !c.wt.end) continue;

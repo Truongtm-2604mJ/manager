@@ -8,6 +8,7 @@ import {
   suggestDay,
 } from '../../../src/plan/service/day';
 import { saveGoal } from '../../../src/plan/service/goal';
+import { saveSettings } from '../../../src/plan/store';
 import { saveTactic } from '../../../src/plan/service/tactic';
 import { addTactic, addWeekTask, code, setup } from './helpers5';
 
@@ -147,9 +148,41 @@ describe('day', () => {
       start: '09:00',
       end: '10:00',
     });
-    await rateDayTask(ctx, task.id, 100);
+    await rateDayTask(ctx, task.id, 50);
     const m = await moveDayTask(ctx, task.id, '2026-01-06');
     expect(m).toMatchObject({ id: task.id, weekTaskId: w.id, date: '2026-01-06', percent: null });
+  });
+
+  it('FR-DAY-03 việc đã 100% không dời được', async () => {
+    const { ctx } = await setup();
+    const w = await addWeekTask(ctx, (await addTactic(ctx, 'work')).id);
+    const { task } = await saveDayTask(ctx, {
+      weekTaskId: w.id,
+      date: MON,
+      start: '09:00',
+      end: '10:00',
+    });
+    await rateDayTask(ctx, task.id, 100);
+    expect((await code(moveDayTask(ctx, task.id, '2026-01-06'))).code).toBe('plan.day.move_done');
+    expect(dayAgenda(ctx, MON)[0].task.percent).toBe(100);
+  });
+
+  it('FR-DAY-02 không khe nào kết thúc sau 23:59, hết chỗ thì bỏ qua', async () => {
+    const { ctx, store } = await setup();
+    const s = await addWeekTask(ctx, (await addTactic(ctx, 'self')).id, { name: 'S', days: [1] });
+    await saveSettings(store, { freeFrom: '23:30' });
+    expect(suggestDay(ctx, MON)).toEqual([]);
+    await saveSettings(store, { freeFrom: '23:00' });
+    expect(suggestDay(ctx, MON)).toMatchObject([{ start: '23:00', end: '23:30' }]);
+    // ngày kín tới cuối ngày
+    await saveSettings(store, { freeFrom: '19:00' });
+    const busy = await addWeekTask(ctx, (await addTactic(ctx, 'work')).id, {
+      name: 'B',
+      days: [3],
+    });
+    await saveDayTask(ctx, { weekTaskId: busy.id, date: MON, start: '19:00', end: '23:59' });
+    expect(() => suggestDay(ctx, MON)).not.toThrow();
+    expect(suggestDay(ctx, MON).some((g) => g.weekTaskId === s.id)).toBe(false);
   });
 
   it('FR-DAY-04 trùng giờ cảnh báo cả hai', async () => {
