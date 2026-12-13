@@ -203,6 +203,24 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Chu kỳ')).toBe('Chu kỳ 1'); // script ghi lại đúng
   });
 
+  it('FR-DATA-03 sửa ô phạm vi (Chu kỳ) cùng ô khác của dòng → chuyển sang cha cùng tên ở chu kỳ đó, không bị hoàn lại', async () => {
+    const seed = planSeed();
+    seed.cycles.push({ ...seed.cycles[0], id: 'cy2', name: 'Chu kỳ 2', start: '2027-03-01' });
+    seed.goals.push({ ...seed.goals[0], id: 'gl2', cycleId: 'cy2' }); // cùng tên "Chạy đều"
+    const w = await world(seed);
+    expect((await w.run()).rejected).toEqual([]);
+    expect(get(w.store, 'tactics', 'tc1')?.goalId).toBe('gl1');
+    w.tick();
+    const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
+    w.G.edit('Nhiệm vụ 12 tuần', row, 'Chu kỳ', 'Chu kỳ 2');
+    w.G.edit('Nhiệm vụ 12 tuần', row, 'Ưu tiên', 'Thấp');
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(get(w.store, 'tactics', 'tc1')?.goalId).toBe('gl2');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Chu kỳ')).toBe('Chu kỳ 2');
+  });
+
   it('Đang dùng để trống: dòng mới là đang dùng; dòng đã tạm dừng vẫn tạm dừng', async () => {
     const seed = planSeed();
     seed.tactics.push({ ...seed.tactics[0], id: 'tc9', name: 'Tạm nghỉ', active: false });

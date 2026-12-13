@@ -104,10 +104,10 @@ export function merge(input: MergeInput): MergeResult {
       for (const s of scope) {
         const j = pd ? pd.cols.findIndex((c) => c.header === s.header) : -1;
         if (!pd || j < 0) continue; // bảng cha không có cột này: không thu hẹp
-        const want = s.text.toLowerCase();
+        const want = key(s.text);
         hits = hits.filter((id) => {
           const cell = recordToRow(pd, live(table).get(id)!, ctx)[j];
-          return key(cell).toLowerCase() === want;
+          return key(cell) === want;
         });
       }
       return hits.length === 1 ? hits[0] : hits.length > 1 ? 'ambiguous' : null;
@@ -119,12 +119,25 @@ export function merge(input: MergeInput): MergeResult {
     sheetOf: (table) => defs.get(table)?.sheet ?? table,
   };
 
-  /** Ô cha theo tên còn ghi đúng tên đã ghi lên Sheet lần trước (hoặc tên hiện tại): giữ cha cũ. */
+  /**
+   * Ô cha theo tên còn ghi đúng tên đã ghi lên Sheet lần trước (hoặc tên hiện tại): giữ cha cũ.
+   * Chỉ khi mọi ô phạm vi (Chu kỳ, Mục tiêu…) của dòng cũng còn đúng giá trị máy tính ra: người dùng sửa
+   * riêng một ô phạm vi là muốn chuyển sang cha khác trùng tên, nên phải tìm lại.
+   */
   const keepRefFor =
-    (t: TableDef, id: string, old: Rec) =>
+    (t: TableDef, id: string, old: Rec, row: SheetRow) =>
     (c: ColumnDef, text: string): boolean => {
       const pid = String(old[c.field] ?? '');
       if (!c.ref || !pid || !live(c.ref.table).has(pid)) return false;
+      const scoped = refScope(c, row);
+      if (scoped.length) {
+        const pc = recordToRow(t, old, ctx);
+        const moved = scoped.some((x) => {
+          const j = t.cols.findIndex((k) => k.header === x.header);
+          return j >= 0 && key(pc[j]) !== key(x.text);
+        });
+        if (moved) return false;
+      }
       const j = vcols(t).indexOf(c);
       const bv = base?.rows[t.key]?.[id];
       return (
@@ -304,7 +317,13 @@ export function merge(input: MergeInput): MergeResult {
         // Đã từng gửi mà máy không còn (máy đã xóa): Sheet không đổi → để rơi khỏi Sheet.
         if (baseVec && same(baseVec, rowVector(t, cellsFor(row, gone)))) return;
         try {
-          const parsed = rowToRecord(t, row, ctx, gone, gone ? keepRefFor(t, id, gone) : undefined);
+          const parsed = rowToRecord(
+            t,
+            row,
+            ctx,
+            gone,
+            gone ? keepRefFor(t, id, gone, row) : undefined,
+          );
           let next: Rec;
           if (gone) {
             next = { ...gone, ...parsed };
@@ -359,7 +378,7 @@ export function merge(input: MergeInput): MergeResult {
       }
       if (!takeSheet) return;
       try {
-        const parsed = rowToRecord(t, row, ctx, rec, keepRefFor(t, id, rec));
+        const parsed = rowToRecord(t, row, ctx, rec, keepRefFor(t, id, rec, row));
         const next: Rec = { ...rec, ...parsed, id: rec.id };
         const changed = Object.keys(parsed).some(
           (k) => JSON.stringify(parsed[k]) !== JSON.stringify(rec[k]),
@@ -382,7 +401,7 @@ export function merge(input: MergeInput): MergeResult {
         if (v === '') return false;
         if (c.ref!.by === 'id') return !live(t.key).has(v);
         const old = asNew.has(row) || !row.id ? undefined : live(t.key).get(row.id);
-        if (old && keepRefFor(t, row.id, old)(c, v)) return false;
+        if (old && keepRefFor(t, row.id, old, row)(c, v)) return false;
         return ctx.idByName(t.key, v, refScope(c, row)) === null;
       });
     let pending = tab.rows;
