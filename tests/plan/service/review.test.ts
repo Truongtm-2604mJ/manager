@@ -71,6 +71,7 @@ describe('review', () => {
     const out = await completeCycleReview(ctx, 'c1');
     expect(out.suggestStart).toBe('2026-03-30');
     expect(store.get<Cycle>('cycles', 'c1')?.closedAt).toBeTruthy();
+    expect(cycleReviewAvailable(ctx, 'c1', '2026-03-29')).toBe(false);
     expect(store.get<CycleReview>('cycleReviews', 'c1')?.doneAt).toBeTruthy();
   });
 });

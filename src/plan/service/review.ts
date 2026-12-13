@@ -108,9 +108,11 @@ export async function completeWeekReview(
   return { next: week < WEEKS ? { cycleId, week: week + 1 } : null };
 }
 
-/** Mời tổng kết chu kỳ từ ngày cuối của tuần 12 (FR-REV-04). */
+/** Mời tổng kết chu kỳ từ ngày cuối của tuần 12, trừ khi đã đóng hoặc đã tổng kết xong (FR-REV-04). */
 export function cycleReviewAvailable(ctx: PlanCtx, cycleId: string, today: Ymd): boolean {
-  return today >= cycleEnd(getCycle(ctx, cycleId));
+  const c = getCycle(ctx, cycleId);
+  if (c.closedAt || ctx.store.get<CycleReview>('cycleReviews', cycleId)?.doneAt) return false;
+  return today >= cycleEnd(c);
 }
 
 export function cycleReviewView(

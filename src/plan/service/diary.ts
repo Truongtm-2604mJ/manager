@@ -16,8 +16,8 @@ export async function saveDiary(
 ): Promise<DiaryEntry> {
   if (!isYmd(date)) throw new AppError('plan.diary.bad_date', date);
   const cur = ctx.store.get<DiaryEntry>(STORE, date);
-  const title = patch.title ?? cur?.title ?? '';
-  const body = patch.body ?? cur?.body ?? '';
+  const title = (patch.title ?? cur?.title ?? '').normalize('NFC');
+  const body = (patch.body ?? cur?.body ?? '').normalize('NFC');
   if (title.length > DIARY_TITLE_MAX) {
     throw new AppError('plan.diary.too_long', 'title', { field: 'title', max: DIARY_TITLE_MAX });
   }

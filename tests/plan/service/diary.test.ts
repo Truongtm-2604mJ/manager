@@ -28,6 +28,14 @@ describe('diary', () => {
     });
   });
 
+  it('FR-DIARY-01 giới hạn tính theo NFC và lưu dạng NFC', async () => {
+    const { ctx, store } = await setup();
+    const nfd = 'ệ'.normalize('NFD').repeat(100);
+    expect(nfd.length).toBeGreaterThan(120);
+    await saveDiary(ctx, '2026-01-01', { title: nfd, body: '' });
+    expect(store.get<DiaryEntry>('diary', '2026-01-01')?.title).toBe('ệ'.repeat(100));
+  });
+
   it('FR-DIARY-02 tìm không phân biệt hoa thường và dấu', async () => {
     const { ctx } = await setup();
     await saveDiary(ctx, '2026-01-01', { title: 'Đường về', body: 'Nắng ĐẸP' });
