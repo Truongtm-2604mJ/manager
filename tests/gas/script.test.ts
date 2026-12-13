@@ -237,7 +237,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
       expect(G.format('Con', 500, h)).toBe('@'); // cả dòng trống kẻ sẵn
     }
     expect(G.value('Loại', 2, 'Số lần')).toBe(3);
-    expect(G.format('Loại', 2, 'Số lần')).toBe('0');
+    expect(G.format('Loại', 2, 'Số lần')).toBe('General');
     expect(G.value('Loại', 2, 'Điểm')).toBe(2.5);
     for (const h of ['Mức', 'Xong', 'Thứ', 'Các bước', 'Mô tả'])
       expect(G.format('Loại', 2, h)).toBe('@');
@@ -287,7 +287,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(g2.state.tz).toBe('Asia/Ho_Chi_Minh');
   });
 
-  it("Review Focus 5: chuỗi =1+1, +5, -x, @a, 'quoted ở cột chữ ghi nguyên văn, đọc lại nguyên văn, lần hai không đổi", async () => {
+  it("DAT-04 chuỗi =1+1, +5, -x, @a, 'quoted ở cột chữ ghi nguyên văn, đọc lại nguyên văn, lần hai không đổi", async () => {
     const { G, call } = boot();
     const evil = ['=1+1', '+5', '-x', '@a', "'quoted", '=HYPERLINK("http://x")', '- việc 1'];
     const tables = {
@@ -317,11 +317,11 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
   it('chuỗi ở ô không phải chữ (cột số giữ dòng lỗi) vẫn chống công thức', async () => {
     const { G, call } = boot();
     await snap(call, { Loại: tab(KINDS, [row('k1', 'X', '', '', '=1+1', '', '', '', '')]) });
-    expect(G.format('Loại', 2, 'Số lần')).toBe('0');
+    expect(G.format('Loại', 2, 'Số lần')).toBe('General');
     expect(G.value('Loại', 2, 'Số lần')).toBe('=1+1');
   });
 
-  it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ giữ nguyên, kể cả khi định dạng ô bị mất', async () => {
+  it('DAT-04 2026-11, 0012, 1 ở cột chữ giữ nguyên, kể cả khi định dạng ô bị mất', async () => {
     const { G, call } = boot();
     const vals = ['2026-11', '0012', '1'];
     await snap(call, {
@@ -532,7 +532,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(G.find('Cha', 'Tên', 'gõ tay khác')).toBe(at);
   });
 
-  it('R3-1 công thức mảng ở cột người dùng tràn tới cuối trang: bản ghi mới thêm ngay dưới dữ liệu, trang không phình', async () => {
+  it('FR-DATA-03 công thức mảng ở cột người dùng tràn tới cuối trang: bản ghi mới thêm ngay dưới dữ liệu, trang không phình', async () => {
     const { G, call } = boot();
     let rows = [row('p1', 'A', '')];
     await snap(call, { Cha: tab(PARENTS, rows) });
@@ -552,7 +552,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(G.sh('Cha')!.getMaxRows()).toBe(max0);
   });
 
-  it('R3-3 dòng bị từ chối nằm giữa hai dòng đổi không bị ghi lại (chữ =x ở cột số giữ nguyên là chữ)', async () => {
+  it('FR-DATA-03 dòng bị từ chối nằm giữa hai dòng đổi không bị ghi lại (chữ =x ở cột số giữ nguyên là chữ)', async () => {
     const { G, call } = boot();
     const k = (id: string, name: string, n: Cell) => row(id, name, 'Cao', '', n, '', '', '', '');
     await snap(call, { Loại: tab(KINDS, [k('k1', 'A', 1), k('k2', 'B', '=x'), k('k3', 'C', 3)]) });

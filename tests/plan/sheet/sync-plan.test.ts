@@ -458,9 +458,13 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.validationRule('Việc ngày', 2, 'Nhiệm vụ tuần')).toMatchObject({
       range: 'Nhiệm vụ tuần!F2:F',
     });
+    // Cột tên cha cùng trang (Mục tiêu cha) cũng có danh sách ngay từ lần dựng đầu.
+    const self = w.G.validationRule('Mục tiêu dài hạn', 2, 'Mục tiêu cha');
+    expect(self).toMatchObject({ allowInvalid: true });
+    expect(self?.range).toMatch(/^Mục tiêu dài hạn!/);
   });
 
-  it('Xóa: dòng có Mã vào thùng rác, dòng rơi khỏi Sheet', async () => {
+  it('FR-DATA-03 Xóa: dòng có Mã vào thùng rác, dòng rơi khỏi Sheet', async () => {
     const w = await world();
     await w.run();
     w.tick();

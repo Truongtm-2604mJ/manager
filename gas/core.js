@@ -20,7 +20,7 @@ const FORMATS = {
   enum: '@',
   bool: '@',
   date: 'yyyy-mm-dd',
-  int: '0',
+  int: 'General',
   number: 'General',
 };
 const EDIT_NAMES = SPEC.sheets.map(function (s) {
@@ -315,9 +315,10 @@ function buildFresh_(sh, cols, headers, rows) {
   const pos = headers.map(function (_h, j) {
     return j;
   });
-  sh.getRange(1, 1, 1, w).setNumberFormat('@');
+  // Tiêu đề trước: danh sách thả xuống tìm cột nguồn theo tiêu đề (kể cả cột cha cùng trang).
+  sh.getRange(1, 1, 1, w).setNumberFormat('@').setValues([headers]);
   prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
-  sh.getRange(1, 1, rows.length + 1, w).setValues([headers].concat(rows));
+  if (rows.length) sh.getRange(2, 1, rows.length, w).setValues(rows);
   styleEdit_(sh, cols, pos);
   hideId_(sh, headers.indexOf(SPEC.tech.id));
 }

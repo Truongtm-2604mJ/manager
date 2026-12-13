@@ -229,7 +229,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(ids(w.G, 'Cha').sort()).toEqual(['p1', 'p2']);
   });
 
-  it('Review Focus 3: kéo sắp xếp lại và xóa tay dòng → không mất bản ghi, không sinh dòng trùng', async () => {
+  it('FR-DATA-03 kéo sắp xếp lại và xóa tay dòng → không mất bản ghi, không sinh dòng trùng', async () => {
     const w = await world();
     await w.run();
     w.G.reverseRows('Con');
@@ -637,7 +637,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(ids(w.G, 'Cha')).toEqual(['p1', 'p2']);
   });
 
-  it('Review Focus 5: nội dung có =, +, -, @ ở đầu lên Sheet là chữ, về máy nguyên văn, lần hai không đổi', async () => {
+  it('DAT-04 nội dung có =, +, -, @ ở đầu lên Sheet là chữ, về máy nguyên văn, lần hai không đổi', async () => {
     const data = seed();
     data.days[0].body = '=công thức\nDòng hai có "ngoặc"';
     data.parents[0].note = '+84 912 345';
@@ -770,7 +770,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(w.store.all('parents')).toHaveLength(2);
   });
 
-  it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ: ghi, đọc lại hai lần, lần hai không có thay đổi', async () => {
+  it('DAT-04 2026-11, 0012, 1 ở cột chữ: ghi, đọc lại hai lần, lần hai không có thay đổi', async () => {
     const data = seed();
     data.parents = [
       rec('2026-11', { name: '2026-11', note: '0012' }),
