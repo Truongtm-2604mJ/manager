@@ -74,8 +74,9 @@ function weekScores(ctx: PlanCtx, c: Cycle): Record<Group, WeekScore>[] {
 }
 
 export function weekScore(ctx: PlanCtx, cycleId: string, week: number): Record<Group, WeekScore> {
-  const all = weekScores(ctx, getCycle(ctx, cycleId));
-  return all[week - 1] ?? weekScores(ctx, getCycle(ctx, cycleId))[0];
+  const s = weekScores(ctx, getCycle(ctx, cycleId))[week - 1];
+  if (!s) throw new AppError('plan.review.bad_week', String(week));
+  return s;
 }
 
 export function weekTable(
