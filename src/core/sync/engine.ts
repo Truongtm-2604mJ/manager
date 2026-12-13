@@ -94,14 +94,17 @@ export interface Sync {
   status(): Promise<SyncStatus>;
 }
 
-/** Dấu vân tay chữ (FNV-1a 32 bit + độ dài). */
+/** Dấu vân tay chữ: hai hàm băm 32 bit độc lập (FNV-1a và kiểu Murmur) + độ dài. */
 export function textHash(s: string): string {
-  let h = 2166136261;
+  let h1 = 2166136261;
+  let h2 = 0x9747b28c;
   for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+    h2 = (h2 ^ (h2 >>> 15)) >>> 0;
   }
-  return `${h.toString(16)}:${s.length}`;
+  return `${h1.toString(16)}${h2.toString(16).padStart(8, '0')}:${s.length}`;
 }
 
 const norm = (t: { headers: Cell[]; rows: Cell[][] }): string =>
@@ -180,6 +183,7 @@ export function createSync(cfg: SyncConfig): Sync {
 
   /** Tăng mỗi lần markDirty: đồng bộ chỉ xóa cờ dirty khi không có sửa nào sau lúc bắt đầu. */
   let dirtySeq = 0;
+  let inFlight: Promise<SyncResult> | null = null;
 
   /** Cập nhật `sync.state` tuần tự (đọc–sửa–ghi không mất cập nhật). */
   let stateTail: Promise<unknown> = Promise.resolve();
@@ -435,18 +439,26 @@ export function createSync(cfg: SyncConfig): Sync {
   }
 
   return {
-    async syncNow(conn, opts = {}) {
+    syncNow(conn, opts = {}) {
+      // Một lần đồng bộ tại một thời điểm: gọi khi đang chạy → nhận lại đúng lần đang chạy.
+      if (inFlight) return inFlight;
       const gen0 = store.gen();
       const seq0 = dirtySeq;
-      try {
-        return await run(conn, !!opts.manual, gen0, seq0);
-      } catch (e) {
-        const at = nowIso(now());
-        await updateState(() => ({ lastError: { at, message: messageOf(e) } })).catch(
-          () => undefined,
-        );
-        throw e;
-      }
+      const p = (async () => {
+        try {
+          return await run(conn, !!opts.manual, gen0, seq0);
+        } catch (e) {
+          const at = nowIso(now());
+          await updateState(() => ({ lastError: { at, message: messageOf(e) } })).catch(
+            () => undefined,
+          );
+          throw e;
+        } finally {
+          inFlight = null;
+        }
+      })();
+      inFlight = p;
+      return p;
     },
 
     async undoLastSync() {
@@ -455,6 +467,8 @@ export function createSync(cfg: SyncConfig): Sync {
       const replaced = store.replaceAll(sf.data);
       await (sf.base ? kv.set(SYNC_KEYS.base, sf.base) : kv.del(SYNC_KEYS.base));
       await replaced;
+      // Dùng một lần: hoàn tác lần nữa không được đưa lại cặp dữ liệu + mốc cũ.
+      await kv.del(SYNC_KEYS.safety);
       await markDirty();
       return sf.at;
     },

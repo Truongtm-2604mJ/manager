@@ -53,12 +53,14 @@ export async function callScript(
   const ms = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const ctl = new AbortController();
   let timedOut = false;
+  const timeoutError = (): AppError =>
+    new AppError('sync.timeout', `Hết ${Math.round(ms / 1000)} giây chờ`);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const guard = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       timedOut = true;
+      reject(timeoutError());
       ctl.abort();
-      reject(new AppError('sync.timeout', `Hết ${Math.round(ms / 1000)} giây chờ`));
     }, ms);
   });
   guard.catch(() => undefined);
@@ -85,7 +87,7 @@ export async function callScript(
         guard,
       ]);
     } catch (e) {
-      if (timedOut) throw e;
+      if (timedOut) throw timeoutError();
       throw new AppError('sync.network', e instanceof Error ? e.message : String(e));
     }
     if (!res.ok) {
@@ -95,7 +97,7 @@ export async function callScript(
     try {
       text = await Promise.race([res.text(), guard]);
     } catch (e) {
-      if (timedOut) throw e;
+      if (timedOut) throw timeoutError();
       throw new AppError('sync.network', e instanceof Error ? e.message : String(e));
     }
   } finally {

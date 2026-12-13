@@ -705,4 +705,65 @@ describe('createSync', () => {
     expect(w.sleeps).toEqual([7000, 7000, 7000]);
     expect(w.script.count('snapshot')).toBe(2);
   });
+
+  it('NFR-REL-03 bản ghi tạo ở máy lên Sheet rồi snapshot lỗi mạng → lần sau đúng một dòng, không trash', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    const base1 = await w.kv.get('sync.base');
+    w.tick();
+    await w.store.put<Parent>('parents', { id: 'p2', name: 'B' });
+    w.script.after = (req) => {
+      if (req.action !== 'snapshot') return;
+      w.script.after = undefined;
+      throw new TypeError('Failed to fetch');
+    };
+    expect(await codeOf(w.sync.syncNow(CONN))).toBe('sync.network');
+    expect(rows(w.script, 'Cha').filter((x) => x[0] === 'p2')).toHaveLength(1);
+    expect(await w.kv.get('sync.base')).toEqual(base1);
+
+    w.tick();
+    const r = await w.sync.syncNow(CONN);
+    expect(r.deleted).toBe(0);
+    expect(r.changedPhone).toBe(0);
+    expect(rows(w.script, 'Cha').filter((x) => x[0] === 'p2')).toHaveLength(1);
+    expect(names(w.script)).toEqual(['A', 'B']);
+    expect(w.store.get('parents', 'p2')?.deletedAt).toBeUndefined();
+    expect(localNames(w.store)).toEqual(['A', 'B']);
+    expect(await w.kv.get('sync.safety')).toBeUndefined();
+  });
+
+  it('FR-DATA-06 hoàn tác dùng một lần: lần hoàn tác thứ hai báo sync.no_safety, dữ liệu giữ nguyên', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    addRow(w.script.tables, 'Cha', { Tên: 'B' });
+    await w.sync.syncNow(CONN);
+    await w.sync.undoLastSync();
+    expect(await w.kv.get('sync.safety')).toBeUndefined();
+    expect(localNames(w.store)).toEqual(['A']);
+    await w.store.put<Parent>('parents', { id: 'p3', name: 'C' });
+    expect(await codeOf(w.sync.undoLastSync())).toBe('sync.no_safety');
+    expect(localNames(w.store)).toEqual(['A', 'C']);
+  });
+
+  it('một lần đồng bộ tại một thời điểm: gọi khi đang chạy nhận lại lần đang chạy', async () => {
+    const w = await setup({ parents: [A()] });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    w.script.before = async (req) => {
+      if (req.action === 'pull') await gate;
+    };
+    const p1 = w.sync.syncNow(CONN);
+    const p2 = w.sync.syncNow(CONN, { manual: true });
+    expect(p2).toBe(p1);
+    release();
+    await p1;
+    expect(w.script.count('pull')).toBe(1);
+    expect(w.script.count('snapshot')).toBe(1);
+    // Xong rồi thì lần gọi sau chạy lần mới.
+    w.script.before = undefined;
+    await w.sync.markDirty();
+    await w.sync.syncNow(CONN);
+    expect(w.script.count('snapshot')).toBe(2);
+  });
 });

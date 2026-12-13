@@ -132,6 +132,25 @@ describe('core/sync/merge', () => {
     expect(res.report.ignoredSheets).toEqual([]);
   });
 
+  it('NFR-REL-03 bản ghi tạo ở máy đã lên Sheet nhưng mốc chưa lưu → một dòng, không trash', () => {
+    const w = seeded();
+    const baseBefore = w.base;
+    w.local.parents.push(rec('p_c', { name: 'Dự án C' }, T2));
+    const lost = w.sync(
+      w.edit(() => undefined),
+      T2,
+    ); // snapshot đã ghi Sheet, rồi lỗi mạng
+    const sheetAfter = lost.tables;
+    w.base = baseBefore; // mốc không được lưu
+    const res = w.sync(clone(sheetAfter), T3);
+    expect(res.ops).toEqual([]);
+    expect(res.changedPhone).toBe(0);
+    expect(res.report.deleted).toBe(0);
+    expect(res.tables['Cha'].rows.filter((r) => r[0] === 'p_c')).toHaveLength(1);
+    expect(res.tables['Cha'].rows).toHaveLength(3);
+    expect(Object.keys(res.base.rows.parents).sort()).toEqual(['p_a', 'p_b', 'p_c']);
+  });
+
   it('FR-DATA-03 lần hai không đổi gì → không có thao tác', () => {
     const w = seeded();
     const res = w.sync(clone(w.sheet), T2);

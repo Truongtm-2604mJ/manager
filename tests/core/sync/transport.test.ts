@@ -182,4 +182,17 @@ describe('callScript', () => {
     };
     expect(await codeOf(callScript(conn, { action: 'ping' }, { fetch }))).toBe('sync.network');
   });
+
+  it('hết giờ mà fetch từ chối ngay bằng AbortError khi bị hủy → vẫn là sync.timeout', async () => {
+    vi.useFakeTimers();
+    const fetch: FetchFn = (_url, init) =>
+      new Promise((_, reject) => {
+        init.signal.addEventListener('abort', () =>
+          reject(new DOMException('The operation was aborted.', 'AbortError')),
+        );
+      });
+    const p = codeOf(callScript(conn, { action: 'ping' }, { fetch, timeoutMs: 1000 }));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await p).toBe('sync.timeout');
+  });
 });
