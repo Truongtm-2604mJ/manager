@@ -219,6 +219,46 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(get(w.store, 'tactics', 'tc9')).toMatchObject({ active: false, desc: 'đổi' });
   });
 
+  it('nhiệm vụ tạm dừng có Mã rõ ràng khôi phục lên máy trống vẫn tạm dừng', async () => {
+    const seed = planSeed();
+    seed.tactics.push({ ...seed.tactics[0], id: 'tc9', name: 'Tạm nghỉ', active: false });
+    const w = await world(seed);
+    await w.run();
+    const b = await w.device();
+    await b.sync.restoreFromSheet(w.conn);
+    expect(get(b.store, 'tactics', 'tc9')?.active).toBe(false);
+    expect(get(b.store, 'tactics', 'tc1')?.active).toBe(true);
+  });
+
+  it('đổi tên cha: cột tên chỉ đọc của con cập nhật trên Sheet, con không đổi trên máy, lần sau không có thay đổi', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const before = get(w.store, 'tactics', 'tc1');
+    w.G.edit(
+      'Mục tiêu 12 tuần',
+      w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1'),
+      'Tên mục tiêu',
+      'Chạy bền',
+    );
+    w.tick();
+    const r1 = await w.run();
+    expect(r1.rejected).toEqual([]);
+    const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy bền');
+    expect(get(w.store, 'tactics', 'tc1')).toEqual(before);
+    w.tick();
+    const r2 = await w.run();
+    expect(r2.rejected).toEqual([]);
+    expect(r2).toMatchObject({
+      fromSheet: 0,
+      changedPhone: 0,
+      created: 0,
+      deleted: 0,
+      skipped: true,
+    });
+  });
+
   it('Xóa: dòng có Mã vào thùng rác, dòng rơi khỏi Sheet', async () => {
     const w = await world();
     await w.run();

@@ -53,7 +53,7 @@ export function rowToRecord(
     if (c.readOnly) continue;
     if (!Object.hasOwn(row.obj, c.header)) {
       if (old && Object.hasOwn(old, c.field)) rec[c.field] = old[c.field];
-    } else if (!old && c.defaultNew !== undefined && text(row.obj[c.header]) === '')
+    } else if (!old && !row.id && c.defaultNew !== undefined && text(row.obj[c.header]) === '')
       rec[c.field] = c.defaultNew;
     else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
   }
