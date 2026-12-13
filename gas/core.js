@@ -125,8 +125,32 @@ function readTables_(names) {
   });
   return out;
 }
+// Dấu vân tay chỉ phủ những gì app đọc: cột Mã, cột spec và cột kỹ thuật (tìm theo tiêu đề) của các trang
+// sửa được. Cột người dùng tự thêm không tính: công thức như NOW()/RAND() ở đó không gây xung đột mãi mãi.
+// Dòng trống ở cuối (sau khi bỏ cột người dùng) không tính, để công thức mảng tràn xuống không đổi dấu.
 function digest_(tables) {
-  return hash_(JSON.stringify(tables));
+  const out = {};
+  SPEC.sheets.forEach(function (spec) {
+    const t = tables[spec.name];
+    if (!t) return;
+    const idx = [];
+    t.headers.forEach(function (h, j) {
+      if (spec.headers.indexOf(String(h).trim()) >= 0) idx.push(j);
+    });
+    const rows = t.rows.map(function (r) {
+      return idx.map(function (j) {
+        return r[j] == null ? '' : r[j];
+      });
+    });
+    while (rows.length && !rows[rows.length - 1].some(nonEmpty_)) rows.pop();
+    out[spec.name] = [
+      idx.map(function (j) {
+        return t.headers[j];
+      }),
+      rows,
+    ];
+  });
+  return hash_(JSON.stringify(out));
 }
 
 // ---------- ghi trang sửa được ----------
@@ -667,7 +691,12 @@ function onEdit(e) {
     const c0 = rg.getColumn() - 1;
     const c1 = c0 + rg.getNumColumns() - 1;
     let data = false;
-    for (let c = c0; c <= c1; c++) if (c !== si && c !== ni) data = true;
+    // Chỉ ô app đọc mới đóng dấu: sửa ở cột người dùng tự thêm không đổi gì của app (và không đổi digest).
+    const spec = SPEC.sheets[EDIT_NAMES.indexOf(sh.getName())];
+    for (let c = c0; c <= c1; c++) {
+      if (c !== si && c !== ni && spec.headers.indexOf(String(hdr[c] || '').trim()) >= 0)
+        data = true;
+    }
     if (!data) return;
     const now = new Date().toISOString();
     const vals = [];

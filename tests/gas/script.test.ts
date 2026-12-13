@@ -145,6 +145,60 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect((await call({ action: 'digest' })).digest).not.toBe(s.digest);
   });
 
+  it('digest chỉ phủ cột app đọc: ô cột người dùng đổi giữa pull và snapshot (NOW/RAND) không gây conflict', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
+    G.edit('Cha', 1, 7, 'Lúc');
+    G.edit('Cha', 2, 7, 'giá trị 1');
+    expect(G.value('Cha', 2, 'Sửa lúc')).toBe(''); // sửa ở cột người dùng không đóng dấu
+    const p = await call({ action: 'pull' });
+    G.edit('Cha', 2, 7, 'giá trị 2'); // công thức tự tính lại
+    G.edit('Cha', 9, 7, 'tràn xuống'); // kết quả mảng dài thêm
+    const r = await call({
+      action: 'snapshot',
+      digest: p.digest,
+      tables: { Cha: tab(PARENTS, [row('p1', 'A2', ''), row('p2', 'B', '')]) },
+      backup: '{}',
+    });
+    expect(r).toMatchObject({ ok: true });
+    expect(G.value('Cha', 2, 'Tên')).toBe('A2');
+    expect(G.value('Cha', 2, 'Lúc')).toBe('giá trị 2');
+    // Ô spec đổi giữa pull và snapshot thì vẫn xung đột.
+    const p2 = await call({ action: 'pull' });
+    G.edit('Cha', 3, 'Tên', 'Sửa tay');
+    const r2 = await call({
+      action: 'snapshot',
+      digest: p2.digest,
+      tables: { Cha: tab(PARENTS, [row('p1', 'A2', ''), row('p2', 'B', '')]) },
+      backup: '{}',
+    });
+    expect(r2).toEqual({ ok: false, error: 'conflict' });
+    expect(G.value('Cha', 3, 'Tên')).toBe('Sửa tay');
+  });
+
+  it('digest vẫn đổi khi ô spec, Mã, cột kỹ thuật đổi hoặc dòng thêm/bớt/đổi chỗ', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
+    G.edit('Cha', 1, 7, 'Phụ');
+    const d0 = (await call({ action: 'digest' })).digest;
+    const changes: [string, () => void][] = [
+      ['spec', () => G.edit('Cha', 2, 'Ghi chú', 'x')],
+      ['Mã', () => G.edit('Cha', 3, 'Mã', 'p9')],
+      ['Xóa', () => G.edit('Cha', 2, 'Xóa', 'x')],
+      ['Sửa lúc', () => G.edit('Cha', 2, 'Sửa lúc', '2026-12-12T00:00:00Z')],
+      ['thêm', () => G.addRow('Cha', { Tên: 'C' })],
+      ['bớt', () => G.deleteRow('Cha', 3)],
+      ['đổi chỗ', () => G.reverseRows('Cha')],
+    ];
+    for (const [name, change] of changes) {
+      const saved = structuredClone(G.raw('Cha'));
+      change();
+      expect((await call({ action: 'digest' })).digest, name).not.toBe(d0);
+      Object.assign(G.raw('Cha'), saved);
+      expect((await call({ action: 'digest' })).digest, name).toBe(d0);
+    }
+  });
+
   it('pull chỉ đọc các trang trong SPEC, trả đủ cột và dòng trống ở giữa', async () => {
     const { G, call } = boot();
     await snap(
