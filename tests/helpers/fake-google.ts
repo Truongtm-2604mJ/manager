@@ -1,0 +1,487 @@
+// Google Sheets + Apps Script giả lập để chạy đúng tệp `.gs` đã dựng trong node:vm.
+// Mô phỏng các hành vi thật của Sheets từng làm app vấp:
+// - ô không định dạng chữ ('@') tự đổi chuỗi thành ngày/số (`coerce`);
+// - chuỗi bắt đầu bằng '=' thành công thức, dấu nháy đầu giữ nguyên là chữ (dấu nháy không nằm trong giá trị);
+// - Sheet.clear() không xóa danh sách chọn (data validation).
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+
+export type Val = string | number | boolean | Date;
+export type Rule = { list: string[]; allowInvalid: boolean };
+type Grid<T> = (T | undefined)[][];
+
+/** Ô công thức: đọc ra chỉ thấy kết quả, không thấy chữ gốc. */
+export const FORMULA_RESULT = '#CÔNG THỨC';
+
+export interface SheetState {
+  name: string;
+  vals: Grid<Val>;
+  fmts: Grid<string>;
+  dvs: Grid<Rule>;
+  maxR: number;
+  maxC: number;
+  hidden: boolean;
+}
+
+export interface FakeGoogleOptions {
+  /** Múi giờ của Sheet; '' = chưa đặt. Mặc định Asia/Ho_Chi_Minh. */
+  tz?: string;
+  /** Đồng hồ cho `new Date()` trong script. */
+  now?: () => number;
+}
+
+export const FAKE_URL = 'https://script.google.com/macros/s/FAKE/exec';
+
+type Fn = (...a: unknown[]) => unknown;
+
+/** Bọc đối tượng: phương thức không có trong `impl` (định dạng, màu…) là no-op trả lại chính nó. */
+function loose<T extends object>(impl: T): T {
+  const p: T = new Proxy(impl, {
+    get(t, k) {
+      if (k in t) return Reflect.get(t, k);
+      if (k === 'then' || typeof k === 'symbol') return undefined;
+      return () => p;
+    },
+  });
+  return p;
+}
+
+function tzParts(ms: number, tz: string): Record<string, number> {
+  const f = new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz || 'UTC',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const out: Record<string, number> = {};
+  for (const p of f.formatToParts(new Date(ms))) if (p.type !== 'literal') out[p.type] = +p.value;
+  return out;
+}
+
+/** Nửa đêm của ngày y-m-d theo múi giờ `tz`. */
+export function midnight(y: number, m: number, d: number, tz: string): Date {
+  const guess = Date.UTC(y, m - 1, d);
+  let t = guess;
+  for (let i = 0; i < 2; i++) {
+    const p = tzParts(t, tz);
+    const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    t = guess - (asUtc - t);
+  }
+  return new Date(t);
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+function formatDate(d: Date, tz: string, f: string): string {
+  const p = tzParts(d.getTime(), tz);
+  if (f === 'HH:mm') return `${pad2(p.hour)}:${pad2(p.minute)}`;
+  if (f === 'yyyy-MM-dd') return `${p.year}-${pad2(p.month)}-${pad2(p.day)}`;
+  throw new Error('formatDate: định dạng chưa được giả lập: ' + f);
+}
+
+export function makeGoogle(opts: FakeGoogleOptions = {}) {
+  const sheets = new Map<string, ReturnType<typeof mkSheet>>();
+  const props: Record<string, string> = {};
+  const state = { busy: 0, held: false, tz: opts.tz ?? 'Asia/Ho_Chi_Minh', posts: 0 };
+  const sleeps: number[] = [];
+  const menus: { name: string; items: [string, string][] }[] = [];
+  const dialogs: { title: string; html: string }[] = [];
+  const now = opts.now ?? (() => Date.now());
+
+  /** Sheets tự đổi kiểu khi ghi giá trị vào ô. */
+  function coerce(v: unknown, fmt: string | undefined): Val | undefined {
+    if (v === '' || v == null) return undefined;
+    if (typeof v !== 'string') return v as Val;
+    if (v.startsWith("'")) return v.slice(1);
+    if (v.startsWith('=')) return FORMULA_RESULT;
+    if (fmt === '@') return v;
+    let m: RegExpExecArray | null;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], +m[3], state.tz);
+    if ((m = /^(\d{4})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], 1, state.tz);
+    if (/^[-+]?\d+(\.\d+)?$/.test(v)) return Number(v);
+    return v;
+  }
+
+  function mkSheet(name: string) {
+    const s: SheetState = {
+      name,
+      vals: [],
+      fmts: [],
+      dvs: [],
+      maxR: 1000,
+      maxC: 26,
+      hidden: false,
+    };
+    const at = <T>(g: Grid<T>, r: number, c: number) => (g[r] ?? [])[c];
+    const put = <T>(g: Grid<T>, r: number, c: number, x: T | undefined) => {
+      (g[r] ??= [])[c] = x;
+    };
+    const filled = (r: (Val | undefined)[] | undefined) =>
+      !!r && r.some((c) => c !== undefined && c !== '');
+    const lastRow = () => {
+      for (let i = s.vals.length - 1; i >= 0; i--) if (filled(s.vals[i])) return i + 1;
+      return 0;
+    };
+    const lastCol = () => {
+      let w = 0;
+      for (const r of s.vals)
+        if (r)
+          for (let j = r.length - 1; j >= w; j--) if (r[j] !== undefined && r[j] !== '') w = j + 1;
+      return w;
+    };
+    const sheet = loose({
+      _s: s,
+      getName: () => name,
+      getMaxRows: () => s.maxR,
+      getMaxColumns: () => s.maxC,
+      insertRowsAfter(_a: number, n: number) {
+        s.maxR += n;
+        return sheet;
+      },
+      insertColumnsAfter(_a: number, n: number) {
+        s.maxC += n;
+        return sheet;
+      },
+      clear() {
+        s.vals = [];
+        s.fmts = []; // giữ nguyên danh sách chọn, đúng như Sheets thật
+        return sheet;
+      },
+      hideSheet() {
+        s.hidden = true;
+        return sheet;
+      },
+      isSheetHidden: () => s.hidden,
+      getIndex: () => [...sheets.keys()].indexOf(name) + 1,
+      getLastRow: lastRow,
+      getLastColumn: lastCol,
+      getDataRange: () => range(1, 1, Math.max(lastRow(), 1), Math.max(lastCol(), 1)),
+      getRange: (r: number, c: number, nr = 1, nc = 1) => range(r, c, nr, nc),
+    });
+    function range(r: number, c: number, nr: number, nc: number) {
+      if (r < 1 || c < 1 || nr < 1 || nc < 1) throw new Error(`ô không hợp lệ ${name} ${r},${c}`);
+      if (r + nr - 1 > s.maxR || c + nc - 1 > s.maxC) throw new Error(`ngoài trang ${name}`);
+      const each = (fn: (i: number, j: number) => void) => {
+        for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fn(r - 1 + i, c - 1 + j);
+      };
+      const fit = (v: unknown[][]) => {
+        if (v.length !== nr || v.some((x) => x.length !== nc))
+          throw new Error('kích thước ô không khớp ' + name);
+      };
+      const rg = loose({
+        getSheet: () => sheet,
+        getRow: () => r,
+        getColumn: () => c,
+        getNumRows: () => nr,
+        getNumColumns: () => nc,
+        setValues(v: unknown[][]) {
+          fit(v);
+          each((i, j) => put(s.vals, i, j, coerce(v[i - r + 1][j - c + 1], at(s.fmts, i, j))));
+          return rg;
+        },
+        setValue(x: unknown) {
+          put(s.vals, r - 1, c - 1, coerce(x, at(s.fmts, r - 1, c - 1)));
+          return rg;
+        },
+        getValues() {
+          const out: Val[][] = [];
+          for (let i = 0; i < nr; i++) {
+            const row: Val[] = [];
+            for (let j = 0; j < nc; j++) row.push(at(s.vals, r - 1 + i, c - 1 + j) ?? '');
+            out.push(row);
+          }
+          return out;
+        },
+        getValue: () => at(s.vals, r - 1, c - 1) ?? '',
+        clearContent() {
+          each((i, j) => put(s.vals, i, j, undefined));
+          return rg;
+        },
+        setNumberFormat(f: string) {
+          each((i, j) => put(s.fmts, i, j, f));
+          return rg;
+        },
+        setNumberFormats(f: string[][]) {
+          fit(f);
+          each((i, j) => put(s.fmts, i, j, f[i - r + 1][j - c + 1]));
+          return rg;
+        },
+        setDataValidation(rule: Rule | null) {
+          each((i, j) => put(s.dvs, i, j, rule ?? undefined));
+          return rg;
+        },
+        clearDataValidations() {
+          each((i, j) => put(s.dvs, i, j, undefined));
+          return rg;
+        },
+      });
+      return rg;
+    }
+    return sheet;
+  }
+
+  const ss = loose({
+    getSheetByName: (n: string) => sheets.get(n) ?? null,
+    insertSheet: (n: string) => {
+      if (sheets.has(n)) throw new Error('trang đã có ' + n);
+      const s = mkSheet(n);
+      sheets.set(n, s);
+      return s;
+    },
+    getSheets: () => [...sheets.values()],
+    getSpreadsheetTimeZone: () => state.tz,
+    setSpreadsheetTimeZone: (z: string) => {
+      state.tz = z;
+    },
+  });
+
+  const bytes = (b: unknown) =>
+    typeof b === 'string' ? Buffer.from(b, 'utf8') : Buffer.from(b as Uint8Array);
+  const blob = (b: Buffer) => ({ bytes: b, getDataAsString: () => b.toString('utf8') });
+
+  class FakeDate extends Date {
+    constructor(...a: unknown[]) {
+      if (a.length === 0) super(now());
+      else super(...(a as [string]));
+    }
+    static now() {
+      return now();
+    }
+  }
+
+  const quiet = new Proxy({}, { get: () => () => undefined });
+  const context: Record<string, unknown> = {
+    SpreadsheetApp: loose({
+      getActiveSpreadsheet: () => ss,
+      flush() {},
+      newDataValidation: () => {
+        const rule: Rule = { list: [], allowInvalid: true };
+        const b = loose({
+          requireValueInList(l: string[]) {
+            rule.list = [...l];
+            return b;
+          },
+          setAllowInvalid(x: boolean) {
+            rule.allowInvalid = x;
+            return b;
+          },
+          build: () => rule,
+        });
+        return b;
+      },
+      getUi: () => ({
+        createMenu(name: string) {
+          const m = { name, items: [] as [string, string][] };
+          const b = {
+            addItem(label: string, fn: string) {
+              m.items.push([label, fn]);
+              return b;
+            },
+            addSeparator: () => b,
+            addToUi() {
+              menus.push(m);
+            },
+          };
+          return b;
+        },
+        showModalDialog(html: { getContent(): string }, title: string) {
+          dialogs.push({ title, html: html.getContent() });
+        },
+      }),
+    }),
+    HtmlService: {
+      createHtmlOutput(s: string) {
+        const o = loose({ getContent: () => s });
+        return o;
+      },
+    },
+    LockService: {
+      getScriptLock: () => ({
+        tryLock: () => {
+          if (state.busy > 0) {
+            state.busy--;
+            return false;
+          }
+          if (state.held) return false;
+          state.held = true;
+          return true;
+        },
+        releaseLock() {
+          state.held = false;
+        },
+      }),
+    },
+    ContentService: {
+      createTextOutput: (s: string) => {
+        const o = { getContent: () => s, setMimeType: () => o };
+        return o;
+      },
+      MimeType: { JSON: 'JSON' },
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k: string) => (k in props ? props[k] : null),
+        setProperty: (k: string, v: string) => {
+          props[k] = String(v);
+        },
+        deleteProperty: (k: string) => {
+          delete props[k];
+        },
+      }),
+    },
+    Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' },
+    ScriptApp: { getService: () => ({ getUrl: () => FAKE_URL }) },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      sleep(ms: number) {
+        sleeps.push(ms); // đồng hồ giả: không chờ thật
+      },
+      formatDate,
+      parseDate(s: string, tz: string, f: string) {
+        const m = f === 'yyyy-MM-dd' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+        if (!m) throw new Error('parseDate: định dạng chưa được giả lập: ' + f);
+        return midnight(+m[1], +m[2], +m[3], tz);
+      },
+      base64Decode: (s: string) => Buffer.from(s, 'base64'),
+      newBlob: (b: unknown) => blob(bytes(b)),
+      ungzip: (b: { bytes: Buffer }) => blob(zlib.gunzipSync(b.bytes)),
+    },
+    Logger: { log() {} },
+    console: quiet,
+    Date: FakeDate,
+    Math,
+    JSON,
+    Array,
+    Object,
+    String,
+    Number,
+  };
+  vm.createContext(context);
+
+  const fn = (name: string): Fn => {
+    const f = context[name];
+    if (typeof f !== 'function') throw new Error('script chưa có hàm ' + name);
+    return f as Fn;
+  };
+  const raw = (n: string): SheetState => {
+    const x = sheets.get(n);
+    if (!x) throw new Error('không có trang ' + n);
+    return x._s;
+  };
+  const colOf = (n: string, c: string | number): number => {
+    if (typeof c === 'number') return c;
+    const i = (raw(n).vals[0] ?? []).indexOf(c);
+    if (i < 0) throw new Error(`trang ${n} không có cột ${c}`);
+    return i + 1;
+  };
+
+  const G = {
+    context,
+    sheets,
+    props,
+    state,
+    sleeps,
+    menus,
+    dialogs,
+    /** Chạy mã (tệp .gs) trong môi trường Apps Script giả. */
+    run(code: string): void {
+      vm.runInContext(code, context);
+    },
+    /** Tính một biểu thức trong môi trường script (đọc hằng như SPEC). */
+    evaluate(code: string): unknown {
+      return vm.runInContext(code, context);
+    },
+    /** Gọi hàm toàn cục của script. */
+    call(name: string, ...args: unknown[]): unknown {
+      return fn(name)(...args);
+    },
+    /** Mã kết nối như hộp thoại trong menu: tạo khóa nếu chưa có. */
+    conn(): { url: string; key: string } {
+      return { url: FAKE_URL, key: String(fn('getKey_')(true)) };
+    },
+    /** Gửi POST như Web App (body: chuỗi thô hoặc object). */
+    async post(body: string | object): Promise<Record<string, unknown>> {
+      state.posts++;
+      const contents = typeof body === 'string' ? body : JSON.stringify(body);
+      const out = fn('doPost')({ postData: { contents } }) as { getContent(): string };
+      return JSON.parse(out.getContent()) as Record<string, unknown>;
+    },
+    async get(): Promise<Record<string, unknown>> {
+      const out = fn('doGet')() as { getContent(): string };
+      return JSON.parse(out.getContent()) as Record<string, unknown>;
+    },
+    /** Giải gói app gửi (kể cả gói nén). */
+    decode(body: string): Record<string, unknown> {
+      const b = JSON.parse(body) as Record<string, unknown>;
+      if (typeof b.gz !== 'string') return b;
+      const inner = JSON.parse(zlib.gunzipSync(Buffer.from(b.gz, 'base64')).toString('utf8'));
+      return { ...(inner as Record<string, unknown>), key: b.key };
+    },
+    sh: (n: string) => sheets.get(n),
+    raw,
+    headers: (n: string): string[] => (raw(n).vals[0] ?? []).map((h) => String(h ?? '')),
+    /** Các dòng dữ liệu (bỏ dòng trống), giá trị ô thô. */
+    rows(n: string): Val[][] {
+      const w = G.headers(n).length;
+      return raw(n)
+        .vals.slice(1)
+        .filter((r) => r && r.some((c) => c !== undefined && c !== ''))
+        .map((r) => Array.from({ length: w }, (_, j) => r[j] ?? ''));
+    },
+    /** Dòng trên trang (1 = tiêu đề) có cột `h` = `v`; không có → -1. */
+    find(n: string, h: string, v: unknown): number {
+      const j = colOf(n, h) - 1;
+      const i = raw(n).vals.findIndex((r, k) => k > 0 && r && String(r[j] ?? '') === String(v));
+      return i < 0 ? -1 : i + 1;
+    },
+    value(n: string, row: number, c: string | number): Val | '' {
+      return (raw(n).vals[row - 1] ?? [])[colOf(n, c) - 1] ?? '';
+    },
+    format(n: string, row: number, c: string | number): string {
+      return (raw(n).fmts[row - 1] ?? [])[colOf(n, c) - 1] ?? '';
+    },
+    validation(n: string, row: number, c: string | number): string[] | null {
+      const d = (raw(n).dvs[row - 1] ?? [])[colOf(n, c) - 1];
+      return d ? [...d.list] : null;
+    },
+    /** Sửa tay một ô (Sheets tự đổi kiểu theo định dạng ô) rồi chạy onEdit như Sheets thật. */
+    edit(n: string, row: number, c: string | number, value: Val): void {
+      const sh = sheets.get(n);
+      if (!sh) throw new Error('không có trang ' + n);
+      const rg = sh.getRange(row, colOf(n, c));
+      rg.setValue(value);
+      if (typeof context.onEdit === 'function') (context.onEdit as Fn)({ range: rg, value });
+    },
+    /** Gõ tay một dòng mới ngay dưới dòng cuối (mỗi ô một lần sửa). */
+    addRow(n: string, obj: Record<string, Val>): number {
+      const at = sheets.get(n)!.getLastRow() + 1;
+      for (const [h, v] of Object.entries(obj)) G.edit(n, at, h, v);
+      return at;
+    },
+    /** Xóa tay cả dòng (các dòng dưới dồn lên). */
+    deleteRow(n: string, row: number): void {
+      const s = raw(n);
+      for (const g of [s.vals, s.fmts, s.dvs] as Grid<unknown>[]) g.splice(row - 1, 1);
+    },
+    /** Kéo sắp xếp lại các dòng dữ liệu (đảo ngược thứ tự). */
+    reverseRows(n: string): void {
+      const s = raw(n);
+      const last = sheets.get(n)!.getLastRow();
+      for (const g of [s.vals, s.fmts, s.dvs] as Grid<unknown>[]) {
+        const body = g.slice(1, last).reverse();
+        g.splice(1, body.length, ...body);
+      }
+    },
+    /** Người dùng xóa định dạng cả trang (ví dụ dán từ nơi khác). */
+    clearFormats(n: string): void {
+      raw(n).fmts = [];
+    },
+  };
+  return G;
+}
+
+export type FakeGoogle = ReturnType<typeof makeGoogle>;

@@ -23,6 +23,35 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-explicit-any': 'error' },
   },
   {
+    // Apps Script V8: JS thuần dạng script (không import/export), không có API trình duyệt hay Node.
+    files: ['gas/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...Object.fromEntries(
+          Object.keys({ ...globals.browser, ...globals.node }).map((k) => [k, 'off']),
+        ),
+        console: 'readonly',
+        SpreadsheetApp: 'readonly',
+        PropertiesService: 'readonly',
+        LockService: 'readonly',
+        ContentService: 'readonly',
+        Utilities: 'readonly',
+        Session: 'readonly',
+        HtmlService: 'readonly',
+        Logger: 'readonly',
+        ScriptApp: 'readonly',
+      },
+    },
+    rules: {
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^(doGet|doPost|onOpen|onEdit|showConnection|resetKey|MODULE)$' },
+      ],
+    },
+  },
+  {
     files: ['src/plan/**'],
     rules: forbid(['finance'], 'plan không được import finance (luật phụ thuộc)'),
   },

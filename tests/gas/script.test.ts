@@ -1,0 +1,429 @@
+import { gzipSync } from 'node:zlib';
+import { describe, expect, it } from 'vitest';
+import { buildGas, PLAN_GAS_TABLES, planGas } from '../../scripts/build-gas';
+import { CHILDREN, KINDS, PARENTS } from '../../scripts/gas-sample-tables';
+import { headersOf } from '../../src/core/sheet/cells';
+import type { Cell } from '../../src/core/sheet/types';
+import { parseConnection } from '../../src/core/sync/transport';
+import { FAKE_URL, makeGoogle, midnight, type FakeGoogleOptions } from '../helpers/fake-google';
+
+const CODE = planGas();
+const T = Date.parse('2026-12-12T03:00:00.000Z');
+
+function boot(opts: FakeGoogleOptions = {}) {
+  const clock = { t: T };
+  const G = makeGoogle({ now: () => clock.t, ...opts });
+  G.run(CODE);
+  const conn = G.conn();
+  const call = (body: Record<string, unknown>) => G.post({ key: conn.key, ...body });
+  return { G, conn, call, clock };
+}
+
+type Tab = { headers: Cell[]; rows: Cell[][] };
+const tab = (def: typeof PARENTS, rows: Cell[][]): Tab => ({ headers: headersOf(def), rows });
+/** Dòng đủ cột kỹ thuật: Mã, dữ liệu…, Xóa, Sửa lúc, Ghi chú đồng bộ. */
+const row = (id: string, ...cells: Cell[]): Cell[] => [id, ...cells, '', '', ''];
+
+async function snap(
+  call: (b: Record<string, unknown>) => Promise<Record<string, unknown>>,
+  tables: Record<string, Tab>,
+  extra: Record<string, unknown> = {},
+) {
+  const p = await call({ action: 'pull' });
+  return call({
+    action: 'snapshot',
+    digest: p.digest,
+    tables,
+    backup: '{}',
+    at: '2026-12-12T03:00:00.000Z',
+    ...extra,
+  });
+}
+
+describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
+  it('doGet trả dịch vụ và phiên bản', async () => {
+    const { G } = boot();
+    const r = await G.get();
+    expect(r).toMatchObject({ ok: true, service: 'manager-plan' });
+    expect(r.version).toMatch(/^2\.0\.0-[0-9a-f]{8}$/);
+  });
+
+  it('NFR-SEC-02 sai khóa bị từ chối sau 1 giây (đồng hồ giả)', async () => {
+    const { G, conn } = boot();
+    expect(conn.key).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(await G.post({ key: 'x'.repeat(32), action: 'ping' })).toEqual({
+      ok: false,
+      error: 'auth',
+    });
+    expect(G.sleeps).toEqual([1000]);
+    expect(await G.post({ action: 'pull' })).toEqual({ ok: false, error: 'auth' });
+    expect(await G.post({ key: conn.key.slice(0, 31), action: 'ping' })).toMatchObject({
+      error: 'auth',
+    });
+    expect(G.sleeps).toEqual([1000, 1000, 1000]);
+    expect(await G.post({ key: conn.key, action: 'ping' })).toMatchObject({ ok: true });
+    expect(G.sleeps).toHaveLength(3);
+  });
+
+  it('NFR-SEC-02 chưa tạo khóa thì mọi lời gọi bị từ chối', async () => {
+    const G = makeGoogle();
+    G.run(CODE);
+    expect(await G.post({ key: '', action: 'ping' })).toEqual({ ok: false, error: 'auth' });
+    expect(G.props.APP_KEY).toBeUndefined();
+  });
+
+  it('ping trả phiên bản; nội dung hỏng → bad_request; hành động lạ bị từ chối', async () => {
+    const { G, call } = boot();
+    const v = (await G.get()).version;
+    expect(await call({ action: 'ping' })).toEqual({
+      ok: true,
+      service: 'manager-plan',
+      version: v,
+    });
+    expect(await G.post('{không phải json')).toEqual({ ok: false, error: 'bad_request' });
+    expect(await call({ action: 'xoa-het' })).toMatchObject({ ok: false });
+  });
+
+  it('gz giải đúng; gói nén hỏng bị từ chối; sai khóa thì không giải', async () => {
+    const { G, conn } = boot();
+    const gz = (o: object) => gzipSync(Buffer.from(JSON.stringify(o), 'utf8')).toString('base64');
+    expect(await G.post({ key: conn.key, gz: gz({ action: 'ping' }) })).toMatchObject({ ok: true });
+    const tables = { Cha: tab(PARENTS, [row('p1', 'Tên có dấu ă', '')]) };
+    const p = await G.post({ key: conn.key, gz: gz({ action: 'pull' }) });
+    const s = await G.post({
+      key: conn.key,
+      gz: gz({ action: 'snapshot', digest: p.digest, tables, backup: '{}' }),
+    });
+    expect(s.ok).toBe(true);
+    expect(G.value('Cha', 2, 'Tên')).toBe('Tên có dấu ă');
+    expect(await G.post({ key: conn.key, gz: 'không-phải-gzip' })).toMatchObject({ ok: false });
+    expect(await G.post({ key: 'y'.repeat(32), gz: gz({ action: 'ping' }) })).toEqual({
+      ok: false,
+      error: 'auth',
+    });
+  });
+
+  it('busy khi đang khóa; khóa được nhả sau mỗi lời gọi', async () => {
+    const { G, call } = boot();
+    G.state.held = true;
+    for (const action of ['pull', 'digest', 'snapshot', 'restore']) {
+      expect(await call({ action, tables: {} })).toEqual({ ok: false, error: 'busy' });
+    }
+    G.state.held = false;
+    expect(await call({ action: 'pull' })).toMatchObject({ ok: true });
+    expect(G.state.held).toBe(false);
+    expect(await snap(call, {})).toMatchObject({ ok: true });
+    expect(G.state.held).toBe(false);
+  });
+
+  it('conflict khi digest khác: không ghi gì', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', '')]) });
+    const p = await call({ action: 'pull' });
+    G.edit('Cha', 2, 'Tên', 'Sửa tay');
+    const r = await call({
+      action: 'snapshot',
+      digest: p.digest,
+      tables: { Cha: tab(PARENTS, [row('p1', 'B', '')]) },
+      backup: '{}',
+    });
+    expect(r).toEqual({ ok: false, error: 'conflict' });
+    expect(G.value('Cha', 2, 'Tên')).toBe('Sửa tay');
+  });
+
+  it('digest khớp giữa digest, pull và snapshot; đổi khi Sheet đổi', async () => {
+    const { G, call } = boot();
+    const s = await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', '')]) });
+    const d = await call({ action: 'digest' });
+    const p = await call({ action: 'pull' });
+    expect(d.digest).toBe(s.digest);
+    expect(p.digest).toBe(s.digest);
+    expect(d.version).toBe(p.version);
+    G.edit('Cha', 2, 'Ghi chú', 'mới');
+    expect((await call({ action: 'digest' })).digest).not.toBe(s.digest);
+  });
+
+  it('pull chỉ đọc các trang trong SPEC, trả đủ cột và dòng trống ở giữa', async () => {
+    const { G, call } = boot();
+    await snap(
+      call,
+      { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) },
+      {
+        sheets: { 'Tổng quan': [['Xem', 1]] },
+      },
+    );
+    G.edit('Cha', 2, 'Tên', '');
+    G.edit('Cha', 2, 'Mã', '');
+    const p = await call({ action: 'pull', names: ['Cha', 'Tổng quan', '_Sao lưu'] });
+    expect(Object.keys(p.tables as object)).toEqual(['Cha']);
+    const t = (p.tables as Record<string, Tab>).Cha;
+    expect(t.headers).toEqual(headersOf(PARENTS));
+    expect(t.rows[1]).toEqual(['p2', 'B', '', '', '', '']);
+    expect(t.rows[0][0]).toBe('');
+  });
+
+  it('DAT-04 cột ngày là ngày thật, giờ là chữ HH:MM, cột chữ định dạng @', async () => {
+    const { G, call } = boot();
+    const r = await snap(call, {
+      Cha: tab(PARENTS, [row('p1', 'A', '')]),
+      Con: tab(CHILDREN, [row('c1', 'A', 'Việc', '2026-12-01', '08:05')]),
+      Loại: tab(KINDS, [row('k1', 'X', 'Cao', 'Có', 3, 2.5, 'T2 CN', 'a\nb', 'dài')]),
+    });
+    expect(r.ok).toBe(true);
+    const day = G.value('Con', 2, 'Ngày');
+    expect(day).toBeInstanceOf(Date);
+    expect((day as Date).toISOString()).toBe('2026-11-30T17:00:00.000Z'); // nửa đêm giờ Việt Nam
+    expect(G.format('Con', 2, 'Ngày')).toBe('yyyy-mm-dd');
+    expect(G.value('Con', 2, 'Giờ')).toBe('08:05');
+    expect(G.format('Con', 2, 'Giờ')).toBe('@');
+    for (const h of ['Mã', 'Cha', 'Tiêu đề', 'Xóa', 'Sửa lúc', 'Ghi chú đồng bộ']) {
+      expect(G.format('Con', 2, h)).toBe('@');
+      expect(G.format('Con', 500, h)).toBe('@'); // cả dòng trống kẻ sẵn
+    }
+    expect(G.value('Loại', 2, 'Số lần')).toBe(3);
+    expect(G.format('Loại', 2, 'Số lần')).toBe('0');
+    expect(G.value('Loại', 2, 'Điểm')).toBe(2.5);
+    for (const h of ['Mức', 'Xong', 'Thứ', 'Các bước', 'Mô tả'])
+      expect(G.format('Loại', 2, h)).toBe('@');
+    expect(G.validation('Loại', 2, 'Mức')).toEqual(['Thấp', 'Cao']);
+    expect(G.validation('Loại', 40, 'Xong')).toEqual(['Có']);
+    expect(G.validation('Loại', 2, 'Tên')).toBeNull();
+    expect(G.validation('Con', 2, 'Giờ')).toBeNull();
+    const p = await call({ action: 'pull' });
+    const t = p.tables as Record<string, Tab>;
+    expect(t.Con.rows[0]).toEqual(['c1', 'A', 'Việc', '2026-12-01', '08:05', '', '', '']);
+    expect(t['Loại'].rows[0]).toEqual([
+      'k1',
+      'X',
+      'Cao',
+      'Có',
+      3,
+      2.5,
+      'T2 CN',
+      'a\nb',
+      'dài',
+      '',
+      '',
+      '',
+    ]);
+  });
+
+  it('DAT-04 ngày đọc theo múi giờ của Sheet; ngày người dùng gõ cũng đọc ra YYYY-MM-DD', async () => {
+    const { G, call } = boot({ tz: 'America/New_York' });
+    await snap(call, {
+      Cha: tab(PARENTS, [row('p1', 'A', '')]),
+      Con: tab(CHILDREN, [row('c1', 'A', 'Việc', '2026-12-01', '')]),
+    });
+    expect((G.value('Con', 2, 'Ngày') as Date).toISOString()).toBe('2026-12-01T05:00:00.000Z');
+    G.edit('Con', 2, 'Ngày', '2026-12-24');
+    G.edit('Con', 2, 'Giờ', '7:30');
+    const t = (await call({ action: 'pull' })).tables as Record<string, Tab>;
+    expect(t.Con.rows[0].slice(3, 5)).toEqual(['2026-12-24', '7:30']);
+  });
+
+  it('múi giờ Sheet chưa có → đặt Asia/Ho_Chi_Minh', async () => {
+    const { G, call } = boot({ tz: '' });
+    await call({ action: 'pull' });
+    expect(G.state.tz).toBe('Asia/Ho_Chi_Minh');
+    const g2 = makeGoogle({ tz: '' });
+    g2.run(CODE);
+    g2.call('onOpen');
+    expect(g2.state.tz).toBe('Asia/Ho_Chi_Minh');
+  });
+
+  it('Review Focus 5: chuỗi =1+1 ghi thành chữ, đọc lại nguyên văn', async () => {
+    const { G, call } = boot();
+    const evil = ['=1+1', '+84 912', '-5', '@ai đó', '=HYPERLINK("http://x")'];
+    await snap(
+      call,
+      {
+        Cha: tab(
+          PARENTS,
+          evil.map((s, i) => row(`p${i}`, s, s)),
+        ),
+      },
+      { sheets: { 'Tổng quan': [evil] }, guide: [[evil[0]], ['Dòng hai']] },
+    );
+    const t = ((await call({ action: 'pull' })).tables as Record<string, Tab>).Cha;
+    expect(t.rows.map((r) => r[1])).toEqual(evil);
+    expect(t.rows.map((r) => r[2])).toEqual(evil);
+    expect(G.raw('Tổng quan').vals[0]).toEqual(evil);
+    expect(G.value('Hướng dẫn', 1, 1)).toBe('=1+1');
+    expect(G.value('Hướng dẫn', 2, 1)).toBe('Dòng hai');
+  });
+
+  it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ giữ nguyên, kể cả khi định dạng ô bị mất', async () => {
+    const { G, call } = boot();
+    const vals = ['2026-11', '0012', '1'];
+    await snap(call, {
+      Cha: tab(
+        PARENTS,
+        vals.map((v) => row(v, `Tên ${v}`, v)),
+      ),
+    });
+    const read = async () =>
+      ((await call({ action: 'pull' })).tables as Record<string, Tab>).Cha.rows;
+    expect((await read()).map((r) => [r[0], r[2]])).toEqual(vals.map((v) => [v, v]));
+    // Định dạng cả trang bị xóa (dán từ nơi khác): lần ghi sau đặt lại '@' trước khi ghi.
+    G.clearFormats('Cha');
+    const rows = vals.map((v, i) => row(v, `Tên ${v}`, i === 1 ? '0099' : v));
+    await snap(call, { Cha: tab(PARENTS, rows) });
+    const again = await read();
+    expect(again[1][2]).toBe('0099');
+    expect(again.map((r) => r[0])).toEqual(vals);
+    expect(G.format('Cha', 3, 'Ghi chú')).toBe('@');
+  });
+
+  it('bố cục như cũ: chỉ ghi các dòng đổi; dòng thừa ở cuối được xóa', async () => {
+    const { G, call } = boot();
+    const many = Array.from({ length: 20 }, (_, i) =>
+      row(`p${String(i).padStart(2, '0')}`, `T${i}`, ''),
+    );
+    await snap(call, { Cha: tab(PARENTS, many) });
+    G.raw('Cha').fmts[9][2] = 'đánh dấu'; // dòng 10: không đổi nên không bị ghi lại
+    const changed = many.map((r) => [...r]);
+    changed[1][2] = 'đổi';
+    await snap(call, { Cha: tab(PARENTS, changed) });
+    expect(G.value('Cha', 3, 'Ghi chú')).toBe('đổi');
+    expect(G.format('Cha', 10, 'Ghi chú')).toBe('đánh dấu');
+    await snap(call, { Cha: tab(PARENTS, changed.slice(0, 3)) });
+    expect(G.rows('Cha')).toHaveLength(3);
+    expect(G.sh('Cha')!.getLastRow()).toBe(4);
+  });
+
+  it('dựng lại trang khi đổi bố cục xóa validation cũ', async () => {
+    const { G, call } = boot();
+    await snap(call, { Loại: tab(KINDS, [row('k1', 'X', 'Cao', 'Có', 1, 1, '', '', '')]) });
+    const mucCol = G.headers('Loại').indexOf('Mức') + 1;
+    expect(G.validation('Loại', 2, mucCol)).toEqual(['Thấp', 'Cao']);
+    // Bố cục mới (cột Mức chuyển xuống cuối phần dữ liệu).
+    const h = headersOf(KINDS);
+    const moved = [h[0], h[1], ...h.slice(3, 9), h[2], ...h.slice(9)];
+    const r = await snap(
+      call,
+      { Loại: { headers: moved, rows: [['k1', 'X', 'Có', 1, 1, '', '', '', 'Cao', '', '', '']] } },
+      { digest: undefined },
+    );
+    expect(r.ok).toBe(true);
+    expect(G.headers('Loại')).toEqual(moved);
+    expect(G.validation('Loại', 2, mucCol)).toEqual(['Có']); // cột 3 giờ là Xong
+    expect(G.validation('Loại', 2, 4)).toBeNull(); // Số lần: hết danh sách cũ
+    expect(G.validation('Loại', 2, 'Mức')).toEqual(['Thấp', 'Cao']);
+    expect(G.validation('Loại', 300, 'Tên')).toBeNull();
+  });
+
+  it('ghi trang xem và Hướng dẫn chỉ là giá trị, không đụng trang sửa được', async () => {
+    const { G, call } = boot();
+    await snap(
+      call,
+      { Cha: tab(PARENTS, [row('p1', 'A', '')]) },
+      {
+        sheets: {
+          'Tổng quan': [
+            ['Tổng', 3],
+            ['2026-11', 'x'],
+          ],
+          Cha: [['ghi đè?']],
+        },
+        guide: [['Hướng dẫn'], ['Sửa ô rồi đồng bộ']],
+      },
+    );
+    expect(G.raw('Tổng quan').vals).toEqual([
+      ['Tổng', 3],
+      ['2026-11', 'x'],
+    ]);
+    expect(G.value('Cha', 2, 'Tên')).toBe('A');
+    expect(G.value('Hướng dẫn', 2, 1)).toBe('Sửa ô rồi đồng bộ');
+  });
+
+  it('bản sao lưu dài chia nhiều ô, trang ẩn, restore ghép lại đúng', async () => {
+    const { G, call } = boot();
+    expect(await call({ action: 'restore' })).toEqual({ ok: true, version: expect.any(String) });
+    const big = JSON.stringify({ a: '-'.repeat(39999), b: '=HYPERLINK("x")'.repeat(4000), c: 'ă' });
+    const r = await snap(call, {}, { backup: big, backupHash: 'h1' });
+    expect(r.chunks).toBe(Math.ceil(big.length / 40000));
+    expect(r.chunks).toBeGreaterThan(1);
+    expect(G.raw('_Sao lưu').hidden).toBe(true);
+    expect(G.props.BK_HASH).toBe('h1');
+    for (let i = 2; i <= (r.chunks as number) + 1; i++) {
+      expect(String(G.value('_Sao lưu', i, 2)).length).toBeLessThanOrEqual(40001);
+    }
+    const back = await call({ action: 'restore' });
+    expect(back.backup).toBe(big);
+    expect(back.at).toBe('2026-12-12T03:00:00.000Z');
+    // Bản ngắn hơn: phần thừa cũ bị xóa.
+    await snap(call, {}, { backup: '{"ngắn":1}' });
+    expect((await call({ action: 'restore' })).backup).toBe('{"ngắn":1}');
+    expect(G.value('_Sao lưu', 3, 2)).toBe('');
+  });
+
+  it('need_backup khi Sheet mất bản sao lưu mà gói không kèm; không ghi gì', async () => {
+    const { G, call } = boot();
+    const t = { Cha: tab(PARENTS, [row('p1', 'A', '')]) };
+    expect(await snap(call, t, { backup: undefined, keepBackup: true })).toEqual({
+      ok: false,
+      error: 'need_backup',
+    });
+    expect(G.sh('Cha')).toBeUndefined();
+    expect((await snap(call, t)).ok).toBe(true);
+    expect((await snap(call, t, { backup: undefined, keepBackup: true })).ok).toBe(true);
+    G.sheets.delete('_Sao lưu');
+    expect((await snap(call, t, { backup: undefined, keepBackup: true })).error).toBe(
+      'need_backup',
+    );
+  });
+
+  it('onEdit ghi Sửa lúc khi sửa tay ô dữ liệu', async () => {
+    const { G, call, clock } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', '')]) });
+    clock.t = Date.parse('2026-12-12T05:06:07.000Z');
+    G.edit('Cha', 2, 'Tên', 'B');
+    expect(G.value('Cha', 2, 'Sửa lúc')).toBe('2026-12-12T05:06:07.000Z');
+    expect(G.format('Cha', 2, 'Sửa lúc')).toBe('@');
+    clock.t += 60_000;
+    G.edit('Cha', 2, 'Sửa lúc', 'tay');
+    G.edit('Cha', 2, 'Ghi chú đồng bộ', '');
+    expect(G.value('Cha', 2, 'Sửa lúc')).toBe('tay');
+    G.edit('Cha', 1, 'Tên', 'Tên');
+    expect(G.value('Cha', 1, 'Sửa lúc')).toBe('Sửa lúc');
+    G.edit('Cha', 2, 'Xóa', 'x');
+    expect(G.value('Cha', 2, 'Sửa lúc')).toBe('2026-12-12T05:07:07.000Z');
+    await snap(call, {}, { sheets: { 'Tổng quan': [['a']] } });
+    G.edit('Tổng quan', 1, 1, 'b');
+    expect(G.raw('Tổng quan').vals[0]).toEqual(['b']);
+  });
+
+  it('menu có Mã kết nối; hộp thoại hiện <url>#<key> đúng dạng app nhận', () => {
+    const { G, conn } = boot();
+    G.call('onOpen');
+    expect(G.menus).toHaveLength(1);
+    expect(G.menus[0].name).toBe('Manager');
+    expect(G.menus[0].items).toContainEqual(['Mã kết nối cho điện thoại', 'showConnection']);
+    G.call('showConnection');
+    const html = G.dialogs[0].html;
+    const code = `${FAKE_URL}#${conn.key}`;
+    expect(html).toContain(code);
+    expect(parseConnection(code)).toEqual({ url: FAKE_URL, key: conn.key });
+    G.call('resetKey');
+    expect(G.props.APP_KEY).not.toBe(conn.key);
+    expect(G.dialogs[1].html).toContain(`${FAKE_URL}#${G.props.APP_KEY}`);
+  });
+
+  it('bản dựng: SPEC đúng bảng mẫu, không import/export, từ chối tên trang trùng hoặc dành riêng', () => {
+    expect(CODE).not.toMatch(/^\s*(import|export)\s/m);
+    const G = makeGoogle();
+    G.run(CODE);
+    const spec = G.evaluate('SPEC') as { sheets: { name: string; headers: string[] }[] };
+    expect(spec.sheets.map((s) => s.name)).toEqual(PLAN_GAS_TABLES.map((t) => t.sheet));
+    expect(spec.sheets[0].headers).toEqual(headersOf(PARENTS));
+    expect(() => buildGas({ module: 'plan', tables: [PARENTS, PARENTS], version: 'x' })).toThrow(
+      /trùng/,
+    );
+    expect(() =>
+      buildGas({ module: 'plan', tables: [{ ...PARENTS, sheet: '_Sao lưu' }], version: 'x' }),
+    ).toThrow(/dành riêng/);
+    expect(midnight(2026, 12, 1, 'Asia/Ho_Chi_Minh').toISOString()).toBe(
+      '2026-11-30T17:00:00.000Z',
+    );
+  });
+});
