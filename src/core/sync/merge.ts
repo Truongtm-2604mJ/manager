@@ -136,7 +136,12 @@ export function merge(input: MergeInput): MergeResult {
           const j = t.cols.findIndex((k) => k.header === x.header);
           return j >= 0 && key(pc[j]) !== key(x.text);
         });
-        if (moved) return false;
+        // Chỉ chuyển cha khi phạm vi mới chỉ đúng một cha khác. Không tìm thấy hay trùng (ví dụ ô phạm vi
+        // còn tên cũ của chu kỳ vừa đổi tên trên máy) thì giữ cha cũ như trước, không từ chối dòng.
+        if (moved) {
+          const hit = ctx.idByName(c.ref.table, text, scoped);
+          if (typeof hit === 'string' && hit !== 'ambiguous' && hit !== pid) return false;
+        }
       }
       const j = vcols(t).indexOf(c);
       const bv = base?.rows[t.key]?.[id];

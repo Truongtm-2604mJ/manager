@@ -221,6 +221,25 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Chu kỳ')).toBe('Chu kỳ 2');
   });
 
+  it('FR-DATA-03 đổi tên chu kỳ trên máy, sửa ô khác của dòng con trên Sheet → giữ cha, không từ chối', async () => {
+    const w = await world(planSeed());
+    expect((await w.run()).rejected).toEqual([]);
+    await w.store.put<Rec>('cycles', { ...get(w.store, 'cycles', 'cy1')!, name: 'Chu kỳ mới' });
+    w.tick();
+    const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
+    w.G.edit('Nhiệm vụ 12 tuần', row, 'Mô tả', 'Sửa sau đổi tên');
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(get(w.store, 'tactics', 'tc1')).toMatchObject({
+      goalId: 'gl1',
+      desc: 'Sửa sau đổi tên',
+    });
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Chu kỳ')).toBe('Chu kỳ mới');
+    w.tick();
+    expect((await w.run()).rejected).toEqual([]);
+  });
+
   it('Đang dùng để trống: dòng mới là đang dùng; dòng đã tạm dừng vẫn tạm dừng', async () => {
     const seed = planSeed();
     seed.tactics.push({ ...seed.tactics[0], id: 'tc9', name: 'Tạm nghỉ', active: false });
