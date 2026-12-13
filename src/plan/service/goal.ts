@@ -12,8 +12,9 @@ export interface GoalInput {
   id?: string;
   cycleId: string;
   group: Group;
-  longGoalId?: string;
-  areaId?: string;
+  /** Bỏ trống = giữ nguyên; `null` = gỡ. */
+  longGoalId?: string | null;
+  areaId?: string | null;
   name: string;
   why?: string;
   metric?: string;
@@ -51,9 +52,10 @@ export async function saveGoal(
     .all<Goal>('goals')
     .filter((g) => g.cycleId === input.cycleId && g.id !== input.id);
   if (others.some((g) => g.name === name)) throw new AppError('plan.goal.name_taken', name);
-  if (input.longGoalId) checkParent(ctx, input.group, input.longGoalId);
-
   const cur = input.id ? store.get<Goal>('goals', input.id) : undefined;
+  const longGoalId = input.longGoalId === undefined ? cur?.longGoalId : input.longGoalId;
+  const areaId = input.areaId === undefined ? cur?.areaId : input.areaId;
+  if (longGoalId) checkParent(ctx, input.group, longGoalId);
   const next: Omit<Goal, 'createdAt' | 'updatedAt'> = {
     id: cur?.id ?? input.id ?? newId('go'),
     cycleId: input.cycleId,
@@ -67,8 +69,8 @@ export async function saveGoal(
     unit: input.unit ?? cur?.unit ?? '',
     achieved: cur?.achieved ?? false,
   };
-  if (input.longGoalId) next.longGoalId = input.longGoalId;
-  if (input.areaId) next.areaId = input.areaId;
+  if (longGoalId) next.longGoalId = longGoalId;
+  if (areaId) next.areaId = areaId;
   const goal = await store.put<Goal>('goals', next);
   const inGroup = others.filter((g) => g.group === input.group).length;
   return { goal, warnings: inGroup >= GOAL_SOFT_LIMIT ? ['plan.goal.too_many'] : [] };

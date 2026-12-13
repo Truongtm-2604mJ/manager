@@ -151,4 +151,32 @@ describe('goal', () => {
     expect(store.get<Goal>('goals', goal.id)?.longGoalId).toBeUndefined();
     expect(store.all<LongGoal>('longGoals')).toHaveLength(2);
   });
+
+  it('FR-GOAL-01 sửa mục tiêu giữ liên kết; null để gỡ; đổi nhóm khi còn gắn thì bị chặn', async () => {
+    const { ctx } = await setup();
+    const { goal } = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'work',
+      name: 'A',
+      longGoalId: 'lw',
+      areaId: 'ar1',
+    });
+    const kept = await saveGoal(ctx, { id: goal.id, cycleId: 'c1', group: 'work', name: 'A2' });
+    expect(kept.goal.longGoalId).toBe('lw');
+    expect(kept.goal.areaId).toBe('ar1');
+    const bad = await code(
+      saveGoal(ctx, { id: goal.id, cycleId: 'c1', group: 'self', name: 'A2' }),
+    );
+    expect(bad.code).toBe('plan.goal.group_mismatch');
+    const cleared = await saveGoal(ctx, {
+      id: goal.id,
+      cycleId: 'c1',
+      group: 'self',
+      name: 'A2',
+      longGoalId: null,
+      areaId: null,
+    });
+    expect('longGoalId' in cleared.goal).toBe(false);
+    expect('areaId' in cleared.goal).toBe(false);
+  });
 });
