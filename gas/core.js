@@ -158,8 +158,8 @@ function identity_(pos) {
   });
 }
 // Định dạng và danh sách chọn cho các dòng [from, from+count) ở các cột `pos` (vị trí 0-based trên trang).
-// Đặt lại mỗi lần ghi, TRƯỚC khi ghi giá trị, để ô không bị Sheets tự đổi kiểu.
-// `fresh` (bố cục vừa đổi): cột không có danh sách chọn thì xóa danh sách cũ.
+// Đặt lại mỗi lần ghi, TRƯỚC khi ghi giá trị, để ô không bị Sheets tự đổi kiểu. Chỉ đụng cột của spec.
+// `fresh` (bố cục vừa đổi): xóa danh sách chọn cũ trên đúng các cột này rồi mới đặt lại.
 function prepRows_(sh, cols, pos, from, count, fresh) {
   if (count <= 0) return;
   if (identity_(pos)) {
@@ -174,6 +174,7 @@ function prepRows_(sh, cols, pos, from, count, fresh) {
   }
   cols.forEach(function (c, j) {
     const rg = sh.getRange(from, pos[j] + 1, count, 1);
+    if (fresh) rg.clearDataValidations();
     if (c.list && c.list.length) {
       rg.setDataValidation(
         SpreadsheetApp.newDataValidation()
@@ -181,7 +182,7 @@ function prepRows_(sh, cols, pos, from, count, fresh) {
           .setAllowInvalid(true)
           .build(),
       );
-    } else if (fresh) rg.clearDataValidations();
+    }
   });
 }
 // Ô gửi lên: ngày "YYYY-MM-DD" ở cột ngày thành ngày thật; ô '@' giữ nguyên chữ; ô khác chống công thức.
@@ -194,32 +195,25 @@ function outRow_(cols, r, tz) {
     return fmtOf_(c) === '@' ? v : safe_(v);
   });
 }
-function rowKey_(r, w) {
-  return padRow_(r, w)
-    .map(function (x) {
-      return String(x);
-    })
-    .join('\u0001');
-}
-function styleEdit_(sh, cols) {
+function styleEdit_(sh, cols, pos) {
   try {
-    const w = cols.length;
-    sh.getRange(1, 1, 1, w).setFontWeight('bold').setBackground('#2f6b57').setFontColor('#ffffff');
     sh.setFrozenRows(1);
     sh.setTabColor('#e0933a');
     cols.forEach(function (c, j) {
+      const h = sh.getRange(1, pos[j] + 1);
+      h.setFontWeight('bold').setFontColor('#ffffff').setBackground('#2f6b57');
       const tech =
         c.header === SPEC.tech.id || c.header === SPEC.tech.stamp || c.header === SPEC.tech.note;
-      if (tech) sh.getRange(1, j + 1).setBackground('#7f938b');
-      if (c.header === SPEC.tech.del) sh.getRange(1, j + 1).setBackground('#b4562e');
+      if (tech) h.setBackground('#7f938b');
+      if (c.header === SPEC.tech.del) h.setBackground('#b4562e');
     });
   } catch {
     /* trang trí: lỗi ở đây không được làm hỏng việc đồng bộ */
   }
 }
-// Dựng lại cả trang: xóa giá trị, định dạng và danh sách chọn cũ (Sheet.clear() không xóa danh sách chọn).
-// Cột người dùng tự thêm được mang theo (xem `carry_`), không bị mất.
-function rebuild_(sh, cols, nRows, width) {
+// Trang mới (hoặc chưa có cột Mã và chưa có dữ liệu): dựng từ đầu. Trang đã có dữ liệu không bao giờ bị xóa trắng.
+function buildFresh_(sh, cols, headers, rows) {
+  const w = headers.length;
   sh.clear();
   sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).clearDataValidations();
   try {
@@ -227,21 +221,16 @@ function rebuild_(sh, cols, nRows, width) {
   } catch {
     /* bỏ qua */
   }
-  grow_(sh, nRows + 1 + EXTRA_ROWS, width);
-  sh.getRange(1, 1, 1, width).setNumberFormat('@');
-  prepRows_(
-    sh,
-    cols,
-    cols.map(function (_c, j) {
-      return j;
-    }),
-    2,
-    sh.getMaxRows() - 1,
-    true,
-  );
-  styleEdit_(sh, cols);
+  grow_(sh, rows.length + 1 + EXTRA_ROWS, w);
+  const pos = headers.map(function (_h, j) {
+    return j;
+  });
+  sh.getRange(1, 1, 1, w).setNumberFormat('@');
+  prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
+  sh.getRange(1, 1, rows.length + 1, w).setValues([headers].concat(rows));
+  styleEdit_(sh, cols, pos);
 }
-// Chuẩn hóa ô theo kiểu cột (như app) để ghép dòng gõ tay chưa có Mã: "9:00" = "09:00", "có" = "Có"…
+// Chuẩn hóa ô theo kiểu cột (như app) để nhận ra dòng gõ tay chưa có Mã: "9:00" = "09:00", "có" = "Có"…
 const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 function keyCell_(c, v) {
   let s = String(v == null ? '' : v)
@@ -292,140 +281,8 @@ function keyCell_(c, v) {
       return s;
   }
 }
-// Ghép dòng cũ với dòng mới: theo Mã; dòng mới có Mã chưa từng có trên trang (dòng gõ tay vừa được app cấp
-// Mã) thì theo nội dung đã chuẩn hóa. Trả `src[i]` = chỉ số dòng cũ của dòng mới i (-1: không có), và
-// `orphans` = dòng cũ có dữ liệu ở cột thêm mà không ghép được (giữ ở cuối: các cột dữ liệu trống nên app bỏ
-// qua khi đọc). Bất biến: script không bao giờ xóa chữ người dùng gõ ở cột thêm.
-function carry_(body, curHead, pos, headers, cols, extras, outRows, tz) {
-  const has = function (r) {
-    return extras.some(function (j) {
-      return nonEmpty_(r[j]);
-    });
-  };
-  const out = { src: [], orphans: [] };
-  const tech = [SPEC.tech.id, SPEC.tech.del, SPEC.tech.stamp, SPEC.tech.note];
-  const dataIdx = [];
-  headers.forEach(function (h, k) {
-    if (pos[k] >= 0 && tech.indexOf(h) < 0) dataIdx.push(k);
-  });
-  const idCol = curHead.indexOf(SPEC.tech.id);
-  const byId = {};
-  const byKey = {};
-  const used = [];
-  body.forEach(function (r, i) {
-    const id = idCol >= 0 ? String(cell_(r[idCol], tz)).trim() : '';
-    if (id) {
-      if (!(id in byId)) byId[id] = i;
-      return;
-    }
-    if (!has(r)) return;
-    const key = dataIdx
-      .map(function (k) {
-        return keyCell_(cols[k], cell_(r[pos[k]], tz));
-      })
-      .join('\u0001');
-    (byKey[key] = byKey[key] || []).push(i);
-  });
-  outRows.forEach(function (r) {
-    const id = String(r[0] == null ? '' : r[0]).trim();
-    let old = -1;
-    if (id in byId) {
-      if (!used[byId[id]]) old = byId[id];
-    } else {
-      const key = dataIdx
-        .map(function (k) {
-          return keyCell_(cols[k], r[k]);
-        })
-        .join('\u0001');
-      const list = byKey[key] || [];
-      while (list.length && used[list[0]]) list.shift();
-      if (list.length) old = list.shift();
-    }
-    if (old >= 0) used[old] = true;
-    out.src.push(old);
-  });
-  body.forEach(function (r, i) {
-    if (!used[i] && has(r)) out.orphans.push(i);
-  });
-  return out;
-}
-// Ghi ô cột người dùng tự thêm theo từng đoạn dòng liền nhau: giữ công thức (R1C1, tham chiếu tương đối theo
-// dòng), định dạng số, và chữ không bị phân tích lại (ô không '@' thì thêm dấu nháy).
-// `pairs` = [[cột cũ, cột mới]]; `targets` = [{ row: dòng trên trang, src: chỉ số dòng cũ, -1 = xóa ô }].
-// Công thức R1C1 của ô cột cũ `from` (1-based) dời sang cột `to`: tham chiếu cột được đổi theo `colMap`
-// (cột cũ → cột mới, theo tiêu đề) để vẫn trỏ đúng cột khi trang được dựng lại.
-function remapR1C1_(f, from, to, colMap) {
-  if (!colMap) return f;
-  return f.replace(
-    /(?<![A-Za-z0-9_$])(R(?:\[-?\d+\]|\d+)?)C(\[-?\d+\]|\d+)?(?![A-Za-z0-9_(])/g,
-    function (m, r, c) {
-      const abs = c !== undefined && c.charAt(0) !== '[';
-      const old = c === undefined ? from : abs ? Number(c) : from + Number(c.slice(1, -1));
-      const nw = colMap(old);
-      if (nw < 1) return m;
-      if (abs) return r + 'C' + nw;
-      return r + (nw === to ? 'C' : 'C[' + (nw - to) + ']');
-    },
-  );
-}
-function writeExtras_(sh, body, forms, fmts, pairs, targets, colMap) {
-  const kind = function (c) {
-    return c.f ? 'f' : c.fmt === null ? 'x' : 'v';
-  };
-  pairs.forEach(function (pair) {
-    const j = pair[0];
-    const to = pair[1];
-    const cells = targets
-      .map(function (t) {
-        if (t.src < 0) return { row: t.row, v: '', f: '', fmt: null };
-        const f = remapR1C1_((forms[t.src] && forms[t.src][j]) || '', j + 1, to + 1, colMap);
-        const fmt = (fmts[t.src] && fmts[t.src][j]) || '';
-        let v = body[t.src][j];
-        if (v == null) v = '';
-        if (!f && typeof v === 'string' && v !== '' && fmt !== '@') v = "'" + v;
-        return { row: t.row, v: f ? '' : v, f: f, fmt: fmt };
-      })
-      .sort(function (a, b) {
-        return a.row - b.row;
-      });
-    let a = 0;
-    while (a < cells.length) {
-      const k = kind(cells[a]);
-      let b = a;
-      while (
-        b + 1 < cells.length &&
-        cells[b + 1].row === cells[b].row + 1 &&
-        kind(cells[b + 1]) === k
-      )
-        b++;
-      const run = cells.slice(a, b + 1);
-      const rg = sh.getRange(run[0].row, to + 1, run.length, 1);
-      if (k === 'x') rg.clearContent();
-      else {
-        rg.setNumberFormats(
-          run.map(function (c) {
-            return [c.fmt || 'General'];
-          }),
-        );
-        if (k === 'f') {
-          rg.setFormulasR1C1(
-            run.map(function (c) {
-              return [c.f];
-            }),
-          );
-        } else {
-          rg.setValues(
-            run.map(function (c) {
-              return [c.v];
-            }),
-          );
-        }
-      }
-      a = b + 1;
-    }
-  });
-}
-// Ghi các cột dữ liệu tại vị trí của chúng (từng đoạn cột liền nhau), không đụng cột khác.
+// Ghi các cột của spec tại vị trí của chúng (từng đoạn cột liền nhau), không đụng cột khác.
+// `rows[i]` theo thứ tự cột của spec, ghi vào dòng `from + i`.
 function writeKnown_(sh, pos, rows, from) {
   if (!rows.length) return;
   const order = pos
@@ -445,13 +302,20 @@ function writeKnown_(sh, pos, rows, from) {
     sh.getRange(from, order[a][0] + 1, rows.length, ks.length).setValues(
       rows.map(function (r) {
         return ks.map(function (k) {
-          return r ? r[k] : '';
+          return r[k];
         });
       }),
     );
     a = b + 1;
   }
 }
+// Ghi một trang sửa được TẠI CHỖ, giữ thứ tự dòng hiện có trên Sheet (app gộp theo Mã nên thứ tự không quan trọng):
+// - bản ghi đã có: sửa ngay trên dòng của nó, chỉ các ô cột spec (tìm theo tiêu đề);
+// - dòng gõ tay app đã nhận (chưa có Mã) / dòng bị từ chối: giữ dòng, ghi Mã và ô đã chuẩn hóa / lý do;
+// - bản ghi mới: thêm ở cuối;
+// - bản ghi rời khỏi Sheet (thùng rác, dấu Xóa): xóa cả dòng bằng thao tác của Sheets, từ dưới lên.
+// Script không bao giờ đọc hay ghi ô ở cột người dùng tự thêm: Sheets tự dời công thức, định dạng, ghi chú…
+// theo dòng khi xóa dòng / chèn cột.
 function writeEdit_(spec, t) {
   const existed = !!ss_().getSheetByName(spec.name);
   const sh = sheet_(spec.name);
@@ -459,185 +323,153 @@ function writeEdit_(spec, t) {
   const headers = (t.headers || []).map(String);
   const w = headers.length;
   const cols = colTypes_(spec, headers);
-  const rows = (t.rows || []).map(function (r) {
-    return outRow_(cols, r, tz);
+  const out = (t.rows || []).map(function (r) {
+    return padRow_(r, w);
   });
-  const range = existed && sh.getLastRow() > 0 && sh.getLastColumn() > 0 ? sh.getDataRange() : null;
-  const grid = range ? range.getValues() : [];
+  const grid =
+    existed && sh.getLastRow() > 0 && sh.getLastColumn() > 0 ? sh.getDataRange().getValues() : [];
   const curHead = grid.length
     ? grid[0].map(function (h) {
         return String(cell_(h, tz)).trim();
       })
     : [];
   const body = grid.slice(1);
-  // Trang thiếu cột bắt buộc mà có dữ liệu: app bỏ qua khi đọc, script cũng không ghi đè.
   const hasData = body.some(function (r) {
     return r.some(nonEmpty_);
   });
+  // Trang thiếu cột bắt buộc mà có dữ liệu: app bỏ qua khi đọc, script cũng không ghi đè.
   const missingNeed = spec.cols.some(function (c) {
     return !c.optional && curHead.indexOf(c.header) < 0;
   });
   if (hasData && missingNeed) return -1;
+  if (!grid.length || (curHead.indexOf(SPEC.tech.id) < 0 && !hasData)) {
+    const rows0 = out.map(function (r) {
+      return outRow_(cols, r, tz);
+    });
+    buildFresh_(sh, cols, headers, rows0);
+    setProp_('L_' + spec.name, layoutSig_(cols) + '@' + headers.map((_h, j) => j).join(','));
+    return out.length;
+  }
 
+  // 1) Bố cục: cột spec còn thiếu được chèn bằng thao tác của Sheets, ngay sau cột spec đứng trước nó
+  //    (cột dữ liệu mới vì vậy nằm trước các cột kỹ thuật). Cột spec không còn dùng: để nguyên, thành cột người dùng.
+  let inserted = false;
+  headers.forEach(function (h, k) {
+    if (curHead.indexOf(h) >= 0) return;
+    const prev = k === 0 ? -1 : curHead.indexOf(headers[k - 1]);
+    if (prev < 0) sh.insertColumnBefore(1);
+    else sh.insertColumnAfter(prev + 1);
+    const at = prev + 1; // vị trí 0-based của cột mới
+    curHead.splice(at, 0, h);
+    body.forEach(function (r) {
+      r.splice(at, 0, '');
+    });
+    sh.getRange(1, at + 1)
+      .setNumberFormat('@')
+      .setValue(h);
+    inserted = true;
+  });
   const pos = headers.map(function (h) {
     return curHead.indexOf(h);
   });
-  const found =
-    grid.length > 0 &&
-    pos.every(function (p) {
-      return p >= 0;
-    });
-  const known = {};
-  pos.forEach(function (p) {
-    if (p >= 0) known[p] = true;
-  });
-  // Công thức (R1C1) và định dạng số của trang: để mang theo ô cột người dùng tự thêm.
-  const forms = range ? range.getFormulasR1C1().slice(1) : [];
-  const fmts = range ? range.getNumberFormats().slice(1) : [];
-  // Ô công thức coi như có dữ liệu (kể cả khi kết quả rỗng).
-  const bodyX = body.map(function (r, i) {
-    return r.map(function (v, j) {
-      return forms[i] && forms[i][j] && !nonEmpty_(v) ? ' ' : v;
+  const sig = layoutSig_(cols) + '@' + pos.join(',');
+  const fresh = inserted || prop_('L_' + spec.name) !== sig;
+
+  // 2) Ghép dòng gửi lên với dòng trên trang: theo Mã; dòng chưa có Mã theo nội dung đã chuẩn hóa.
+  const cur = body.map(function (r) {
+    return pos.map(function (p) {
+      return cell_(r[p], tz);
     });
   });
-  // Cột người dùng tự thêm: tiêu đề lạ, hoặc tiêu đề trống mà có dữ liệu / công thức.
-  const extras = [];
-  for (let j = 0; j < curHead.length; j++) {
-    if (known[j]) continue;
-    if (
-      nonEmpty_(grid[0][j]) ||
-      bodyX.some(function (r) {
-        return nonEmpty_(r[j]);
+  const tech = [SPEC.tech.id, SPEC.tech.del, SPEC.tech.stamp, SPEC.tech.note];
+  const dataIdx = [];
+  headers.forEach(function (h, k) {
+    if (tech.indexOf(h) < 0) dataIdx.push(k);
+  });
+  const keyOf = function (r) {
+    return dataIdx
+      .map(function (k) {
+        return keyCell_(cols[k], r[k]);
       })
-    )
-      extras.push(j);
-  }
-  const sig = layoutSig_(cols) + '@' + (found ? pos.join(',') : '');
-  const sameLayout = found && prop_('L_' + spec.name) === sig;
-
-  if (!found) {
-    // Bố cục đổi (app nâng cấp thêm/đổi cột) hoặc trang mới: dựng lại, cột dữ liệu đứng đầu, cột thêm theo sau.
-    const c = carry_(bodyX, curHead, pos, headers, cols, extras, t.rows || [], tz);
-    rebuild_(sh, cols, rows.length + c.orphans.length, w + extras.length);
-    const head = headers.concat(
-      extras.map(function (j) {
-        return grid[0][j];
-      }),
-    );
-    sh.getRange(1, 1, 1, head.length).setValues([head]);
-    if (rows.length) sh.getRange(2, 1, rows.length, w).setValues(rows);
-    if (extras.length) {
-      const targets = c.src
-        .map(function (o, i) {
-          return { row: i + 2, src: o };
-        })
-        .concat(
-          c.orphans.map(function (o, k) {
-            return { row: rows.length + k + 2, src: o };
-          }),
-        )
-        .filter(function (x) {
-          return x.src >= 0;
-        });
-      writeExtras_(
-        sh,
-        body,
-        forms,
-        fmts,
-        extras.map(function (j, x) {
-          return [j, w + x];
-        }),
-        targets,
-        function (oldCol) {
-          const k = pos.indexOf(oldCol - 1);
-          if (k >= 0) return k + 1;
-          const x = extras.indexOf(oldCol - 1);
-          return x >= 0 ? w + x + 1 : -1;
-        },
-      );
-    }
-    const ident = headers.map(function (_h, j) {
-      return j;
-    });
-    setProp_('L_' + spec.name, layoutSig_(cols) + '@' + ident.join(','));
-    return rows.length;
-  }
-
-  if (!extras.length && identity_(pos) && sameLayout) {
-    // Bố cục như cũ: chỉ ghi khoảng dòng khác nhau (nhật ký dài không bị ghi lại cả trang).
-    const a = body.map(function (r) {
-      return rowKey_(
-        r.map(function (x) {
-          return cell_(x, tz);
-        }),
-        w,
-      );
-    });
-    const b = (t.rows || []).map(function (r) {
-      return rowKey_(r, w);
-    });
-    const n = Math.max(a.length, b.length);
-    let first = 0;
-    while (first < n && a[first] === b[first]) first++;
-    if (first === n) return rows.length;
-    let last = n - 1;
-    while (last > first && a[last] === b[last]) last--;
-    const vals = [];
-    for (let i = first; i <= last; i++) vals.push(i < rows.length ? rows[i] : padRow_([], w));
-    const r0 = grow_(sh, last + 2 + EXTRA_ROWS, w);
-    prepRows_(sh, cols, pos, first + 2, vals.length, false);
-    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
-    sh.getRange(first + 2, 1, vals.length, w).setValues(vals);
-    return rows.length;
-  }
-
-  // Mọi cột dữ liệu có mặt nhưng có cột thêm / cột bị dời chỗ: ghi cột dữ liệu tại vị trí tiêu đề; ô cột thêm
-  // chỉ ghi khi dòng của nó dời chỗ (giữ công thức, định dạng, chữ có dấu nháy). Không cột nào bị xóa.
-  const c = carry_(bodyX, curHead, pos, headers, cols, extras, t.rows || [], tz);
-  const n = Math.max(rows.length + c.orphans.length, body.length);
-  let width = curHead.length;
-  pos.forEach(function (p) {
-    if (p + 1 > width) width = p + 1;
+      .join('\u0001');
+  };
+  const byId = {};
+  const byKey = {};
+  cur.forEach(function (r, i) {
+    const id = String(r[0]).trim();
+    if (id) (byId[id] = byId[id] || []).push(i);
+    else (byKey[keyOf(r)] = byKey[keyOf(r)] || []).push(i);
   });
-  const r0 = grow_(sh, n + 1 + EXTRA_ROWS, width);
-  if (!sameLayout) prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
-  else {
-    if (n) prepRows_(sh, cols, pos, 2, n, false);
-    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
-  }
-  const knownRows = [];
-  for (let i = 0; i < n; i++) knownRows.push(i < rows.length ? rows[i] : null);
-  writeKnown_(sh, pos, knownRows, 2);
-  if (extras.length) {
-    const targets = [];
-    for (let i = 0; i < n; i++) {
-      const k = i - rows.length;
-      const o = i < rows.length ? c.src[i] : k < c.orphans.length ? c.orphans[k] : -1;
-      if (o === i) continue; // dòng không dời: không đụng ô cột thêm
-      if (o < 0) {
-        const old = bodyX[i];
-        const dirty =
-          !!old &&
-          extras.some(function (j) {
-            return nonEmpty_(old[j]);
-          });
-        if (!dirty) continue;
-      }
-      targets.push({ row: i + 2, src: o });
+  const take = function (list, used) {
+    while (list && list.length) {
+      const i = list.shift();
+      if (!used[i]) return i;
     }
-    writeExtras_(
-      sh,
-      body,
-      forms,
-      fmts,
-      extras.map(function (j) {
-        return [j, j];
-      }),
-      targets,
-    );
+    return -1;
+  };
+  const used = [];
+  const target = out.map(function (r) {
+    const id = String(r[0]).trim();
+    let i = id && byId[id] ? take(byId[id], used) : -1;
+    if (i < 0) i = take(byKey[keyOf(r)], used);
+    if (i >= 0) used[i] = true;
+    return i;
+  });
+
+  // 3) Sửa tại chỗ: khối từ dòng đầu đến dòng cuối có thay đổi; dòng không ghép giữ nguyên giá trị cột spec.
+  const rowsOut = out.map(function (r) {
+    return outRow_(cols, r, tz);
+  });
+  const block = body.map(function (r) {
+    return pos.map(function (p) {
+      return r[p] == null ? '' : r[p];
+    });
+  });
+  let first = -1;
+  let last = -1;
+  target.forEach(function (i, n) {
+    if (i < 0) return;
+    const same = out[n].every(function (v, k) {
+      return String(v == null ? '' : v) === String(cur[i][k] == null ? '' : cur[i][k]);
+    });
+    if (same) return;
+    block[i] = rowsOut[n];
+    if (first < 0 || i < first) first = i;
+    if (i > last) last = i;
+  });
+  if (fresh) prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
+  if (first >= 0) {
+    if (!fresh) prepRows_(sh, cols, pos, first + 2, last - first + 1, false);
+    writeKnown_(sh, pos, block.slice(first, last + 1), first + 2);
   }
+
+  // 4) Bản ghi mới: thêm ở cuối (dưới mọi dòng đang có, kể cả dòng chỉ có chữ ở cột người dùng).
+  const add = [];
+  target.forEach(function (i, n) {
+    if (i < 0) add.push(rowsOut[n]);
+  });
+  if (add.length) {
+    const from = body.length + 2;
+    const r0 = grow_(sh, from + add.length + EXTRA_ROWS, curHead.length);
+    if (!fresh) prepRows_(sh, cols, pos, from, add.length, false);
+    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
+    writeKnown_(sh, pos, add, from);
+  }
+
+  // 5) Dòng rời khỏi Sheet: dòng có dữ liệu ở cột spec mà không ghép với dòng gửi lên → xóa cả dòng, từ dưới lên.
+  const gone = [];
+  cur.forEach(function (r, i) {
+    if (!used[i] && r.some(nonEmpty_)) gone.push(i + 2);
+  });
+  for (let k = gone.length - 1; k >= 0;) {
+    let j = k;
+    while (j > 0 && gone[j - 1] === gone[j] - 1) j--;
+    sh.deleteRows(gone[j], gone[k] - gone[j] + 1);
+    k = j - 1;
+  }
+  if (fresh) styleEdit_(sh, cols, pos);
   setProp_('L_' + spec.name, sig);
-  return rows.length;
+  return out.length;
 }
 
 // ---------- trang xem, hướng dẫn ----------

@@ -20,6 +20,8 @@ function boot(opts: FakeGoogleOptions = {}) {
 }
 
 type Tab = { headers: Cell[]; rows: Cell[][] };
+const ids = (G: ReturnType<typeof makeGoogle>, sheet = 'Cha') =>
+  G.rows(sheet).map((r) => String(r[0]));
 const tab = (def: typeof PARENTS, rows: Cell[][]): Tab => ({ headers: headersOf(def), rows });
 /** Dòng đủ cột kỹ thuật: Mã, dữ liệu…, Xóa, Sửa lúc, Ghi chú đồng bộ. */
 const row = (id: string, ...cells: Cell[]): Cell[] => [id, ...cells, '', '', ''];
@@ -326,133 +328,104 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(G.validation('Loại', 2, 'Số lần')).toBeNull();
   });
 
-  it('I1 cột người dùng tự thêm có dữ liệu không mất khi đồng bộ thường; đi theo dòng (theo Mã)', async () => {
-    const { G, call } = boot();
-    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
-    // Người dùng thêm cột "Riêng" ở cuối và một cột không tiêu đề.
-    G.edit('Cha', 1, 8, 'Riêng');
-    G.edit('Cha', G.find('Cha', 'Mã', 'p2'), 8, 'của B');
-    G.edit('Cha', G.find('Cha', 'Mã', 'p1'), 9, 'lề A');
-    // App chèn dòng mới đứng trước và sửa p2: các dòng dời xuống.
-    const r = await snap(call, {
-      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', ''), row('p2', 'B', 'sửa')]),
+  describe('cột người dùng tự thêm: script không đọc/ghi, Sheets tự dời theo dòng', () => {
+    /** Trang Cha p1..p3 + hai cột người dùng: "Phụ" (công thức, '007, chữ) và cột có công thức mảng ở tiêu đề. */
+    async function withUserCols() {
+      const w = boot();
+      const base = [row('p1', 'A', ''), row('p2', 'B', ''), row('p3', 'C', '')];
+      await snap(w.call, { Cha: tab(PARENTS, base) });
+      const { G } = w;
+      G.edit('Cha', 1, 7, 'Phụ');
+      G.edit('Cha', 2, 7, '=LEN(B2)');
+      G.edit('Cha', 3, 7, "'007");
+      G.edit('Cha', 4, 7, 'chữ thường');
+      G.edit('Cha', 1, 8, '={"Mảng";ARRAYFORMULA(LEN(B2:B))}');
+      G.raw('Cha').fmts[3][6] = 'định dạng của tôi';
+      return { ...w, base };
+    }
+    function expectUserCells(G: ReturnType<typeof makeGoogle>, gone: string[] = []) {
+      const at = (id: string) => G.find('Cha', 'Mã', id);
+      if (!gone.includes('p1')) expect(G.formula('Cha', at('p1'), 'Phụ')).toBe('=LEN(B2)');
+      if (!gone.includes('p2')) {
+        expect(G.value('Cha', at('p2'), 'Phụ')).toBe('007');
+        expect(G.formula('Cha', at('p2'), 'Phụ')).toBe('');
+      }
+      if (!gone.includes('p3')) {
+        expect(G.value('Cha', at('p3'), 'Phụ')).toBe('chữ thường');
+        expect(G.format('Cha', at('p3'), 'Phụ')).toBe('định dạng của tôi');
+      }
+      expect(G.formula('Cha', 1, G.headers('Cha').indexOf('Phụ') + 2)).toBe(
+        '={"Mảng";ARRAYFORMULA(LEN(B2:B))}',
+      );
+    }
+
+    it('đồng bộ thường và máy sửa một bản ghi: chỉ ô cột spec của dòng đó được ghi', async () => {
+      const { G, call, base } = await withUserCols();
+      await snap(call, { Cha: tab(PARENTS, base) });
+      expectUserCells(G);
+      const edited = base.map((r) => [...r]);
+      edited[1][2] = 'máy sửa';
+      await snap(call, { Cha: tab(PARENTS, edited) });
+      expect(G.value('Cha', 3, 'Ghi chú')).toBe('máy sửa');
+      expect(ids(G)).toEqual(['p1', 'p2', 'p3']);
+      expectUserCells(G);
     });
-    expect(r.ok).toBe(true);
-    expect(G.headers('Cha')).toEqual([...headersOf(PARENTS), '', 'Riêng']);
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 8)).toBe('của B');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Ghi chú')).toBe('sửa');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 9)).toBe('lề A');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p0'), 8)).toBe('');
-    // Máy xóa p2: chữ ở cột thêm không mất, giữ ở dòng cuối (cột dữ liệu trống, app bỏ qua).
-    await snap(call, { Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', '')]) });
-    expect(G.find('Cha', 'Mã', 'p2')).toBe(-1);
-    expect(G.find('Cha', 'Riêng', 'của B')).toBeGreaterThan(0);
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 9)).toBe('lề A');
+
+    it('bản ghi mới thêm ở cuối, thứ tự dòng trên Sheet giữ nguyên', async () => {
+      const { G, call, base } = await withUserCols();
+      await snap(call, { Cha: tab(PARENTS, [row('p0', '0', ''), ...base]) });
+      expect(ids(G)).toEqual(['p1', 'p2', 'p3', 'p0']);
+      expectUserCells(G);
+    });
+
+    it('người dùng tự sắp lại dòng: script không dời gì, chữ cột thêm vẫn cùng dòng với Mã', async () => {
+      const { G, call, base } = await withUserCols();
+      G.reverseRows('Cha');
+      const r = await snap(call, { Cha: tab(PARENTS, base) });
+      expect(r.ok).toBe(true);
+      expect(ids(G)).toEqual(['p3', 'p2', 'p1']);
+      expect(G.value('Cha', G.find('Cha', 'Mã', 'p3'), 'Phụ')).toBe('chữ thường');
+      expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Phụ')).toBe('007');
+    });
+
+    it('máy xóa bản ghi: cả dòng biến mất, các dòng khác giữ chữ cột thêm theo Mã', async () => {
+      const { G, call, base } = await withUserCols();
+      await snap(call, { Cha: tab(PARENTS, [base[0], base[2]]) });
+      expect(ids(G)).toEqual(['p1', 'p3']);
+      expectUserCells(G, ['p2']);
+      expect(G.find('Cha', 'Phụ', '007')).toBe(-1); // đi cùng dòng của bản ghi đã xóa
+    });
+
+    it('đổi bố cục thêm cột spec: chèn cột bằng thao tác của Sheets, cột người dùng dời sang phải nguyên vẹn', async () => {
+      const { G, call } = await withUserCols();
+      const h = headersOf(PARENTS);
+      const next = [h[0], h[1], 'Mới', ...h.slice(2)];
+      const r = await snap(call, {
+        Cha: {
+          headers: next,
+          rows: [
+            ['p1', 'A', 'm1', '', '', '', ''],
+            ['p2', 'B', 'm2', '', '', '', ''],
+            ['p3', 'C', 'm3', '', '', '', ''],
+          ],
+        },
+      });
+      expect(r.ok).toBe(true);
+      expect(G.headers('Cha').slice(0, 8)).toEqual([...next, 'Phụ']);
+      expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Mới')).toBe('m2');
+      expect(G.format('Cha', 2, 'Mới')).toBe('@');
+      expectUserCells(G);
+    });
   });
 
-  it('I1 cột người dùng tự thêm không mất khi bố cục đổi buộc dựng lại trang', async () => {
-    const { G, call } = boot();
-    const h = headersOf(PARENTS);
-    const old = h.filter((x) => x !== 'Ghi chú'); // bản app cũ chưa có cột Ghi chú (optional)
-    await snap(call, {
-      Cha: {
-        headers: old,
-        rows: [
-          ['p1', 'A', '', '', ''],
-          ['p2', 'B', '', '', ''],
-        ],
-      },
-    });
-    G.edit('Cha', 1, 2, 'Tên'); // không đổi
-    G.edit('Cha', 1, 6, 'Riêng');
-    G.edit('Cha', G.find('Cha', 'Mã', 'p1'), 6, 12);
-    G.edit('Cha', G.find('Cha', 'Mã', 'p2'), 6, 'của B');
-    G.addRow('Cha', { Tên: 'Gõ tay', Riêng: 'dòng mới' }); // chưa có Mã: ghép theo nội dung
-    const r = await snap(call, {
-      Cha: tab(PARENTS, [row('p1', 'A', 'ghi'), row('p2', 'B', ''), row('p3', 'Gõ tay', '')]),
-    });
-    expect(r.ok).toBe(true);
-    expect(G.headers('Cha')).toEqual([...h, 'Riêng']);
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 'Riêng')).toBe(12);
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 'Riêng')).toBe('của B');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p3'), 'Riêng')).toBe('dòng mới');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 'Ghi chú')).toBe('ghi');
-    expect(G.rows('Cha')).toHaveLength(3);
-  });
-
-  it('N1 công thức ở cột người dùng thêm: giữ khi đồng bộ thường, khi dòng dời chỗ, tham chiếu theo dòng', async () => {
-    const { G, call } = boot();
-    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
-    G.edit('Cha', 1, 7, 'Độ dài');
-    G.edit('Cha', 2, 7, '=LEN(B2)');
-    G.edit('Cha', 3, 7, '=LEN(B3)*$H$1');
-    expect(G.formula('Cha', 2, 7)).toBe('=LEN(B2)');
-    // Đồng bộ thường (sửa p2, không dòng nào dời): ô công thức không bị ghi lại.
-    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', 'sửa')]) });
-    expect(G.formula('Cha', 2, 7)).toBe('=LEN(B2)');
-    expect(G.formula('Cha', 3, 7)).toBe('=LEN(B3)*$H$1');
-    // App chèn p0 đứng đầu: các dòng dời xuống, công thức đi theo dòng của nó.
-    await snap(call, {
-      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', ''), row('p2', 'B', 'sửa')]),
-    });
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('=LEN(B3)');
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=LEN(B4)*$H$1');
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p0'), 7)).toBe('');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p0'), 7)).toBe('');
-  });
-
-  it('N1 công thức ở cột người dùng thêm giữ khi dựng lại trang, vẫn trỏ đúng cột theo tiêu đề', async () => {
-    const { G, call } = boot();
-    const h = headersOf(PARENTS);
-    const old = h.filter((x) => x !== 'Ghi chú');
-    await snap(call, {
-      Cha: {
-        headers: old,
-        rows: [
-          ['p1', 'A', '', '', ''],
-          ['p2', 'Bb', '', '', ''],
-        ],
-      },
-    });
-    G.edit('Cha', 1, 6, 'Độ dài');
-    G.edit('Cha', 2, 6, '=LEN(B2)+F1*0'); // B = Tên, F = chính cột này (dòng tiêu đề)
-    G.edit('Cha', 3, 6, '=LEN(B3)');
-    await snap(call, {
-      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', 'g'), row('p2', 'Bb', '')]),
-    });
-    expect(G.headers('Cha')).toEqual([...h, 'Độ dài']);
-    // Cột thêm giờ ở G; Tên vẫn là B; tham chiếu tới chính cột thêm đổi theo.
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('=LEN(B3)+G2*0');
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=LEN(B4)');
-  });
-
-  it("N1 chữ '007 ở cột người dùng thêm (ô không '@') vẫn là chữ 007 khi dòng dời chỗ", async () => {
-    const { G, call } = boot();
-    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
-    G.edit('Cha', 1, 7, 'Mã riêng');
-    G.edit('Cha', 2, 7, "'007");
-    G.edit('Cha', 3, 7, "'=x");
-    G.edit('Cha', 3, 8, 12.5);
-    expect(G.value('Cha', 2, 7)).toBe('007');
-    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', 'sửa'), row('p2', 'B', '')]) });
-    expect(G.value('Cha', 2, 7)).toBe('007'); // không dời: không đụng tới
-    await snap(call, {
-      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', 'sửa'), row('p2', 'B', '')]),
-    });
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('007');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=x');
-    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('');
-    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 8)).toBe(12.5);
-  });
-
-  it('M-b dòng gõ tay chưa có Mã ghép theo nội dung đã chuẩn hóa (9:00 = 09:00)', async () => {
+  it('dòng gõ tay chưa có Mã được nhận tại chỗ: ghi Mã và ô đã chuẩn hóa (9:00 → 09:00), giữ chữ cột thêm', async () => {
     const { G, call } = boot();
     await snap(call, {
       Cha: tab(PARENTS, [row('p1', 'A', '')]),
       Con: tab(CHILDREN, [row('c1', 'A', 'Một', '2026-12-01', '08:00')]),
     });
     G.edit('Con', 1, 9, 'Riêng');
-    G.addRow('Con', {
+    const at = G.addRow('Con', {
       Cha: 'A',
       'Tiêu đề': 'Hai',
       Ngày: '02/12/2026',
@@ -466,8 +439,36 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
         row('c2', 'A', 'Hai', '2026-12-02', '09:00'),
       ]),
     });
-    expect(G.value('Con', G.find('Con', 'Mã', 'c2'), 'Riêng')).toBe('của dòng hai');
+    expect(G.find('Con', 'Mã', 'c2')).toBe(at);
+    expect(G.value('Con', at, 'Giờ')).toBe('09:00');
+    expect(G.value('Con', at, 'Riêng')).toBe('của dòng hai');
+    expect(G.find('Con', 'Mã', 'c0')).toBe(at + 1);
     expect(G.rows('Con')).toHaveLength(3);
+  });
+
+  it('dòng gõ tay có dấu Xóa và dòng có mã lạ: cả dòng bị xóa, dòng khác không dời sai', async () => {
+    const { G, call } = boot();
+    const base = [row('p1', 'A', ''), row('p2', 'B', '')];
+    await snap(call, { Cha: tab(PARENTS, base) });
+    G.edit('Cha', 1, 7, 'Phụ');
+    G.edit('Cha', 3, 7, 'của B');
+    G.edit('Cha', 2, 'Xóa', 'x');
+    await snap(call, { Cha: tab(PARENTS, [base[1]]) });
+    expect(ids(G)).toEqual(['p2']);
+    expect(G.value('Cha', 2, 'Phụ')).toBe('của B');
+  });
+
+  it('bố cục đổi (bản script khác): xóa danh sách chọn cũ trên đúng cột spec, không đụng cột người dùng', async () => {
+    const { G, call } = boot();
+    await snap(call, { Loại: tab(KINDS, [row('k1', 'X', 'Cao', 'Có', 1, 1, '', '', '')]) });
+    const old = { list: ['cũ'], allowInvalid: false };
+    G.raw('Loại').dvs[1][1] = old; // cột Tên: danh sách của bố cục cũ
+    G.raw('Loại').dvs[1][13] = old; // cột người dùng (N)
+    G.props['L_Loại'] = 'bố cục cũ';
+    await snap(call, { Loại: tab(KINDS, [row('k1', 'Y', 'Cao', 'Có', 1, 1, '', '', '')]) });
+    expect(G.validation('Loại', 2, 'Tên')).toBeNull();
+    expect(G.validation('Loại', 2, 'Mức')).toEqual(['Thấp', 'Cao']);
+    expect(G.validation('Loại', 2, 14)).toEqual(['cũ']);
   });
 
   it('trang thiếu cột bắt buộc mà có dữ liệu → snapshot không ghi đè trang đó', async () => {

@@ -278,12 +278,12 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     w.G.reverseRows('Cha');
     let r = await w.run();
     expect(r.changedPhone + r.created + r.deleted + r.fromSheet).toBe(0);
-    expect(ids(w.G, 'Con')).toEqual(['c1', 'c2']); // app sắp lại theo thứ tự của nó
-    w.G.reverseRows('Con');
+    expect(ids(w.G, 'Con')).toEqual(['c2', 'c1']); // thứ tự người dùng sắp được giữ nguyên
+    expect(ids(w.G, 'Cha')).toEqual(['p2', 'p1']);
     w.G.deleteRow('Con', w.G.find('Con', 'Mã', 'c2'));
     r = await w.run();
     expect(r.changedPhone + r.created + r.deleted).toBe(0);
-    expect(ids(w.G, 'Con')).toEqual(['c1', 'c2']);
+    expect(ids(w.G, 'Con')).toEqual(['c1', 'c2']); // dòng bị xóa tay được ghi lại ở cuối
     expect(w.store.all('children')).toHaveLength(2);
   });
 
@@ -666,7 +666,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     const r = await w.run();
     expect(r.ignoredSheets).toEqual([]);
     expect(field(w.store, 'parents', 'p1', 'note')).toBe('Sheet sửa');
-    expect(ids(w.G, 'Cha')).toEqual(['p0', 'p1', 'p2']);
+    expect(ids(w.G, 'Cha')).toEqual(['p1', 'p2', 'p0']); // bản ghi mới thêm ở cuối
     expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 'Riêng của tôi')).toBe('ghi tay cho B');
     await w.store.put<Rec>('parents', { ...get(w.store, 'parents', 'p2')!, name: 'B mới' });
     await w.run();
@@ -692,10 +692,14 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     await w.store.put<Rec>('parents', { id: 'p0', name: '0 đứng đầu', note: '' });
     await w.run();
     const n1 = w.G.find('Cha', 'Mã', 'p1');
-    expect(n1).toBe(r1 + 1);
-    expect(w.G.formula('Cha', n1, 8)).toBe(`=LEN(B${n1})`);
+    expect(n1).toBe(r1); // không dòng nào dời: bản ghi mới ở cuối
+    expect(w.G.formula('Cha', n1, 8)).toBe(`=LEN(B${r1})`);
+    // Máy xóa p1: cả dòng đi, chữ của p2 vẫn cùng dòng với p2.
+    await w.store.trash('parents', 'p1');
+    await w.run();
+    expect(w.G.find('Cha', 'Mã', 'p1')).toBe(-1);
     expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 8)).toBe('007');
-    expect(w.store.all('parents')).toHaveLength(3);
+    expect(w.store.all('parents')).toHaveLength(2);
   });
 
   it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ: ghi, đọc lại hai lần, lần hai không có thay đổi', async () => {
@@ -752,7 +756,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(get(w.store, 'days', '2026-12-05')?.deletedAt).toBeTruthy();
   });
 
-  it('trang dài: thêm/sửa/xóa/chèn một dòng vẫn cho Sheet đúng thứ tự và chỉ gửi trang đổi', async () => {
+  it('trang dài: thêm/sửa/xóa một dòng chỉ đụng dòng đó, giữ thứ tự dòng cũ, chỉ gửi trang đổi', async () => {
     const data = seed();
     data.days = [];
     for (let d = 1; d <= 120; d++) {
@@ -788,7 +792,9 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     await w.run({ manual: true });
     const order = ids(w.G, 'Ngày');
     expect(order).toHaveLength(121);
-    expect(order).toEqual([...order].sort());
+    expect(new Set(order).size).toBe(121);
+    expect(order.at(-1)).toBe('2026-09-15'); // ghi lại ở cuối, thứ tự dòng cũ giữ nguyên
+    expect(order.slice(0, 120)).toEqual([...order.slice(0, 120)].sort());
     expect(body('2026-09-15')).toBe('Viết bù');
     const b = await w.device();
     await b.sync.restoreFromSheet(w.conn);

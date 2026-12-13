@@ -101,6 +101,16 @@ export function a1ToR1C1(f: string, r: number, c: number): string {
     },
   );
 }
+/** Dời các tham chiếu cột A1 từ cột `col` trở đi sang phải một cột. */
+function shiftCols(f: string, col: number): string {
+  return f.replace(
+    /(?<![A-Za-z0-9_$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g,
+    (_m, ac: string, l: string, ar: string, n: string) => {
+      const c = colNum(l);
+      return `${ac}${colLetters(c >= col ? c + 1 : c)}${ar}${n}`;
+    },
+  );
+}
 /** Công thức R1C1 → A1 tại ô (dòng r, cột c). */
 export function r1c1ToA1(f: string, r: number, c: number): string {
   return f.replace(
@@ -189,6 +199,33 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       insertColumnsAfter(_a: number, n: number) {
         s.maxC += n;
         return sheet;
+      },
+      /** Chèn cột như Sheets: mọi ô (giá trị, công thức, định dạng, danh sách chọn) bên phải dời sang. */
+      insertColumnBefore(col: number) {
+        // Công thức: tham chiếu tới cột từ `col` trở đi dời sang phải một cột (như Sheets).
+        s.forms.forEach((r, i) =>
+          r?.forEach((f, j) => {
+            if (!f) return;
+            const a1 = shiftCols(r1c1ToA1(f, i + 1, j + 1), col);
+            r[j] = a1ToR1C1(a1, i + 1, j + 1 >= col ? j + 2 : j + 1);
+          }),
+        );
+        for (const g of [s.vals, s.forms, s.fmts, s.dvs] as Grid<unknown>[])
+          for (const r of g) if (r && r.length >= col) r.splice(col - 1, 0, undefined);
+        s.maxC += 1;
+        return sheet;
+      },
+      insertColumnAfter(col: number) {
+        return sheet.insertColumnBefore(col + 1);
+      },
+      /** Xóa dòng như Sheets: cả dòng biến mất, các dòng dưới dồn lên cùng mọi thứ của chúng. */
+      deleteRows(row: number, n: number) {
+        for (const g of [s.vals, s.forms, s.fmts, s.dvs] as Grid<unknown>[]) g.splice(row - 1, n);
+        s.maxR -= n;
+        return sheet;
+      },
+      deleteRow(row: number) {
+        return sheet.deleteRows(row, 1);
       },
       clear() {
         s.vals = [];
