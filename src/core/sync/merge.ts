@@ -189,7 +189,7 @@ export function merge(input: MergeInput): MergeResult {
       return row.cells.map((c, j) => (missing.has(t.cols[j].header) ? pc[j] : c));
     };
 
-    const process = (row: SheetRow): void => {
+    const handleRow = (row: SheetRow): void => {
       if (handled.has(row)) return;
 
       let id = row.id;
@@ -295,7 +295,7 @@ export function merge(input: MergeInput): MergeResult {
         selfRefs.length ? pending.filter((r) => !handled.has(r) && waiting(r)) : [],
       );
       const stuck = later.size > 0 && pending.every((r) => later.has(r) || handled.has(r));
-      for (const row of pending) if (stuck || !later.has(row)) process(row);
+      for (const row of pending) if (stuck || !later.has(row)) handleRow(row);
       if (stuck || later.size === 0) break;
       pending = [...later];
     }

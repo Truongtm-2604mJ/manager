@@ -13,6 +13,8 @@ export interface ColumnDef {
   optional?: boolean;
   /** Chỉ hiển thị, không so, không đọc về. */
   readOnly?: boolean;
+  /** Giá trị của dòng mới khi ô để trống (dòng đã có: ô trống vẫn là trống). */
+  defaultNew?: unknown;
   values?: { value: string; label: string }[];
   min?: number;
   max?: number;

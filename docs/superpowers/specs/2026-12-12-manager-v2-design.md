@@ -126,6 +126,13 @@ Quy tắc phụ thuộc: `plan` và `finance` chỉ dùng `core`, không dùng n
 | `DiaryEntry` | id = ngày; `title`, `body` | FR-DIARY |
 | `Settings` | lịch làm việc, tên nhóm, ngưỡng mặc định, ngôn ngữ, giao diện, nhắc việc | FR-SET, FR-NOTI |
 
+Quyết định đã chốt khi dựng bảng Sheet Kế hoạch (phase 2):
+
+- Ngưỡng của `Cycle` lưu phẳng: `thresholdWork`, `thresholdSelf` (số 0–100, `null` = dùng ngưỡng mặc định trong Cài đặt), thay cho `thresholds` {work, self}.
+- `WeekTask.steps` là `string[]`; bước đã xong có tiền tố `[x] ` (một bước một dòng trong ô Sheet). Phase 3 gom việc đọc/ghi tiền tố vào một hàm, chấp nhận `[x]`/`[X]` và `[ ]`.
+- Cha được tham chiếu bằng Mã (Lĩnh vực, mục tiêu dài hạn, mục tiêu 12 tuần, nhiệm vụ 12 tuần, nhiệm vụ tuần), mỗi cột Mã có một cột tên cha chỉ đọc ngay bên cạnh: script ghi, app bỏ qua khi đọc về. Chỉ Mốc và Chu kỳ gọi theo tên (tên không được trùng).
+- Tên mục tiêu 12 tuần chỉ cần duy nhất trong một chu kỳ, không bắt buộc duy nhất trên mọi chu kỳ. Sheet không kiểm tra được điều này (kiểm tra từng dòng không thấy chu kỳ của dòng khác), nên app phase 3 tự kiểm tra khi tạo hoặc đổi tên mục tiêu.
+
 Nhóm lưu bằng khóa cố định `work` / `self`; tên hiển thị lấy từ Cài đặt (FR-SET-02). Bản ghi con chỉ lưu mã cha trực tiếp; các mã tổ tiên (`cycleId`, `goalId`, `group`) được tính khi nạp và giữ trong chỉ mục bộ nhớ, không lưu trùng.
 
 ### 5.5 Mô hình dữ liệu Chi tiêu

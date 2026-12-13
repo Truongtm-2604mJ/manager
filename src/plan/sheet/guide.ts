@@ -6,7 +6,7 @@ import { PLAN_TABLES } from './tables';
 function refNote(): Cell[][] {
   const rows: Cell[][] = [];
   for (const t of PLAN_TABLES) {
-    const refs = t.cols.filter((c) => c.ref);
+    const refs = t.cols.filter((c) => c.ref && !c.readOnly);
     if (refs.length === 0) continue;
     const parts = refs.map((c) => {
       const parent = PLAN_TABLES.find((p) => p.key === c.ref!.table)!;
@@ -55,8 +55,9 @@ export function planGuideRows(): Cell[][] {
     [],
     ['Liên kết tới trang cha'],
     ...refNote(),
+    ['Tên mốc, tên chu kỳ không được trùng, vì các trang con gọi chúng theo tên.'],
     [
-      'Tên mốc, tên chu kỳ, tên mục tiêu 12 tuần không được trùng, vì các trang con gọi chúng theo tên.',
+      'Cột "Tên …" đứng cạnh cột Mã chỉ để xem tên cha: ứng dụng tự ghi, sửa tay không có tác dụng. Muốn đổi cha, sửa cột Mã.',
     ],
   ];
 }

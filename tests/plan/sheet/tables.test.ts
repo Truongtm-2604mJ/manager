@@ -117,10 +117,10 @@ describe('các trang Sheet của Kế hoạch', () => {
   it('cha gọi theo tên thì tên đó duy nhất: có nameField và validate chặn trùng', () => {
     const byName = new Set(
       PLAN_TABLES.flatMap((t) =>
-        t.cols.filter((c) => c.ref?.by === 'name').map((c) => c.ref!.table),
+        t.cols.filter((c) => c.ref?.by === 'name' && !c.readOnly).map((c) => c.ref!.table),
       ),
     );
-    expect([...byName].sort()).toEqual(['cycles', 'goals', 'milestones']);
+    expect([...byName].sort()).toEqual(['cycles', 'milestones']);
     for (const key of byName) {
       const t = PLAN_TABLES.find((x) => x.key === key)!;
       expect(t.nameField).toBe('name');
@@ -183,7 +183,8 @@ describe('các trang Sheet của Kế hoạch', () => {
     for (const h of [TECH.id, TECH.del, TECH.stamp, TECH.note]) expect(text).toContain(h);
     expect(text).toContain('Ghi x');
     expect(text).toContain(`để trống cột ${TECH.id}`);
-    expect(text).toContain('Mục tiêu: ghi tên ở trang Mục tiêu 12 tuần');
+    expect(text).toContain('Mã mục tiêu: ghi Mã ở trang Mục tiêu 12 tuần');
+    expect(text).not.toContain('(xem)');
     expect(text).toContain('Mã nhiệm vụ tuần: ghi Mã ở trang Nhiệm vụ tuần');
     expect(text).toContain('YYYY-MM-DD');
   });

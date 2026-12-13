@@ -47,7 +47,8 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     const goalRow = w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1');
     expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Chu kỳ')).toBe('Chu kỳ 1');
     expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Mã mục tiêu dài hạn')).toBe('lg2');
-    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Mục tiêu')).toBe('Chạy đều');
+    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Mã mục tiêu')).toBe('gl1');
+    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Tên mục tiêu')).toBe('Chạy đều');
     expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Ưu tiên')).toBe('Cao');
     expect(w.G.value('Tầm nhìn', w.G.find('Tầm nhìn', 'Mã', 'vs1'), 'Nhóm')).toBe('Công việc');
     // DAT-04: ngày là ngày thật, giờ là chữ HH:MM.
@@ -141,7 +142,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     w.tick();
     w.G.addRow('Chu kỳ', { 'Tên chu kỳ': 'Chu kỳ 1', 'Bắt đầu': '2027-03-01' });
     w.G.addRow('Nhiệm vụ 12 tuần', {
-      'Mục tiêu': 'Chạy đều',
+      'Mã mục tiêu': 'gl1',
       Loại: 'Theo tuần',
       'Tên nhiệm vụ': 'Leo dốc',
       'Ưu tiên': 'Vừa',
@@ -156,6 +157,66 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.store.all('cycles')).toHaveLength(1);
     const tc = w.store.all<Rec>('tactics').find((x) => x.name === 'Leo dốc');
     expect(tc).toMatchObject({ goalId: 'gl1', kind: 'weekly', active: true, days: [] });
+  });
+
+  it('mục tiêu trùng tên ở hai chu kỳ: đồng bộ không từ chối, sửa ô khác của nhiệm vụ vẫn nhận', async () => {
+    const seed = planSeed();
+    const cy = { ...seed.cycles[0], id: 'cy2', name: 'Chu kỳ 2', start: '2027-03-01' };
+    const gl = { ...seed.goals[0], id: 'gl2', cycleId: 'cy2' }; // cùng tên "Chạy đều"
+    const tc = { ...seed.tactics[0], id: 'tc2', goalId: 'gl2' };
+    seed.cycles.push(cy);
+    seed.goals.push(gl);
+    seed.tactics.push(tc);
+    const w = await world(seed);
+    const first = await w.run();
+    expect(first.rejected).toEqual([]);
+    w.tick();
+    for (const id of ['tc1', 'tc2'])
+      w.G.edit('Nhiệm vụ 12 tuần', w.G.find('Nhiệm vụ 12 tuần', 'Mã', id), 'Mô tả', `Sửa ${id}`);
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(get(w.store, 'tactics', 'tc1')).toMatchObject({ desc: 'Sửa tc1', goalId: 'gl1' });
+    expect(get(w.store, 'tactics', 'tc2')).toMatchObject({ desc: 'Sửa tc2', goalId: 'gl2' });
+    expect(w.store.all('goals')).toHaveLength(2);
+  });
+
+  it('cột tên cha chỉ để xem: sửa hay xóa tay không gây từ chối hay đổi gì; đổi Mã cha thì nhận', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy đều');
+    const before = get(w.store, 'tactics', 'tc1');
+    w.G.edit('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu', 'Tên bậy bạ không có thật');
+    w.G.edit('Nhiệm vụ tuần', w.G.find('Nhiệm vụ tuần', 'Mã', 'wt1'), 'Tên nhiệm vụ 12 tuần', '');
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(get(w.store, 'tactics', 'tc1')).toEqual(before);
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy đều');
+  });
+
+  it('Đang dùng để trống: dòng mới là đang dùng; dòng đã tạm dừng vẫn tạm dừng', async () => {
+    const seed = planSeed();
+    seed.tactics.push({ ...seed.tactics[0], id: 'tc9', name: 'Tạm nghỉ', active: false });
+    const w = await world(seed);
+    await w.run();
+    w.tick();
+    w.G.addRow('Nhiệm vụ 12 tuần', {
+      'Mã mục tiêu': 'gl1',
+      Loại: 'Theo tuần',
+      'Tên nhiệm vụ': 'Mới',
+      'Ưu tiên': 'Vừa',
+      'Từ tuần': 1,
+      'Đến tuần': 2,
+    });
+    w.G.edit('Nhiệm vụ 12 tuần', w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc9'), 'Mô tả', 'đổi');
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(w.store.all<Rec>('tactics').find((x) => x.name === 'Mới')?.active).toBe(true);
+    expect(get(w.store, 'tactics', 'tc9')).toMatchObject({ active: false, desc: 'đổi' });
   });
 
   it('Xóa: dòng có Mã vào thùng rác, dòng rơi khỏi Sheet', async () => {
