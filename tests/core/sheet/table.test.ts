@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { readSheetTable, rowToRecord } from '../../../src/core/sheet/table';
 import type { RefLookup, TableDef } from '../../../src/core/sheet/types';
 
-const ctx: RefLookup = { exists: () => true, idByName: () => null, nameOf: () => '' };
+const ctx: RefLookup = {
+  exists: () => true,
+  get: () => undefined,
+  idByName: () => null,
+  idsByName: () => [],
+  nameOf: () => '',
+  sheetOf: (t) => t,
+};
 const t: TableDef = {
   key: 'task',
   sheet: 'Việc',

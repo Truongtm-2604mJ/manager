@@ -13,7 +13,7 @@ function bad(col: ColumnDef, reason: string): never {
 }
 
 /** Chuẩn hóa ô về chuỗi: rỗng, `Có`, số chuẩn, xuống dòng `\n`, bỏ khoảng trắng hai đầu. */
-function norm(c: unknown): string {
+export function norm(c: unknown): string {
   if (c == null || c === false) return '';
   if (c === true) return 'Có';
   if (typeof c === 'number') return Number.isFinite(c) ? String(c) : '';
@@ -112,7 +112,12 @@ export function toCell(col: ColumnDef, value: unknown, ctx: RefLookup): Cell {
   }
 }
 
-export function fromCell(col: ColumnDef, cell: Cell | undefined, ctx: RefLookup): unknown {
+export function fromCell(
+  col: ColumnDef,
+  cell: Cell | undefined,
+  ctx: RefLookup,
+  scope: { header: string; text: string }[] = [],
+): unknown {
   const s = norm(cell);
   const empty = s === '';
   if (empty && col.required) bad(col, 'không được để trống');
@@ -122,9 +127,13 @@ export function fromCell(col: ColumnDef, cell: Cell | undefined, ctx: RefLookup)
       if (!ctx.exists(col.ref.table, s)) bad(col, `không có mã "${s}"`);
       return s;
     }
-    const id = ctx.idByName(col.ref.table, s);
-    if (id === null) bad(col, `không có mục nào tên "${s}"`);
-    if (id === 'ambiguous') bad(col, `trùng tên "${s}"`);
+    const id = ctx.idByName(col.ref.table, s, scope);
+    if (id === null) bad(col, `không tìm thấy ${ctx.sheetOf(col.ref.table)} "${s}"`);
+    if (id === 'ambiguous') {
+      const more = (col.ref.scope ?? []).filter((h) => !scope.some((x) => x.header === h));
+      const pick = (more.length ? more : (col.ref.scope ?? [])).join(', ');
+      bad(col, `tên "${s}" trùng${pick ? `, hãy chọn thêm ${pick}` : ''}`);
+    }
     return id;
   }
   switch (col.type) {
@@ -168,14 +177,30 @@ export function fromCell(col: ColumnDef, cell: Cell | undefined, ctx: RefLookup)
   }
 }
 
+/** Giá trị của cột cho bản ghi: cột ảo đi theo chuỗi cha. */
+function valueOf(c: ColumnDef, rec: Record<string, unknown>, ctx: RefLookup): unknown {
+  const v = c.virtual;
+  if (!v) return rec[c.field];
+  let cur: unknown = rec[v.from];
+  for (const h of v.hops) {
+    const r = cur == null || cur === '' ? undefined : ctx.get(h.table, String(cur));
+    if (!r) return undefined;
+    cur = r[h.field];
+  }
+  return cur;
+}
+
 export function recordToRow(t: TableDef, rec: Record<string, unknown>, ctx: RefLookup): Cell[] {
-  return t.cols.map((c) => toCell(c, rec[c.field], ctx));
+  return t.cols.map((c) => toCell(c, valueOf(c, rec, ctx), ctx));
 }
 
 const NO_REFS: RefLookup = {
   exists: () => false,
+  get: () => undefined,
   idByName: () => null,
+  idsByName: () => [],
   nameOf: () => '',
+  sheetOf: () => '',
 };
 
 function canon(col: ColumnDef, c: Cell | undefined): string {
@@ -206,11 +231,11 @@ function canon(col: ColumnDef, c: Cell | undefined): string {
   }
 }
 
-/** Vector so sánh: bỏ cột chỉ đọc, trim, số về chuỗi chuẩn. */
+/** Vector so sánh: bỏ cột chỉ đọc và cột ảo, trim, số về chuỗi chuẩn. */
 export function rowVector(t: TableDef, cells: Cell[]): string[] {
   const out: string[] = [];
   t.cols.forEach((c, i) => {
-    if (!c.readOnly) out.push(canon(c, cells[i]));
+    if (!c.readOnly && !c.virtual) out.push(canon(c, cells[i]));
   });
   return out;
 }

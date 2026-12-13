@@ -1,9 +1,10 @@
 import { gasSpec } from '../../../scripts/build-gas';
-import { headersOf } from '../../../src/core/sheet/cells';
+import { headersOf, recordToRow, rowVector } from '../../../src/core/sheet/cells';
 import type { RefLookup, TableDef } from '../../../src/core/sheet/types';
 import { TECH } from '../../../src/core/sheet/types';
 import { planGuideRows } from '../../../src/plan/sheet/guide';
 import {
+  AREAS,
   CYCLE_REVIEWS,
   CYCLES,
   DAY_REVIEWS,
@@ -46,6 +47,9 @@ const col = (t: TableDef, field: string) => {
 function lookup(names: Record<string, Record<string, string[]>>): RefLookup {
   return {
     exists: () => true,
+    get: () => undefined,
+    sheetOf: (t) => t,
+    idsByName: (table, name) => names[table]?.[name] ?? [],
     idByName: (table, name) => {
       const ids = names[table]?.[name] ?? [];
       return ids.length === 0 ? null : ids.length > 1 ? 'ambiguous' : ids[0];
@@ -114,28 +118,81 @@ describe('các trang Sheet của Kế hoạch', () => {
     });
   });
 
-  it('cha gọi theo tên thì tên đó duy nhất: có nameField và validate chặn trùng', () => {
+  it('cha gọi theo tên thì tên đó duy nhất trong phạm vi của nó: validate chặn trùng', () => {
     const byName = new Set(
       PLAN_TABLES.flatMap((t) =>
         t.cols.filter((c) => c.ref?.by === 'name' && !c.readOnly).map((c) => c.ref!.table),
       ),
     );
-    expect([...byName].sort()).toEqual(['cycles', 'milestones']);
+    expect([...byName].sort()).toEqual([
+      'areas',
+      'cycles',
+      'goals',
+      'longGoals',
+      'milestones',
+      'tactics',
+      'weekTasks',
+    ]);
+    // Không còn tham chiếu theo Mã: người dùng không thấy Mã.
+    expect(PLAN_TABLES.flatMap((t) => t.cols).filter((c) => c.ref?.by === 'id')).toEqual([]);
+    // Phạm vi duy nhất của từng cha: [trường tên khác bản ghi cùng phạm vi]
+    const within: Record<string, Record<string, unknown>> = {
+      milestones: {},
+      cycles: {},
+      areas: { group: 'work' },
+      longGoals: { group: 'work' },
+      goals: { cycleId: 'cy1' },
+      tactics: { goalId: 'gl1' },
+      weekTasks: { tacticId: 'tc1', week: 2 },
+    };
     for (const key of byName) {
       const t = PLAN_TABLES.find((x) => x.key === key)!;
       expect(t.nameField).toBe('name');
       const ctx = lookup({ [key]: { A: ['x1'] } });
-      expect(t.validate?.({ name: 'A' }, ctx), `${key} dòng mới trùng tên`).toMatch(/trùng/);
-      expect(t.validate?.({ id: 'x1', name: 'A' }, ctx)).toBeFalsy();
-      expect(t.validate?.({ id: 'x2', name: 'A' }, ctx)).toMatch(/trùng/);
-      expect(t.validate?.({ id: 'x2', name: 'B' }, ctx)).toBeFalsy();
-      // Tên cũ của bản ghi nay đã đổi tên: không coi là trùng.
-      const renamed = lookup({ [key]: { C: ['x1'] } });
-      const stale = { ...renamed, idByName: () => 'x1' };
-      expect(t.validate?.({ name: 'A' }, stale)).toBeFalsy();
+      const rec = { name: 'A', ...within[key] };
+      // `lookup` giả không có bản ghi: `get` trả đúng phạm vi của bản ghi x1.
+      const ctxIn = { ...ctx, get: () => ({ name: 'A', ...within[key] }) };
+      expect(t.validate?.(rec, ctxIn), `${key} dòng mới trùng tên`).toMatch(/trùng/);
+      expect(t.validate?.({ ...rec, id: 'x1' }, ctxIn)).toBeFalsy();
+      expect(t.validate?.({ ...rec, id: 'x2' }, ctxIn)).toMatch(/trùng/);
+      expect(t.validate?.({ ...rec, id: 'x2', name: 'B' }, ctxIn)).toBeFalsy();
     }
+    // Cùng tên ở phạm vi khác thì không trùng (mục tiêu ở hai chu kỳ, lĩnh vực ở hai nhóm).
+    const other = {
+      ...lookup({ goals: { A: ['x1'] } }),
+      get: () => ({ name: 'A', cycleId: 'cy2' }),
+    };
+    expect(GOALS.validate?.({ name: 'A', cycleId: 'cy1' }, other)).toBeFalsy();
+    const areas = {
+      ...lookup({ areas: { A: ['x1'] } }),
+      get: () => ({ name: 'A', group: 'self' }),
+    };
+    expect(AREAS.validate?.({ name: 'A', group: 'work' }, areas)).toBeFalsy();
     expect(VISIONS.validate?.({ group: 'work' }, lookup({ visions: { work: ['vs1'] } }))).toMatch(
       /một tầm nhìn/,
+    );
+  });
+
+  it('ref theo tên có phạm vi: tiêu đề phạm vi có ở cả bảng con (cột thật hoặc ảo) lẫn bảng cha', () => {
+    for (const t of PLAN_TABLES)
+      for (const c of t.cols.filter((x) => x.ref?.scope)) {
+        const parent = PLAN_TABLES.find((p) => p.key === c.ref!.table)!;
+        for (const h of c.ref!.scope!) {
+          expect(
+            t.cols.some((x) => x.header === h),
+            `${t.key}.${c.field} con có ${h}`,
+          ).toBe(true);
+          expect(
+            parent.cols.some((x) => x.header === h),
+            `${t.key}.${c.field} cha có ${h}`,
+          ).toBe(true);
+        }
+      }
+    // Cột ảo không lưu và không so sánh.
+    const tactics = PLAN_TABLES.find((t) => t.key === 'tactics')!;
+    expect(tactics.cols.find((c) => c.header === 'Chu kỳ')?.virtual).toBeTruthy();
+    expect(rowVector(tactics, recordToRow(tactics, { goalId: 'gl1' }, lookup({})))).not.toContain(
+      'Chu kỳ 1',
     );
   });
 
@@ -182,10 +239,13 @@ describe('các trang Sheet của Kế hoạch', () => {
       .join('\n');
     for (const h of [TECH.id, TECH.del, TECH.stamp, TECH.note]) expect(text).toContain(h);
     expect(text).toContain('Ghi x');
-    expect(text).toContain(`để trống cột ${TECH.id}`);
-    expect(text).toContain('Mã mục tiêu: ghi Mã ở trang Mục tiêu 12 tuần');
+    expect(text).toContain('Cột Mã (ẩn) để trống');
+    expect(text).toContain('dòng chép trở thành bản ghi mới');
+    expect(text).toContain('danh sách thả xuống');
+    expect(text).toContain('Mục tiêu: chọn tên ở trang Mục tiêu 12 tuần (thu hẹp theo Chu kỳ)');
     expect(text).not.toContain('(xem)');
-    expect(text).toContain('Mã nhiệm vụ tuần: ghi Mã ở trang Nhiệm vụ tuần');
+    expect(text).toContain('Nhiệm vụ tuần: chọn tên ở trang Nhiệm vụ tuần');
+    expect(text).not.toContain('ghi Mã');
     expect(text).toContain('YYYY-MM-DD');
   });
 });

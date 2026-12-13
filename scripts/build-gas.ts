@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { headersOf } from '../src/core/sheet/cells';
+import { nameFieldOf } from '../src/core/sheet/table';
 import type { ColType, TableDef } from '../src/core/sheet/types';
 import { TECH } from '../src/core/sheet/types';
 // Nguồn bảng của bản dựng: một dòng import duy nhất. Trang Hướng dẫn do app gửi khi đồng bộ, không nhúng vào script.
@@ -25,7 +26,14 @@ export interface GasSpec {
     key: string;
     headers: string[];
     /** `optional`: cột được phép thiếu trên trang (như `readSheetTable`): thiếu cột khác mà có dữ liệu → không ghi đè. */
-    cols: { header: string; type: ColType; list?: string[]; optional?: boolean }[];
+    cols: {
+      header: string;
+      type: ColType;
+      list?: string[];
+      optional?: boolean;
+      /** Cột chọn cha theo tên: danh sách thả xuống lấy từ cột tên của trang cha. */
+      source?: { sheet: string; header: string };
+    }[];
   }[];
 }
 
@@ -57,10 +65,16 @@ export function gasSpec(module: GasModule, tables: TableDef[], version: string):
               : c.type === 'bool'
                 ? ['Có']
                 : undefined;
+          const parent =
+            c.ref?.by === 'name' ? tables.find((p) => p.key === c.ref!.table) : undefined;
+          const nameCol = parent?.cols.find((x) => x.field === nameFieldOf(parent) && !x.ref);
           return {
             header: c.header,
             type: c.type,
             ...(list ? { list } : {}),
+            ...(parent && nameCol && !c.virtual
+              ? { source: { sheet: parent.sheet, header: nameCol.header } }
+              : {}),
             ...(c.optional ? { optional: true } : {}),
           };
         }),

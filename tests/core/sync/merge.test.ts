@@ -387,26 +387,61 @@ describe('core/sync/merge', () => {
     expect(rowOf(res.tables, 'Con', 'c_1')[4]).toBe('08:00');
   });
 
-  it('mã trùng ở hai dòng → dòng sau bị từ chối', () => {
+  it('mã trùng ở hai dòng (chép dán) → dòng giống bản ghi giữ Mã, dòng kia thành bản ghi mới', () => {
     const w = seeded();
     const pulled = w.edit((t) => {
       const copy = [...rowOf(t, 'Con', 'c_1')];
       copy[2] = 'Bản sao';
+      t['Con'].rows.splice(1, 0, copy); // bản chép nằm TRƯỚC dòng gốc: dòng giữ Mã vẫn là dòng giống bản ghi
+    });
+    const res = w.sync(pulled, T2);
+    expect(res.report.rejected).toEqual([]);
+    expect(res.ops).toEqual([
+      {
+        store: 'children',
+        put: expect.objectContaining({ id: 'c_new1', parentId: 'p_a', title: 'Bản sao' }),
+      },
+    ]);
+    const rows = res.tables['Con'].rows;
+    expect(rows.map((r) => [r[0], r[2]])).toEqual(
+      expect.arrayContaining([
+        ['c_1', 'Việc 1'],
+        ['c_2', 'Việc 2'],
+        ['c_new1', 'Bản sao'],
+      ]),
+    );
+    // Script ghi Mã mới vào đúng dòng chép (dòng 3 trên Sheet: sau tiêu đề và dòng gốc c_1).
+    const at = rows.findIndex((r) => r[0] === 'c_new1');
+    expect(res.tables['Con'].lines![at]).toBe(3);
+    expect(res.base.rows.children.c_1).toEqual(w.base!.rows.children.c_1);
+  });
+
+  it('mã trùng ở hai dòng, không dòng nào giống bản ghi → dòng đầu tiên giữ Mã', () => {
+    const w = seeded();
+    const pulled = w.edit((t) => {
+      setCell(t, 'Con', 'c_1', 'Tiêu đề', 'Sửa 1');
+      const copy = [...rowOf(t, 'Con', 'c_1')];
+      copy[2] = 'Sửa 2';
       t['Con'].rows.push(copy);
     });
     const res = w.sync(pulled, T2);
-    expect(res.ops).toEqual([]);
+    expect(res.ops).toEqual([
+      { store: 'children', put: expect.objectContaining({ id: 'c_1', title: 'Sửa 1' }) },
+      { store: 'children', put: expect.objectContaining({ id: 'c_new1', title: 'Sửa 2' }) },
+    ]);
+  });
+
+  it('mã trùng ở bảng idFrom vẫn bị từ chối (mã suy từ nội dung)', () => {
+    const w = seeded();
+    const pulled = w.edit((t) => {
+      const copy = [...rowOf(t, 'Ngày', '2026-12-10')];
+      copy[2] = 'Bản sao';
+      t['Ngày'].rows.push(copy);
+    });
+    const res = w.sync(pulled, T2);
     expect(res.report.rejected).toEqual([
-      { sheet: 'Con', line: 4, error: 'Mã bị trùng ở dòng khác' },
+      { sheet: 'Ngày', line: 3, error: 'Mã bị trùng ở dòng khác' },
     ]);
-    const rows = res.tables['Con'].rows;
-    expect(rows.map((r) => [r[0], r[2]])).toEqual([
-      ['c_1', 'Việc 1'],
-      ['c_2', 'Việc 2'],
-      ['c_1', 'Bản sao'],
-    ]);
-    expect(rows[2][7]).toBe('Mã bị trùng ở dòng khác');
-    expect(res.base.rows.children.c_1).toEqual(w.base!.rows.children.c_1);
   });
 
   it('trang thiếu cột bắt buộc → bỏ qua, không có trong tables gửi, mốc của bảng giữ nguyên', () => {
@@ -488,7 +523,7 @@ describe('core/sync/merge', () => {
     const res = w.sync(pulled, T2);
     expect(res.ops).toEqual([{ store: 'parents', trash: 'p_b' }]);
     expect(res.report.rejected).toEqual([
-      { sheet: 'Con', line: 4, error: 'Cha: không có mục nào tên "Dự án B"' },
+      { sheet: 'Con', line: 4, error: 'Cha: không tìm thấy Cha "Dự án B"' },
     ]);
   });
 
@@ -525,17 +560,36 @@ describe('core/sync/merge', () => {
     expect(res.tables['Con'].rows.map((r) => r[0])).toEqual(['c_1', 'c_2']);
   });
 
-  it('dòng xóa và dòng sửa cùng mã → xóa thắng, không khôi phục', () => {
+  it('dòng xóa và dòng chép cùng mã: dòng giữ Mã quyết định; bản chép có dấu Xóa không xóa bản gốc', () => {
     const w = seeded();
-    const pulled = w.edit((t) => {
-      const copy = [...rowOf(t, 'Con', 'c_1')];
-      copy[2] = 'sửa';
-      setCell(t, 'Con', 'c_1', TECH.del, 'x');
-      t['Con'].rows.push(copy);
-    });
-    const res = w.sync(pulled, T2);
-    expect(res.ops).toEqual([{ store: 'children', trash: 'c_1' }]);
-    expect(res.tables['Con'].rows.map((r) => r[0])).toEqual(['c_2']);
+    // Dòng gốc c_1 đánh dấu Xóa, dòng chép khác nội dung: dòng gốc giữ Mã (giống bản ghi) nên c_1 bị xóa,
+    // dòng chép thành bản ghi mới.
+    const a = w.sync(
+      w.edit((t) => {
+        const copy = [...rowOf(t, 'Con', 'c_1')];
+        copy[2] = 'sửa';
+        setCell(t, 'Con', 'c_1', TECH.del, 'x');
+        t['Con'].rows.push(copy);
+      }),
+      T2,
+    );
+    expect(a.ops).toEqual([
+      { store: 'children', trash: 'c_1' },
+      { store: 'children', put: expect.objectContaining({ id: 'c_new1', title: 'sửa' }) },
+    ]);
+    // Bản chép bị đánh dấu Xóa: bỏ bản chép, bản gốc còn nguyên.
+    const w2 = seeded();
+    const b = w2.sync(
+      w2.edit((t) => {
+        const copy = [...rowOf(t, 'Con', 'c_1')];
+        copy[col(t, 'Con', TECH.del)] = 'x';
+        t['Con'].rows.push(copy);
+      }),
+      T2,
+    );
+    expect(b.ops).toEqual([]);
+    expect(b.report.deleted).toBe(0);
+    expect(b.tables['Con'].rows.map((r) => r[0])).toEqual(['c_1', 'c_2']);
   });
 
   it('Review Focus 3: sắp xếp lại các dòng trên Sheet → không có thay đổi nào', () => {

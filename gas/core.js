@@ -166,7 +166,14 @@ function colTypes_(spec, headers) {
 function layoutSig_(cols) {
   return cols
     .map(function (c) {
-      return c.header + ':' + c.type + ':' + (c.list || []).join(',');
+      return (
+        c.header +
+        ':' +
+        c.type +
+        ':' +
+        (c.list || []).join(',') +
+        (c.source ? ':' + c.source.sheet + '!' + c.source.header : '')
+      );
     })
     .join('|');
 }
@@ -180,6 +187,38 @@ function identity_(pos) {
   return pos.every(function (p, j) {
     return p === j;
   });
+}
+function colLetter_(n) {
+  let s = '';
+  for (let k = n; k > 0; k = Math.floor((k - 1) / 26))
+    s = String.fromCharCode(65 + ((k - 1) % 26)) + s;
+  return s;
+}
+// Cột tên của trang cha (tìm theo tiêu đề), từ dòng 2 trở xuống: nguồn danh sách thả xuống của cột chọn cha.
+function sourceRange_(src) {
+  try {
+    const psh = ss_().getSheetByName(src.sheet);
+    if (!psh || psh.getLastColumn() < 1) return null;
+    const hdr = psh.getRange(1, 1, 1, psh.getLastColumn()).getValues()[0];
+    const j = hdr
+      .map(function (h) {
+        return String(h).trim();
+      })
+      .indexOf(src.header);
+    if (j < 0) return null;
+    const L = colLetter_(j + 1);
+    return psh.getRange(L + '2:' + L);
+  } catch {
+    return null;
+  }
+}
+// Cột Mã người dùng không cần thấy: luôn ẩn (ẩn rồi thì không gọi lại).
+function hideId_(sh, pos) {
+  try {
+    if (pos >= 0 && !sh.isColumnHiddenByUser(pos + 1)) sh.hideColumns(pos + 1);
+  } catch {
+    /* trang trí */
+  }
 }
 // Định dạng và danh sách chọn cho các dòng [from, from+count) ở các cột `pos` (vị trí 0-based trên trang).
 // Đặt lại mỗi lần ghi, TRƯỚC khi ghi giá trị, để ô không bị Sheets tự đổi kiểu. Chỉ đụng cột của spec.
@@ -199,7 +238,15 @@ function prepRows_(sh, cols, pos, from, count, fresh) {
   cols.forEach(function (c, j) {
     const rg = sh.getRange(from, pos[j] + 1, count, 1);
     if (fresh) rg.clearDataValidations();
-    if (c.list && c.list.length) {
+    const src = c.source ? sourceRange_(c.source) : null;
+    if (src) {
+      rg.setDataValidation(
+        SpreadsheetApp.newDataValidation()
+          .requireValueInRange(src, true)
+          .setAllowInvalid(true)
+          .build(),
+      );
+    } else if (c.list && c.list.length) {
       rg.setDataValidation(
         SpreadsheetApp.newDataValidation()
           .requireValueInList(c.list, true)
@@ -253,6 +300,7 @@ function buildFresh_(sh, cols, headers, rows) {
   prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
   sh.getRange(1, 1, rows.length + 1, w).setValues([headers].concat(rows));
   styleEdit_(sh, cols, pos);
+  hideId_(sh, headers.indexOf(SPEC.tech.id));
 }
 // Ghi các cột của spec tại vị trí của chúng (từng đoạn cột liền nhau), không đụng cột khác.
 // `rows[i]` theo thứ tự cột của spec, ghi vào dòng `from + i`.
@@ -365,18 +413,27 @@ function writeEdit_(spec, t) {
     const id = String(r[0]).trim();
     if (id) (byId[id] = byId[id] || []).push(i);
   });
+  // Dòng theo số dòng app gửi: dòng chưa có Mã, hoặc dòng chép trùng Mã (app cấp Mã mới cho dòng đó).
+  // Làm trước hết để dòng giữ Mã không chiếm nhầm dòng của bản chép.
   const used = [];
-  const target = out.map(function (r, n) {
-    let i = -1;
+  const target = out.map(function (_r, n) {
     const l = Number(lines[n]) || 0;
-    if (l >= 2 && l - 2 < cur.length && !used[l - 2] && !String(cur[l - 2][0]).trim()) i = l - 2;
+    if (l < 2 || l - 2 >= cur.length || used[l - 2]) return -1;
+    const m = String(cur[l - 2][0]).trim();
+    if (m && (byId[m] || []).length < 2) return -1;
+    used[l - 2] = true;
+    return l - 2;
+  });
+  out.forEach(function (r, n) {
+    if (target[n] >= 0) return;
     const list = byId[String(r[0]).trim()];
-    while (i < 0 && list && list.length) {
+    while (target[n] < 0 && list && list.length) {
       const k = list.shift();
-      if (!used[k]) i = k;
+      if (!used[k]) {
+        used[k] = true;
+        target[n] = k;
+      }
     }
-    if (i >= 0) used[i] = true;
-    return i;
   });
 
   // 3) Sửa tại chỗ: chỉ những dòng có thay đổi, từng đoạn dòng liền nhau; dòng khác không bị ghi lại.
@@ -440,6 +497,7 @@ function writeEdit_(spec, t) {
     k = j - 1;
   }
   if (fresh) styleEdit_(sh, cols, pos);
+  hideId_(sh, pos[headers.indexOf(SPEC.tech.id)]);
   setProp_('L_' + spec.name, sig);
   return out.length;
 }

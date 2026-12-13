@@ -1,6 +1,6 @@
 import { AppError } from '../errors';
-import { fromCell, isDeleteMark } from './cells';
-import type { Cell, RefLookup, SheetRow, TableDef } from './types';
+import { fromCell, isDeleteMark, norm } from './cells';
+import type { Cell, ColumnDef, RefLookup, SheetRow, TableDef } from './types';
 import { TECH } from './types';
 
 function text(c: Cell | undefined): string {
@@ -42,20 +42,44 @@ export function readSheetTable(
   return out;
 }
 
+/** Trường tên của bảng (dùng cho tham chiếu theo tên): `nameField`, không có thì cột chữ đầu tiên không phải tham chiếu. */
+export function nameFieldOf(t: TableDef | undefined): string {
+  return (
+    t?.nameField ??
+    t?.cols.find((c) => c.type === 'text' && !c.ref && !c.readOnly && !c.virtual)?.field ??
+    'name'
+  );
+}
+
+/** Phạm vi tìm cha theo tên của một ô: các ô phạm vi của dòng (bỏ ô trống). */
+export function refScope(col: ColumnDef, row: SheetRow): { header: string; text: string }[] {
+  return (col.ref?.scope ?? [])
+    .map((header) => ({ header, text: norm(row.obj[header]) }))
+    .filter((x) => x.text !== '');
+}
+
 export function rowToRecord(
   t: TableDef,
   row: SheetRow,
   ctx: RefLookup,
   old?: Record<string, unknown>,
+  /** Ô cha theo tên còn ghi đúng chữ đã ghi lần trước: giữ cha cũ, không tìm lại. */
+  keepRef?: (col: ColumnDef, text: string) => boolean,
 ): Record<string, unknown> {
   const rec: Record<string, unknown> = {};
   for (const c of t.cols) {
-    if (c.readOnly) continue;
+    if (c.readOnly || c.virtual) continue;
     if (!Object.hasOwn(row.obj, c.header)) {
       if (old && Object.hasOwn(old, c.field)) rec[c.field] = old[c.field];
     } else if (!old && !row.id && c.defaultNew !== undefined && text(row.obj[c.header]) === '')
       rec[c.field] = c.defaultNew;
-    else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
+    else if (c.ref?.by === 'name') {
+      const s = norm(row.obj[c.header]);
+      if (old && s !== '' && keepRef?.(c, s)) rec[c.field] = old[c.field];
+      else {
+        rec[c.field] = fromCell(c, row.obj[c.header], ctx, refScope(c, row));
+      }
+    } else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
   }
   const id = row.id || (old?.id as string | undefined) || t.idFrom?.(rec) || '';
   if (id) rec.id = id;

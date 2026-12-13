@@ -10,7 +10,8 @@ import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 export type Val = string | number | boolean | Date;
-export type Rule = { list: string[]; allowInvalid: boolean };
+/** `range`: danh sách lấy từ một vùng ô (dạng `Trang!C2:C`); `list` rỗng khi đó. */
+export type Rule = { list: string[]; allowInvalid: boolean; range?: string };
 type Grid<T> = (T | undefined)[][];
 
 /** Ô công thức: đọc ra chỉ thấy kết quả, không thấy chữ gốc. */
@@ -27,6 +28,8 @@ export interface SheetState {
   maxR: number;
   maxC: number;
   hidden: boolean;
+  /** Cột (đếm từ 1) bị ẩn. */
+  hiddenCols: Set<number>;
 }
 
 export interface FakeGoogleOptions {
@@ -169,6 +172,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       maxR: 1000,
       maxC: 26,
       hidden: false,
+      hiddenCols: new Set(),
     };
     const at = <T>(g: Grid<T>, r: number, c: number) => (g[r] ?? [])[c];
     const put = <T>(g: Grid<T>, r: number, c: number, x: T | undefined) => {
@@ -213,8 +217,14 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         for (const g of [s.vals, s.forms, s.fmts, s.dvs] as Grid<unknown>[])
           for (const r of g) if (r && r.length >= col) r.splice(col - 1, 0, undefined);
         s.maxC += 1;
+        s.hiddenCols = new Set([...s.hiddenCols].map((k) => (k >= col ? k + 1 : k)));
         return sheet;
       },
+      hideColumns(col: number, n = 1) {
+        for (let k = 0; k < n; k++) s.hiddenCols.add(col + k);
+        return sheet;
+      },
+      isColumnHiddenByUser: (col: number) => s.hiddenCols.has(col),
       insertColumnAfter(col: number) {
         return sheet.insertColumnBefore(col + 1);
       },
@@ -242,7 +252,14 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       getLastRow: lastRow,
       getLastColumn: lastCol,
       getDataRange: () => range(1, 1, Math.max(lastRow(), 1), Math.max(lastCol(), 1)),
-      getRange: (r: number, c: number, nr = 1, nc = 1) => range(r, c, nr, nc),
+      getRange(r: number | string, c?: number, nr = 1, nc = 1) {
+        if (typeof r !== 'string') return range(r, c as number, nr, nc);
+        // A1 một cột, ví dụ "C2:C" (hết cột) hoặc "C2:C9".
+        const m = /^([A-Z]+)(\d+):([A-Z]+)(\d*)$/.exec(r);
+        if (!m || m[1] !== m[3]) throw new Error('A1 chưa được giả lập: ' + r);
+        const last = m[4] ? +m[4] : s.maxR;
+        return range(+m[2], colNum(m[1]), last - +m[2] + 1, 1, r);
+      },
     });
     /** Ghi một ô như Sheets: chuỗi '=…' ở ô không '@' thành công thức. */
     function write(i: number, j: number, x: unknown) {
@@ -263,7 +280,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       put(s.forms, i, j, f);
       put(s.vals, i, j, FORMULA_RESULT);
     }
-    function range(r: number, c: number, nr: number, nc: number) {
+    function range(r: number, c: number, nr: number, nc: number, a1?: string) {
       if (r < 1 || c < 1 || nr < 1 || nc < 1) throw new Error(`ô không hợp lệ ${name} ${r},${c}`);
       if (r + nr - 1 > s.maxR || c + nc - 1 > s.maxC) throw new Error(`ngoài trang ${name}`);
       const each = (fn: (i: number, j: number) => void) => {
@@ -284,6 +301,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       };
       const rg = loose({
         getSheet: () => sheet,
+        getA1Notation: () => a1 ?? `${colLetters(c)}${r}:${colLetters(c + nc - 1)}${r + nr - 1}`,
         getRow: () => r,
         getColumn: () => c,
         getNumRows: () => nr,
@@ -397,6 +415,10 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         const b = loose({
           requireValueInList(l: string[]) {
             rule.list = [...l];
+            return b;
+          },
+          requireValueInRange(rg: { getSheet(): { getName(): string }; getA1Notation(): string }) {
+            rule.range = `${rg.getSheet().getName()}!${rg.getA1Notation()}`;
             return b;
           },
           setAllowInvalid(x: boolean) {
@@ -587,6 +609,15 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     validation(n: string, row: number, c: string | number): string[] | null {
       const d = (raw(n).dvs[row - 1] ?? [])[colOf(n, c) - 1];
       return d ? [...d.list] : null;
+    },
+    /** Quy tắc nhập liệu đầy đủ của ô (kể cả nguồn là vùng ô); không có → null. */
+    validationRule(n: string, row: number, c: string | number): Rule | null {
+      const d = (raw(n).dvs[row - 1] ?? [])[colOf(n, c) - 1];
+      return d ? { ...d, list: [...d.list] } : null;
+    },
+    /** Cột đang ẩn trên trang (theo tiêu đề). */
+    isHidden(n: string, c: string): boolean {
+      return raw(n).hiddenCols.has(colOf(n, c));
     },
     /** Sửa tay một ô (Sheets tự đổi kiểu theo định dạng ô) rồi chạy onEdit như Sheets thật. */
     edit(n: string, row: number, c: string | number, value: Val): void {

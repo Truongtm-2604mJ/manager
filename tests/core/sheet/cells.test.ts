@@ -13,6 +13,9 @@ const ctx: RefLookup = {
   exists: (t, id) => t === 'goal' && id === 'g1',
   idByName: (_t, n) => (n === 'A' ? 'g1' : n === 'Dup' ? 'ambiguous' : null),
   nameOf: (_t, id) => (id === 'g1' ? 'A' : ''),
+  get: () => undefined,
+  idsByName: () => [],
+  sheetOf: (t) => t,
 };
 const col = (c: Partial<ColumnDef> & { type: ColumnDef['type'] }): ColumnDef => ({
   header: 'Cột',
@@ -81,8 +84,8 @@ describe('DAT-04 kiểu ô', () => {
     const n = col({ type: 'text', ref: { table: 'goal', by: 'name' } });
     expect(toCell(n, 'g1', ctx)).toBe('A');
     expect(fromCell(n, 'A', ctx)).toBe('g1');
-    expect(() => fromCell(n, 'Zed', ctx)).toThrow(/không có .*tên "Zed"/);
-    expect(() => fromCell(n, 'Dup', ctx)).toThrow(/trùng tên/);
+    expect(() => fromCell(n, 'Zed', ctx)).toThrow('Cột: không tìm thấy goal "Zed"');
+    expect(() => fromCell(n, 'Dup', ctx)).toThrow('Cột: tên "Dup" trùng');
     const i = col({ type: 'text', ref: { table: 'goal', by: 'id' } });
     expect(toCell(i, 'g1', ctx)).toBe('g1');
     expect(fromCell(i, 'g1', ctx)).toBe('g1');

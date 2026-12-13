@@ -6,12 +6,12 @@ import { PLAN_TABLES } from './tables';
 function refNote(): Cell[][] {
   const rows: Cell[][] = [];
   for (const t of PLAN_TABLES) {
-    const refs = t.cols.filter((c) => c.ref && !c.readOnly);
+    const refs = t.cols.filter((c) => c.ref && !c.readOnly && !c.virtual);
     if (refs.length === 0) continue;
     const parts = refs.map((c) => {
       const parent = PLAN_TABLES.find((p) => p.key === c.ref!.table)!;
-      const how = c.ref!.by === 'name' ? 'ghi tên' : 'ghi Mã';
-      return `${c.header}: ${how} ở trang ${parent.sheet}`;
+      const scope = c.ref!.scope?.length ? ` (thu hẹp theo ${c.ref!.scope.join(', ')})` : '';
+      return `${c.header}: chọn tên ở trang ${parent.sheet}${scope}`;
     });
     rows.push([t.sheet, parts.join('; ')]);
   }
@@ -32,14 +32,17 @@ export function planGuideRows(): Cell[][] {
     ],
     [],
     ['Cột kỹ thuật'],
-    [TECH.id, 'Mã của dòng, do ứng dụng cấp. Không sửa.'],
+    [TECH.id, 'Cột đầu bị ẩn, không cần đụng tới: dòng mới để trống, ứng dụng tự cấp.'],
     [TECH.del, 'Ghi x (hoặc Có) để xóa dòng; dòng vào thùng rác của ứng dụng, giữ 30 ngày.'],
     [TECH.stamp, 'Tự ghi lúc sửa ô trên Sheet. Không sửa.'],
     [TECH.note, 'Lý do dòng không được nhận. Không sửa.'],
     [],
     ['Thêm dòng mới'],
     [
-      `Gõ vào dòng trống ngay dưới dữ liệu, để trống cột ${TECH.id}. Ứng dụng cấp Mã ở lần đồng bộ sau.`,
+      'Gõ vào dòng trống ngay dưới dữ liệu. Cột Mã (ẩn) để trống: ứng dụng tự cấp ở lần đồng bộ sau.',
+    ],
+    [
+      'Chép dán cả dòng để thêm dòng giống: dòng chép trở thành bản ghi mới, dòng gốc giữ nguyên. Đừng xóa dòng bằng cách chép đè lên nhau.',
     ],
     [
       'Tổng kết ngày, Nhật ký: mỗi ngày một dòng. Tổng kết tuần: mỗi chu kỳ một dòng cho mỗi tuần. Tổng kết chu kỳ: mỗi chu kỳ một dòng.',
@@ -53,11 +56,16 @@ export function planGuideRows(): Cell[][] {
     ['Các bước', 'Mỗi bước một dòng trong ô; bước xong ghi [x] ở đầu'],
     ['Nhóm', 'Công việc hoặc Bản thân'],
     [],
-    ['Liên kết tới trang cha'],
+    ['Chọn dòng cha'],
+    ['Chọn tên cha trong danh sách thả xuống của ô (gõ tay hoặc dán cũng được). Không cần nhớ Mã.'],
     ...refNote(),
-    ['Tên mốc, tên chu kỳ không được trùng, vì các trang con gọi chúng theo tên.'],
     [
-      'Cột "Tên …" đứng cạnh cột Mã chỉ để xem tên cha: ứng dụng tự ghi, sửa tay không có tác dụng. Muốn đổi cha, sửa cột Mã.',
+      'Cột Chu kỳ, Mục tiêu, Nhiệm vụ 12 tuần, Tuần ở trang con do ứng dụng tự ghi từ dòng cha. Chỉ điền để chọn đúng cha khi tên cha lặp lại (ví dụ cùng tên mục tiêu ở hai chu kỳ); đổi cha thì đổi ô tên cha và các ô này cho khớp.',
     ],
+    ['Thông báo "trùng, hãy chọn thêm …": điền thêm các cột đó, hoặc đổi tên cho khác nhau.'],
+    [
+      'Tên mốc, tên chu kỳ không được trùng. Tên lĩnh vực và mục tiêu dài hạn không trùng trong cùng nhóm; tên mục tiêu 12 tuần không trùng trong cùng chu kỳ.',
+    ],
+    ['STT (trang Mốc) chỉ là số thứ tự hiển thị, không dùng để nhận diện dòng.'],
   ];
 }

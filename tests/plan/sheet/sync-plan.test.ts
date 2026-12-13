@@ -43,12 +43,18 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     }
     expect(r.toSheet).toBe(Object.values(seed).flat().length);
     expect(w.G.value('Hướng dẫn', 1, 1)).toBe('Hướng dẫn sửa Sheet Kế hoạch');
-    // Cha theo tên / theo mã.
+    // Cha chọn theo tên; cột phạm vi ảo do script ghi từ chuỗi cha.
     const goalRow = w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1');
     expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Chu kỳ')).toBe('Chu kỳ 1');
-    expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Mã mục tiêu dài hạn')).toBe('lg2');
-    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Mã mục tiêu')).toBe('gl1');
-    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Tên mục tiêu')).toBe('Chạy đều');
+    expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Mục tiêu dài hạn')).toBe('Chạy 10 km');
+    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Mục tiêu')).toBe('Chạy đều');
+    expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Chu kỳ')).toBe('Chu kỳ 1');
+    expect(w.G.value('Nhiệm vụ tuần', 2, 'Mục tiêu')).toBe('Chạy đều');
+    expect(w.G.value('Nhiệm vụ tuần', 2, 'Nhiệm vụ 12 tuần')).toBe('Chạy buổi sáng');
+    expect(w.G.value('Việc ngày', 2, 'Chu kỳ')).toBe('Chu kỳ 1');
+    expect(w.G.value('Việc ngày', 2, 'Tuần')).toBe(2);
+    expect(w.G.value('Việc ngày', 2, 'Nhiệm vụ tuần')).toBe('Chạy buổi sáng');
+    expect(w.G.headers('Mốc')).toContain('STT');
     expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Ưu tiên')).toBe('Cao');
     expect(w.G.value('Tầm nhìn', w.G.find('Tầm nhìn', 'Mã', 'vs1'), 'Nhóm')).toBe('Công việc');
     // DAT-04: ngày là ngày thật, giờ là chữ HH:MM.
@@ -142,7 +148,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     w.tick();
     w.G.addRow('Chu kỳ', { 'Tên chu kỳ': 'Chu kỳ 1', 'Bắt đầu': '2027-03-01' });
     w.G.addRow('Nhiệm vụ 12 tuần', {
-      'Mã mục tiêu': 'gl1',
+      'Mục tiêu': 'Chạy đều',
       Loại: 'Theo tuần',
       'Tên nhiệm vụ': 'Leo dốc',
       'Ưu tiên': 'Vừa',
@@ -181,20 +187,20 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.store.all('goals')).toHaveLength(2);
   });
 
-  it('cột tên cha chỉ để xem: sửa hay xóa tay không gây từ chối hay đổi gì; đổi Mã cha thì nhận', async () => {
+  it('cột phạm vi ảo không lưu: sửa tay hay xóa không đổi gì, không bị từ chối; sửa tên cha thì đổi cha', async () => {
     const w = await world();
     await w.run();
     w.tick();
     const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
-    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy đều');
     const before = get(w.store, 'tactics', 'tc1');
-    w.G.edit('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu', 'Tên bậy bạ không có thật');
-    w.G.edit('Nhiệm vụ tuần', w.G.find('Nhiệm vụ tuần', 'Mã', 'wt1'), 'Tên nhiệm vụ 12 tuần', '');
+    w.G.edit('Nhiệm vụ 12 tuần', row, 'Chu kỳ', 'Chu kỳ bậy bạ');
+    w.G.edit('Nhiệm vụ tuần', w.G.find('Nhiệm vụ tuần', 'Mã', 'wt1'), 'Mục tiêu', '');
     w.tick();
     const r = await w.run();
     expect(r.rejected).toEqual([]);
     expect(get(w.store, 'tactics', 'tc1')).toEqual(before);
-    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy đều');
+    expect(r.changedPhone).toBe(0);
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Chu kỳ')).toBe('Chu kỳ 1'); // script ghi lại đúng
   });
 
   it('Đang dùng để trống: dòng mới là đang dùng; dòng đã tạm dừng vẫn tạm dừng', async () => {
@@ -204,7 +210,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     await w.run();
     w.tick();
     w.G.addRow('Nhiệm vụ 12 tuần', {
-      'Mã mục tiêu': 'gl1',
+      'Mục tiêu': 'Chạy đều',
       Loại: 'Theo tuần',
       'Tên nhiệm vụ': 'Mới',
       'Ưu tiên': 'Vừa',
@@ -230,7 +236,27 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(get(b.store, 'tactics', 'tc1')?.active).toBe(true);
   });
 
-  it('đổi tên cha: cột tên chỉ đọc của con cập nhật trên Sheet, con không đổi trên máy, lần sau không có thay đổi', async () => {
+  it('đổi tên cha ở máy: ô tên ở các trang con cập nhật, con không đổi trên máy, lần sau không có thay đổi', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const before = get(w.store, 'tactics', 'tc1');
+    await w.store.put<Rec>('goals', { ...get(w.store, 'goals', 'gl1')!, name: 'Chạy bền' });
+    w.tick();
+    const r1 = await w.run();
+    expect(r1.rejected).toEqual([]);
+    expect(r1.fromSheet).toBe(0);
+    const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Mục tiêu')).toBe('Chạy bền');
+    expect(w.G.value('Nhiệm vụ tuần', 2, 'Mục tiêu')).toBe('Chạy bền'); // cột ảo cũng theo
+    expect(get(w.store, 'tactics', 'tc1')).toEqual(before);
+    w.tick();
+    const r2 = await w.run();
+    expect(r2).toMatchObject({ fromSheet: 0, changedPhone: 0, created: 0, deleted: 0 });
+    expect(r2.rejected).toEqual([]);
+  });
+
+  it('đổi tên cha trên Sheet trong lúc con còn ghi tên cũ: con giữ cha, ô tên của con đổi theo', async () => {
     const w = await world();
     await w.run();
     w.tick();
@@ -241,21 +267,148 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
       'Tên mục tiêu',
       'Chạy bền',
     );
+    // Người dùng sửa luôn một ô khác của con trước khi đồng bộ: vẫn nhận, vẫn đúng cha.
+    w.G.edit('Nhiệm vụ 12 tuần', w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1'), 'Mô tả', 'Đổi mô tả');
     w.tick();
     const r1 = await w.run();
     expect(r1.rejected).toEqual([]);
+    expect(get(w.store, 'goals', 'gl1')?.name).toBe('Chạy bền');
+    expect(get(w.store, 'tactics', 'tc1')).toMatchObject({ goalId: 'gl1', desc: 'Đổi mô tả' });
+    expect(before?.goalId).toBe('gl1');
     const row = w.G.find('Nhiệm vụ 12 tuần', 'Mã', 'tc1');
-    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Tên mục tiêu')).toBe('Chạy bền');
-    expect(get(w.store, 'tactics', 'tc1')).toEqual(before);
+    expect(w.G.value('Nhiệm vụ 12 tuần', row, 'Mục tiêu')).toBe('Chạy bền');
     w.tick();
     const r2 = await w.run();
+    expect(r2).toMatchObject({ fromSheet: 0, changedPhone: 0, created: 0 });
     expect(r2.rejected).toEqual([]);
-    expect(r2).toMatchObject({
-      fromSheet: 0,
-      changedPhone: 0,
-      created: 0,
-      deleted: 0,
-      skipped: true,
+  });
+
+  it('cùng tên mục tiêu ở hai chu kỳ: nhiệm vụ chọn đúng từng mục tiêu qua Chu kỳ + Mục tiêu', async () => {
+    const seed = planSeed();
+    seed.cycles.push({ ...seed.cycles[0], id: 'cy2', name: 'Chu kỳ 2', start: '2027-03-01' });
+    seed.goals.push({ ...seed.goals[0], id: 'gl2', cycleId: 'cy2' }); // cùng tên "Chạy đều"
+    const w = await world(seed);
+    expect((await w.run()).rejected).toEqual([]);
+    w.tick();
+    const base = { Loại: 'Theo tuần', 'Ưu tiên': 'Vừa', 'Từ tuần': 1, 'Đến tuần': 2 };
+    w.G.addRow('Nhiệm vụ 12 tuần', {
+      'Chu kỳ': 'Chu kỳ 2',
+      'Mục tiêu': 'Chạy đều',
+      'Tên nhiệm vụ': 'Của chu kỳ 2',
+      ...base,
+    });
+    w.G.addRow('Nhiệm vụ 12 tuần', {
+      'Chu kỳ': 'Chu kỳ 1',
+      'Mục tiêu': 'Chạy đều',
+      'Tên nhiệm vụ': 'Của chu kỳ 1',
+      ...base,
+    });
+    w.G.addRow('Nhiệm vụ 12 tuần', {
+      'Mục tiêu': 'Chạy đều',
+      'Tên nhiệm vụ': 'Quên chọn chu kỳ',
+      ...base,
+    });
+    w.tick();
+    const r = await w.run();
+    const tc = (name: string) => w.store.all<Rec>('tactics').find((x) => x.name === name);
+    expect(tc('Của chu kỳ 2')?.goalId).toBe('gl2');
+    expect(tc('Của chu kỳ 1')?.goalId).toBe('gl1');
+    expect(tc('Quên chọn chu kỳ')).toBeUndefined();
+    expect(r.rejected).toHaveLength(1);
+    expect(r.rejected[0].error).toContain('tên "Chạy đều" trùng, hãy chọn thêm Chu kỳ');
+    // Ô phạm vi ảo của dòng nhận được ghi đúng từ cha.
+    const row2 = w.G.find('Nhiệm vụ 12 tuần', 'Tên nhiệm vụ', 'Của chu kỳ 2');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row2, 'Chu kỳ')).toBe('Chu kỳ 2');
+    expect(w.G.value('Nhiệm vụ 12 tuần', row2, 'Mã')).toBe(tc('Của chu kỳ 2')!.id);
+  });
+
+  it('tên cha không có → từ chối kèm lý do; Lĩnh vực cùng tên ở hai nhóm chọn theo Nhóm', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    w.G.addRow('Nhiệm vụ 12 tuần', {
+      'Mục tiêu': 'Không có mục tiêu này',
+      Loại: 'Theo tuần',
+      'Tên nhiệm vụ': 'Mồ côi',
+      'Ưu tiên': 'Vừa',
+      'Từ tuần': 1,
+      'Đến tuần': 2,
+    });
+    const g = { Nhóm: 'Công việc', 'Tên mục tiêu': 'Mục tiêu mới', Chu: 1 };
+    w.G.addRow('Mục tiêu 12 tuần', {
+      'Chu kỳ': 'Chu kỳ 1',
+      Nhóm: g['Nhóm'],
+      'Lĩnh vực': 'Sức khỏe', // có ở cả hai nhóm, Nhóm chọn dòng "Công việc" (ar2)
+      'Tên mục tiêu': g['Tên mục tiêu'],
+    });
+    w.G.addRow('Mục tiêu 12 tuần', {
+      'Chu kỳ': 'Chu kỳ 1',
+      'Lĩnh vực': 'Sức khỏe', // thiếu Nhóm: không biết ar1 hay ar2 → hỏi thêm Nhóm
+      Nhóm: 'Bản thân',
+      'Tên mục tiêu': 'Mục tiêu khác',
+    });
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected.map((x) => x.sheet)).toEqual(['Nhiệm vụ 12 tuần']);
+    expect(r.rejected[0].error).toContain(
+      'không tìm thấy Mục tiêu 12 tuần "Không có mục tiêu này"',
+    );
+    const note = w.G.value(
+      'Nhiệm vụ 12 tuần',
+      w.G.find('Nhiệm vụ 12 tuần', 'Tên nhiệm vụ', 'Mồ côi'),
+      'Ghi chú đồng bộ',
+    );
+    expect(String(note)).toContain('không tìm thấy');
+    const gl = (n: string) => w.store.all<Rec>('goals').find((x) => x.name === n);
+    expect(gl('Mục tiêu mới')?.areaId).toBe('ar2');
+    expect(gl('Mục tiêu khác')?.areaId).toBe('ar1');
+  });
+
+  it('chép dán dòng: bản chép thành bản ghi mới có Mã mới ghi ngay vào dòng chép, bản gốc giữ Mã', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const row = w.G.find('Khối thời gian', 'Mã', 'bl1');
+    const vals = w.G.rows('Khối thời gian')[0];
+    const heads = w.G.headers('Khối thời gian');
+    const copy: Record<string, string | number> = {};
+    heads.forEach((h, j) => {
+      if (
+        !['Xóa', 'Sửa lúc', 'Ghi chú đồng bộ'].includes(h) &&
+        vals[j] !== '' &&
+        !(vals[j] instanceof Date)
+      )
+        copy[h] = vals[j] as string | number;
+    });
+    copy['Tên khối'] = 'Bản chép';
+    const at = w.G.addRow('Khối thời gian', copy);
+    expect(w.G.value('Khối thời gian', at, 'Mã')).toBe('bl1'); // dán kèm Mã
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(r.created).toBe(1);
+    expect(w.store.all('blocks')).toHaveLength(2);
+    expect(get(w.store, 'blocks', 'bl1')?.name).toBe('Strategic');
+    const copied = w.store.all<Rec>('blocks').find((x) => x.name === 'Bản chép')!;
+    expect(copied.id).not.toBe('bl1');
+    expect(w.G.value('Khối thời gian', at, 'Mã')).toBe(copied.id);
+    expect(w.G.value('Khối thời gian', row, 'Mã')).toBe('bl1');
+    w.tick();
+    expect(await w.run()).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
+  });
+
+  it('cột Mã ẩn trên mọi trang sửa được; ô tên cha có danh sách thả xuống lấy từ cột tên của trang cha, vẫn cho dán', async () => {
+    const w = await world();
+    await w.run();
+    for (const t of PLAN_TABLES) expect(w.G.isHidden(t.sheet, 'Mã'), t.sheet).toBe(true);
+    const rule = w.G.validationRule('Nhiệm vụ 12 tuần', 2, 'Mục tiêu');
+    expect(rule).toMatchObject({ range: 'Mục tiêu 12 tuần!F2:F', allowInvalid: true });
+    expect(w.G.headers('Mục tiêu 12 tuần')[5]).toBe('Tên mục tiêu');
+    // Cột ảo không có danh sách; cột thường (chọn Nhóm) vẫn là danh sách cố định.
+    expect(w.G.validationRule('Nhiệm vụ 12 tuần', 2, 'Chu kỳ')).toBeNull();
+    expect(w.G.validation('Mục tiêu 12 tuần', 2, 'Nhóm')).toEqual(['Công việc', 'Bản thân']);
+    expect(w.G.validationRule('Việc ngày', 2, 'Nhiệm vụ tuần')).toMatchObject({
+      range: 'Nhiệm vụ tuần!F2:F',
     });
   });
 

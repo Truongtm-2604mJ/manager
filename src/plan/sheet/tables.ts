@@ -1,7 +1,8 @@
 // Các trang sửa được của Sheet Kế hoạch v2: nguồn duy nhất cho app (đồng bộ) và Apps Script (`npm run build:gas`).
-// Thứ tự cha → con. Cha tham chiếu theo tên khi tên duy nhất (Mốc, Chu kỳ; `validate` chặn trùng),
-// còn lại theo mã (Lĩnh vực cùng tên được ở hai nhóm; mục tiêu, nhiệm vụ lặp tên giữa các chu kỳ, các tuần).
-// Cạnh mỗi cột mã có cột tên cha chỉ để xem (`readOnly`): script ghi, app không đọc về, sửa tay cũng không có tác dụng.
+// Thứ tự cha → con. Người dùng không thấy Mã (cột đầu bị script ẩn): mọi cha đều được chọn theo tên, trong phạm vi.
+// `ref.scope` là tiêu đề các cột có ở cả bảng con lẫn bảng cha (Nhóm, Chu kỳ, Mục tiêu…); chữ trong ô phạm vi của dòng con
+// phải khớp ô cùng tiêu đề của cha. Phạm vi nằm ở cột thật của con (Nhóm, Chu kỳ) hoặc ở cột ảo (`virtual`): script ghi từ
+// chuỗi cha, app chỉ đọc để thu hẹp việc tìm, không lưu. Chỗ nào cần tên duy nhất trong phạm vi thì `validate` kiểm.
 import type { ColumnDef, RefLookup, TableDef } from '../../core/sheet/types';
 
 type Rec = Record<string, unknown>;
@@ -59,24 +60,35 @@ const CYCLE_REF: ColumnDef = {
   ref: { table: 'cycles', by: 'name' },
 };
 
-/** Cột mã cha (nhập tay) kèm cột tên cha chỉ để xem ngay bên cạnh. */
+/** Cột chọn cha theo tên, trong phạm vi `scope`. */
 const PARENT = (
-  codeHeader: string,
-  nameHeader: string,
+  header: string,
   field: string,
   table: string,
+  scope: string[] = [],
   required = false,
-): ColumnDef[] => [
-  { header: codeHeader, field, type: 'text', required, ref: { table, by: 'id' } },
-  {
-    header: nameHeader,
-    field,
-    type: 'text',
-    readOnly: true,
-    optional: true,
-    ref: { table, by: 'name' },
-  },
-];
+): ColumnDef => ({
+  header,
+  field,
+  type: 'text',
+  required,
+  ref: { table, by: 'name', ...(scope.length ? { scope } : {}) },
+});
+
+/** Cột ảo: script ghi từ chuỗi cha để người dùng thấy và chọn phạm vi; không lưu. */
+const SCOPE = (
+  header: string,
+  from: string,
+  hops: { table: string; field: string }[],
+  table?: string,
+): ColumnDef => ({
+  header,
+  field: `~${header}`,
+  type: table ? 'text' : 'int',
+  optional: true,
+  virtual: { from, hops },
+  ...(table ? { ref: { table, by: 'name' as const } } : {}),
+});
 
 const DONE_AT: ColumnDef = { header: 'Xong lúc', field: 'doneAt', type: 'text' };
 
@@ -113,19 +125,18 @@ const all =
   };
 
 /**
- * Trường `field` (cũng là `nameField` của bảng) không trùng bản ghi khác.
- * Bỏ qua kết quả chỉ khớp tên cũ (bản ghi đó nay đã mang tên khác).
+ * Trường `field` (cũng là `nameField` của bảng) không trùng bản ghi khác có cùng các trường `within`
+ * (phạm vi mà bảng con gọi theo tên).
  */
 const unique =
-  (table: string, field: string, what: string): Check =>
+  (table: string, field: string, what: string, within: string[] = []): Check =>
   (rec, ctx) => {
     const v = String(rec[field] ?? '');
     if (v === '') return null;
-    const hit = ctx.idByName(table, v);
-    if (hit === 'ambiguous') return `${what} "${v}" bị trùng`;
-    if (hit !== null && hit !== rec.id && ctx.nameOf(table, hit) === v)
-      return `${what} "${v}" bị trùng`;
-    return null;
+    const dup = ctx
+      .idsByName(table, v)
+      .some((id) => id !== rec.id && within.every((f) => ctx.get(table, id)?.[f] === rec[f]));
+    return dup ? `${what} "${v}" bị trùng` : null;
   };
 
 const timeOrder: Check = (rec) =>
@@ -171,7 +182,7 @@ export const MILESTONES: TableDef = {
   cols: [
     { header: 'Tên mốc', field: 'name', type: 'text', required: true, maxLength: 60 },
     { header: 'Số năm', field: 'years', type: 'int', min: 1, max: 100 },
-    { header: 'Thứ tự', field: 'order', type: 'int' },
+    { header: 'STT', field: 'order', type: 'int' },
   ],
   sort: by('order', 'years', 'name'),
   validate: unique('milestones', 'name', 'Tên mốc'),
@@ -187,6 +198,7 @@ export const AREAS: TableDef = {
     { header: 'Tên lĩnh vực', field: 'name', type: 'text', required: true, maxLength: 80 },
   ],
   sort: by('group', 'name'),
+  validate: unique('areas', 'name', 'Tên lĩnh vực', ['group']),
 };
 
 export const LONG_GOALS: TableDef = {
@@ -203,8 +215,8 @@ export const LONG_GOALS: TableDef = {
       required: true,
       ref: { table: 'milestones', by: 'name' },
     },
-    ...PARENT('Mã lĩnh vực', 'Tên lĩnh vực', 'areaId', 'areas'),
-    ...PARENT('Mã mục tiêu cha', 'Tên mục tiêu cha', 'parentId', 'longGoals'),
+    PARENT('Lĩnh vực', 'areaId', 'areas', ['Nhóm']),
+    PARENT('Mục tiêu cha', 'parentId', 'longGoals', ['Nhóm']),
     { header: 'Tên mục tiêu', field: 'name', type: 'text', required: true },
     { header: 'Vì sao', field: 'why', type: 'longtext' },
     { header: 'Hạn', field: 'due', type: 'date' },
@@ -221,8 +233,11 @@ export const LONG_GOALS: TableDef = {
     },
   ],
   sort: by('group', 'name'),
-  validate: (rec) =>
-    rec.parentId && rec.parentId === rec.id ? 'Mục tiêu không làm cha của chính nó' : null,
+  validate: all(
+    (rec) =>
+      rec.parentId && rec.parentId === rec.id ? 'Mục tiêu không làm cha của chính nó' : null,
+    unique('longGoals', 'name', 'Tên mục tiêu', ['group']),
+  ),
 };
 
 export const CYCLES: TableDef = {
@@ -262,8 +277,8 @@ export const GOALS: TableDef = {
   cols: [
     CYCLE_REF,
     GROUP,
-    ...PARENT('Mã mục tiêu dài hạn', 'Tên mục tiêu dài hạn', 'longGoalId', 'longGoals'),
-    ...PARENT('Mã lĩnh vực', 'Tên lĩnh vực', 'areaId', 'areas'),
+    PARENT('Mục tiêu dài hạn', 'longGoalId', 'longGoals', ['Nhóm']),
+    PARENT('Lĩnh vực', 'areaId', 'areas', ['Nhóm']),
     { header: 'Tên mục tiêu', field: 'name', type: 'text', required: true },
     { header: 'Vì sao', field: 'why', type: 'longtext' },
     { header: 'Chỉ số', field: 'metric', type: 'text' },
@@ -274,8 +289,8 @@ export const GOALS: TableDef = {
     { header: 'Đã đạt', field: 'achieved', type: 'bool' },
   ],
   sort: by('cycleId', 'group', 'name'),
-  // Không chặn trùng tên: `validate` không thấy chu kỳ của bản ghi khác, còn Nhiệm vụ 12 tuần gọi mục tiêu theo Mã,
-  // nên tên mục tiêu được lặp giữa các chu kỳ.
+  // Tên mục tiêu được lặp giữa các chu kỳ (Nhiệm vụ 12 tuần chọn theo Chu kỳ + Mục tiêu), không lặp trong một chu kỳ.
+  validate: unique('goals', 'name', 'Tên mục tiêu', ['cycleId']),
 };
 
 export const TACTICS: TableDef = {
@@ -284,7 +299,8 @@ export const TACTICS: TableDef = {
   prefix: 'tc',
   nameField: 'name',
   cols: [
-    ...PARENT('Mã mục tiêu', 'Tên mục tiêu', 'goalId', 'goals', true),
+    SCOPE('Chu kỳ', 'goalId', [{ table: 'goals', field: 'cycleId' }], 'cycles'),
+    PARENT('Mục tiêu', 'goalId', 'goals', ['Chu kỳ'], true),
     {
       header: 'Loại',
       field: 'kind',
@@ -312,6 +328,7 @@ export const TACTICS: TableDef = {
     (rec) =>
       Number(rec.fromWeek) > Number(rec.toWeek) ? 'Từ tuần phải nhỏ hơn hoặc bằng Đến tuần' : null,
     timeOrder,
+    unique('tactics', 'name', 'Tên nhiệm vụ', ['goalId']),
   ),
 };
 
@@ -321,7 +338,17 @@ export const WEEK_TASKS: TableDef = {
   prefix: 'wt',
   nameField: 'name',
   cols: [
-    ...PARENT('Mã nhiệm vụ 12 tuần', 'Tên nhiệm vụ 12 tuần', 'tacticId', 'tactics', true),
+    SCOPE(
+      'Chu kỳ',
+      'tacticId',
+      [
+        { table: 'tactics', field: 'goalId' },
+        { table: 'goals', field: 'cycleId' },
+      ],
+      'cycles',
+    ),
+    SCOPE('Mục tiêu', 'tacticId', [{ table: 'tactics', field: 'goalId' }], 'goals'),
+    PARENT('Nhiệm vụ 12 tuần', 'tacticId', 'tactics', ['Chu kỳ', 'Mục tiêu'], true),
     WEEK('Tuần', 'week'),
     { header: 'Tên nhiệm vụ', field: 'name', type: 'text', required: true },
     { header: 'Mô tả', field: 'desc', type: 'longtext' },
@@ -332,7 +359,7 @@ export const WEEK_TASKS: TableDef = {
     { header: 'Kết thúc', field: 'end', type: 'time' },
   ],
   sort: by('week', 'tacticId', 'name'),
-  validate: timeOrder,
+  validate: all(timeOrder, unique('weekTasks', 'name', 'Tên nhiệm vụ', ['tacticId', 'week'])),
 };
 
 const PERCENTS = [0, 25, 50, 75, 100];
@@ -343,7 +370,34 @@ export const DAY_TASKS: TableDef = {
   prefix: 'dt',
   nameField: 'name',
   cols: [
-    ...PARENT('Mã nhiệm vụ tuần', 'Tên nhiệm vụ tuần', 'weekTaskId', 'weekTasks', true),
+    SCOPE(
+      'Chu kỳ',
+      'weekTaskId',
+      [
+        { table: 'weekTasks', field: 'tacticId' },
+        { table: 'tactics', field: 'goalId' },
+        { table: 'goals', field: 'cycleId' },
+      ],
+      'cycles',
+    ),
+    SCOPE(
+      'Mục tiêu',
+      'weekTaskId',
+      [
+        { table: 'weekTasks', field: 'tacticId' },
+        { table: 'tactics', field: 'goalId' },
+      ],
+      'goals',
+    ),
+    SCOPE('Nhiệm vụ 12 tuần', 'weekTaskId', [{ table: 'weekTasks', field: 'tacticId' }], 'tactics'),
+    SCOPE('Tuần', 'weekTaskId', [{ table: 'weekTasks', field: 'week' }]),
+    PARENT(
+      'Nhiệm vụ tuần',
+      'weekTaskId',
+      'weekTasks',
+      ['Chu kỳ', 'Mục tiêu', 'Nhiệm vụ 12 tuần', 'Tuần'],
+      true,
+    ),
     { header: 'Ngày', field: 'date', type: 'date', required: true },
     { header: 'Bắt đầu', field: 'start', type: 'time', required: true },
     { header: 'Kết thúc', field: 'end', type: 'time', required: true },

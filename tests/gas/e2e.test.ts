@@ -303,6 +303,60 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(w.G.validation('Cha', 2, 'Tên')).toBeNull();
   });
 
+  it('cột Mã ẩn sau mỗi snapshot (cả khi người dùng bỏ ẩn); ô cha chọn theo tên có danh sách thả xuống từ cột tên trang cha, cho dán', async () => {
+    const w = await world();
+    await w.run();
+    for (const n of ['Cha', 'Con', 'Ngày', 'Loại']) expect(w.G.isHidden(n, 'Mã'), n).toBe(true);
+    const rule = w.G.validationRule('Con', 2, 'Cha');
+    expect(rule).toMatchObject({ range: 'Cha!B2:B', allowInvalid: true, list: [] });
+    expect(w.G.validationRule('Con', 2, 'Tiêu đề')).toBeNull();
+    // Người dùng bỏ ẩn rồi máy sửa: lần ghi sau ẩn lại.
+    w.G.raw('Cha').hiddenCols.clear();
+    w.tick();
+    await w.store.put<Rec>('parents', { ...get(w.store, 'parents', 'p1')!, note: 'đổi' });
+    await w.run();
+    expect(w.G.isHidden('Cha', 'Mã')).toBe(true);
+  });
+
+  it('chép dán dòng (cùng Mã): dòng chép thành bản ghi mới, Mã mới ghi vào đúng dòng chép; gốc giữ Mã', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    const at = w.G.addRow('Con', { Mã: 'c1', Cha: 'A', 'Tiêu đề': 'Bản chép', Giờ: '08:30' });
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(r.created).toBe(1);
+    const copy = w.store.all<Rec>('children').find((x) => x.title === 'Bản chép')!;
+    expect(copy.id).not.toBe('c1');
+    expect(copy.parentId).toBe('p1');
+    expect(field(w.store, 'children', 'c1', 'title')).toBe('Viết đặc tả');
+    expect(w.G.value('Con', at, 'Mã')).toBe(copy.id);
+    expect(w.G.value('Con', w.G.find('Con', 'Tiêu đề', 'Viết đặc tả'), 'Mã')).toBe('c1');
+    expect(ids(w.G, 'Con').sort()).toEqual(['c1', 'c2', copy.id].sort());
+    w.tick();
+    expect(await w.run()).toMatchObject({ created: 0, fromSheet: 0, changedPhone: 0 });
+  });
+
+  it('bản chép nằm trước dòng gốc: dòng gốc vẫn giữ Mã (dòng giống bản ghi), Mã mới vào dòng chép', async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    // Chèn bản chép lên trên dòng c1 bằng cách đảo thứ tự dòng rồi thêm dòng chép ở cuối (đứng sau dòng gốc c1 nay ở cuối).
+    w.G.reverseRows('Con'); // c2, c1
+    const at = w.G.addRow('Con', { Mã: 'c2', Cha: 'B', 'Tiêu đề': 'Chép của c2' });
+    w.G.reverseRows('Con'); // c1, c2, chép -> chép, c2, c1
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(field(w.store, 'children', 'c2', 'title')).toBe('Chạy bộ');
+    const copy = w.store.all<Rec>('children').find((x) => x.title === 'Chép của c2')!;
+    expect(copy.id).not.toBe('c2');
+    expect(w.G.value('Con', w.G.find('Con', 'Tiêu đề', 'Chạy bộ'), 'Mã')).toBe('c2');
+    expect(w.G.value('Con', w.G.find('Con', 'Tiêu đề', 'Chép của c2'), 'Mã')).toBe(copy.id);
+    expect(at).toBeGreaterThan(0);
+  });
+
   it('sửa ô số/văn bản/chọn ở Sheet về máy; Sửa lúc được xóa sau đồng bộ', async () => {
     const w = await world();
     await w.run();
