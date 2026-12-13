@@ -1,18 +1,18 @@
 // Đầu-cuối: createSync (app) ↔ transport ↔ bản dựng .gs thật chạy trên Google giả lập.
 // Mang các tình huống của ../ct02/tests/plan-sync.test.mjs và sync-safety.test.mjs (trừ trang xem của v1).
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PLAN_GAS_TABLES, planGas } from '../../scripts/build-gas';
+import { gasFor } from '../../scripts/build-gas';
+import { SAMPLE_TABLES } from '../../scripts/gas-sample-tables';
 import { exportBackup, parseBackup } from '../../src/core/backup/backup';
 import { AppError } from '../../src/core/errors';
-import { memoryKv, type KeyValue } from '../../src/core/storage/kv';
 import { memoryAdapter } from '../../src/core/storage/memory';
 import { createRecordStore, type RecordStore } from '../../src/core/storage/record-store';
-import type { BaseRecord, Snapshot } from '../../src/core/storage/types';
-import { createSync, SYNC_KEYS, type Safety } from '../../src/core/sync/engine';
+import { SYNC_KEYS, type Safety } from '../../src/core/sync/engine';
 import { callScript, parseConnection, type FetchFn } from '../../src/core/sync/transport';
-import { FAKE_URL, makeGoogle, type FakeGoogle } from '../helpers/fake-google';
+import { FAKE_URL, type FakeGoogle } from '../helpers/fake-google';
+import { makeWorld, type Rec } from '../helpers/gas-world';
 
-const CODE = planGas();
+const CODE = gasFor('plan', SAMPLE_TABLES);
 const STORES = ['parents', 'children', 'days', 'kinds'];
 const BACKUP = {
   format: 'manager-test',
@@ -22,9 +22,6 @@ const BACKUP = {
   stores: STORES,
 };
 const T0 = '2026-12-01T00:00:00.000Z';
-
-type Rec = BaseRecord & Record<string, unknown>;
-type Req = Record<string, unknown> & { action?: string };
 
 const rec = (id: string, fields: Record<string, unknown>): Rec => ({
   id,
@@ -56,40 +53,13 @@ function seed(): Record<string, Rec[]> {
   };
 }
 
-const snapOf = (stores: Record<string, Rec[]>): Snapshot => ({
-  schemaVersion: 1,
-  stores: { parents: [], children: [], days: [], kinds: [], ...stores },
-});
-
-/** Một Sheet giả lập + các máy nối vào nó; mọi máy dùng chung đồng hồ với Sheet. */
-async function world(local: Record<string, Rec[]> = seed()) {
-  const clock = { t: Date.parse('2026-12-12T03:00:00.000Z') };
-  const now = () => new Date(clock.t);
-  const G: FakeGoogle = makeGoogle({ now: () => clock.t });
-  G.run(CODE);
-  const conn = G.conn();
-  const sent: Req[] = [];
-  const sleeps: number[] = [];
-  const hooks: {
-    /** Chạy trước khi script nhận gói (một lần nếu trả 'once'). */
-    before?: (req: Req) => Promise<unknown> | unknown;
-    /** Sau khi script đã ghi: ném lỗi → app thấy lỗi mạng. */
-    after?: (req: Req) => void;
-  } = {};
-  const fetch: FetchFn = async (_url, init) => {
-    const req = G.decode(init.body) as Req;
-    sent.push(req);
-    await hooks.before?.(req);
-    const out = await G.post(init.body);
-    hooks.after?.(req);
-    return { ok: true, status: 200, text: async () => JSON.stringify(out) };
-  };
-  async function device(data: Record<string, Rec[]> = {}, kv: KeyValue = memoryKv()) {
-    const store = await createRecordStore(memoryAdapter(STORES, snapOf(data)), { now });
-    const sync = createSync({
-      store,
-      kv,
-      tables: PLAN_GAS_TABLES,
+/** Một Sheet giả lập (bảng mẫu) + các máy nối vào nó. */
+function world(local: Record<string, Rec[]> = seed()) {
+  return makeWorld(
+    {
+      code: CODE,
+      tables: SAMPLE_TABLES,
+      stores: STORES,
       backup: BACKUP,
       views: (st, today) => ({
         'Tổng quan': [
@@ -98,21 +68,9 @@ async function world(local: Record<string, Rec[]> = seed()) {
         ],
       }),
       guide: () => [['Hướng dẫn'], ['Sửa ô rồi đồng bộ; dòng mới để trống Mã.']],
-      fetch,
-      sleep: async (ms) => {
-        sleeps.push(ms);
-      },
-      now,
-      layout: 'L1',
-    });
-    return { store, kv, sync, run: (o?: { manual?: boolean }) => sync.syncNow(conn, o) };
-  }
-  const me = await device(local);
-  const tick = (ms = 1000) => {
-    clock.t += ms;
-  };
-  const snaps = () => sent.filter((r) => r.action === 'snapshot');
-  return { G, conn, sent, snaps, sleeps, hooks, clock, tick, device, ...me };
+    },
+    local,
+  );
 }
 
 const get = <T = Rec>(store: RecordStore, s: string, id: string) =>

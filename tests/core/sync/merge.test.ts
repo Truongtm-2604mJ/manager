@@ -790,3 +790,44 @@ describe('core/sync/merge', () => {
     expect(ngay.lines![d]).toBe(3);
   });
 });
+
+describe('cha trong cùng bảng', () => {
+  const TREE: TableDef = {
+    key: 'tree',
+    sheet: 'Cây',
+    prefix: 't',
+    cols: [
+      { header: 'Tên', field: 'name', type: 'text', required: true },
+      { header: 'Mã cha', field: 'parentId', type: 'text', ref: { table: 'tree', by: 'id' } },
+    ],
+  };
+  const run = (rows: string[][]) =>
+    merge({
+      tables: [TREE],
+      local: { tree: [] },
+      trashed: { tree: [] },
+      pulled: { Cây: { headers: headersOf(TREE), rows: rows.map((r) => [...r, '', '', '']) } },
+      pulledAt: T0,
+      base: null,
+      now: T0,
+    });
+
+  it('dòng con đứng trước dòng cha (máy trống) vẫn được nhận trong một lần', () => {
+    const res = run([
+      ['t3', 'Cháu', 't2'],
+      ['t2', 'Con', 't1'],
+      ['t1', 'Gốc', ''],
+    ]);
+    expect(res.report.rejected).toEqual([]);
+    expect(res.ops.map((o) => o.put?.id)).toEqual(['t1', 't2', 't3']);
+  });
+
+  it('cha không có thật thì vẫn bị từ chối, không lặp mãi', () => {
+    const res = run([
+      ['t2', 'Con', 'tX'],
+      ['t1', 'Gốc', ''],
+    ]);
+    expect(res.report.rejected).toHaveLength(1);
+    expect(res.report.rejected[0].error).toMatch(/không có mã "tX"/);
+  });
+});

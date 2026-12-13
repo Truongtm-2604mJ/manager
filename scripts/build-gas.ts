@@ -7,8 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { headersOf } from '../src/core/sheet/cells';
 import type { ColType, TableDef } from '../src/core/sheet/types';
 import { TECH } from '../src/core/sheet/types';
-// Nguồn bảng của bản dựng: một dòng import duy nhất (Task 6 đổi sang PLAN_TABLES).
-import { SAMPLE_TABLES as GAS_TABLES } from './gas-sample-tables';
+// Nguồn bảng của bản dựng: một dòng import duy nhất. Trang Hướng dẫn do app gửi khi đồng bộ, không nhúng vào script.
+import { PLAN_TABLES as GAS_TABLES } from '../src/plan/sheet/tables';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RESERVED = ['_Sao lưu', 'Hướng dẫn'];
@@ -100,9 +100,14 @@ export function gasVersion(module: GasModule, tables: TableDef[]): string {
   return `${pkg.version}-${createHash('sha256').update(body).digest('hex').slice(0, 8)}`;
 }
 
+/** Bản dựng đủ phiên bản cho một bộ bảng (test lõi dùng bảng mẫu). */
+export function gasFor(module: GasModule, tables: TableDef[]): string {
+  return buildGas({ module, tables, version: gasVersion(module, tables) });
+}
+
 /** Đúng nội dung `dist-gas/Plan.gs`. */
 export function planGas(): string {
-  return buildGas({ module: 'plan', tables: GAS_TABLES, version: gasVersion('plan', GAS_TABLES) });
+  return gasFor('plan', GAS_TABLES);
 }
 
 export const PLAN_GAS_TABLES = GAS_TABLES;

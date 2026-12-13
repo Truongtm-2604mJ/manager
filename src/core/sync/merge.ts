@@ -189,8 +189,8 @@ export function merge(input: MergeInput): MergeResult {
       return row.cells.map((c, j) => (missing.has(t.cols[j].header) ? pc[j] : c));
     };
 
-    for (const row of tab.rows) {
-      if (handled.has(row)) continue;
+    const process = (row: SheetRow): void => {
+      if (handled.has(row)) return;
 
       let id = row.id;
       let fresh: Rec | undefined; // bản đã đọc khi phải suy mã
@@ -199,20 +199,20 @@ export function merge(input: MergeInput): MergeResult {
           fresh = rowToRecord(t, row, ctx);
         } catch (e) {
           reject(t, row, message(e));
-          continue;
+          return;
         }
         id = String(fresh.id ?? '');
         if (id && explicit.has(id)) {
           reject(t, row, 'Mã bị trùng ở dòng khác');
-          continue;
+          return;
         }
       }
 
       if (id) {
-        if (deletedNow.get(t.key)!.has(id)) continue; // đã xóa trong lần này
+        if (deletedNow.get(t.key)!.has(id)) return; // đã xóa trong lần này
         if (seen.has(id)) {
           reject(t, row, 'Mã bị trùng ở dòng khác');
-          continue;
+          return;
         }
         seen.add(id);
         if (!row.id) lineOf.get(t.key)!.set(id, row.line);
@@ -224,7 +224,7 @@ export function merge(input: MergeInput): MergeResult {
         const gone = id ? trash.get(t.key)?.get(id) : undefined;
         const baseVec = id ? baseRows[id] : undefined;
         // Đã từng gửi mà máy không còn (máy đã xóa): Sheet không đổi → để rơi khỏi Sheet.
-        if (baseVec && same(baseVec, rowVector(t, cellsFor(row, gone)))) continue;
+        if (baseVec && same(baseVec, rowVector(t, cellsFor(row, gone)))) return;
         try {
           const parsed = rowToRecord(t, row, ctx, gone);
           let next: Rec;
@@ -241,12 +241,12 @@ export function merge(input: MergeInput): MergeResult {
         } catch (e) {
           reject(t, row, message(e), id);
         }
-        continue;
+        return;
       }
 
       const sv = rowVector(t, cellsFor(row, rec));
       const pv = rowVector(t, recordToRow(t, rec, ctx));
-      if (same(sv, pv)) continue;
+      if (same(sv, pv)) return;
       const baseVec = baseRows[id] as string[] | undefined;
       const sheetCh = baseVec ? !same(sv, baseVec) : true;
       const phoneCh = baseVec ? !same(pv, baseVec) : false;
@@ -264,20 +264,40 @@ export function merge(input: MergeInput): MergeResult {
         takeSheet = Number.isNaN(phoneTime) || !(sheetTime < phoneTime);
         if (!takeSheet) report.overwrittenSheet++;
       }
-      if (!takeSheet) continue;
+      if (!takeSheet) return;
       try {
         const parsed = rowToRecord(t, row, ctx, rec);
         const next: Rec = { ...rec, ...parsed, id: rec.id };
         const changed = Object.keys(parsed).some(
           (k) => JSON.stringify(parsed[k]) !== JSON.stringify(rec[k]),
         );
-        if (!changed) continue; // khác chỉ vì tên cha đổi: không có gì mới
+        if (!changed) return; // khác chỉ vì tên cha đổi: không có gì mới
         if (conflict) report.overwrittenPhone++;
         put(t, next);
         report.fromSheet++;
       } catch (e) {
         reject(t, row, message(e), id);
       }
+    };
+
+    // Cha trong cùng bảng (vd. mục tiêu dài hạn cha): dòng có cha chưa có trong máy chờ lượt sau,
+    // để thứ tự dòng trên Sheet không làm dòng con bị từ chối. Hết tiến triển → xử lý nốt (báo lỗi nếu sai).
+    const selfRefs = t.cols.filter((c) => c.ref?.table === t.key && !c.readOnly);
+    const waiting = (row: SheetRow): boolean =>
+      selfRefs.some((c) => {
+        const v = key(row.obj[c.header]);
+        if (v === '') return false;
+        return c.ref!.by === 'id' ? !live(t.key).has(v) : ctx.idByName(t.key, v) === null;
+      });
+    let pending = tab.rows;
+    for (;;) {
+      const later = new Set(
+        selfRefs.length ? pending.filter((r) => !handled.has(r) && waiting(r)) : [],
+      );
+      const stuck = later.size > 0 && pending.every((r) => later.has(r) || handled.has(r));
+      for (const row of pending) if (stuck || !later.has(row)) process(row);
+      if (stuck || later.size === 0) break;
+      pending = [...later];
     }
   }
 

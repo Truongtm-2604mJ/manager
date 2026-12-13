@@ -1,0 +1,179 @@
+// Kiểu bản ghi Kế hoạch v2 (thiết kế mục 5.4). Chỉ kiểu dữ liệu, chưa có nghiệp vụ.
+// Ô trống đọc từ Sheet: chữ, ngày, giờ, mã cha → `''`; số → `null`.
+import type { BaseRecord } from '../../core/storage/types';
+import type { Ymd } from '../../core/util/date';
+import type { Hm } from '../../core/util/time';
+
+/** Khóa nhóm cố định; tên hiển thị lấy từ Cài đặt (FR-SET-02). */
+export type Group = 'work' | 'self';
+export type Priority = 'high' | 'medium' | 'low';
+export type TacticKind = 'habit' | 'weekly';
+export type LongGoalStatus = 'active' | 'achieved' | 'dropped';
+/** Nhắc việc ghi đè cấp trên (FR-NOTI-06); `''` hoặc không có = theo cấp trên. */
+export type Notify = 'on' | 'off' | '';
+export type BlockColor = 'green' | 'blue' | 'orange' | 'purple' | 'pink' | 'teal' | 'gray' | 'red';
+/** Thứ trong tuần: 1 = Thứ Hai … 7 = Chủ nhật. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** Mức đánh giá việc ngày (FR-REV-01). */
+export type Percent = 0 | 25 | 50 | 75 | 100;
+
+/** FR-LIFE-01: mỗi nhóm một tầm nhìn. */
+export interface Vision extends BaseRecord {
+  group: Group;
+  text: string;
+}
+
+/** FR-LIFE-02. */
+export interface Milestone extends BaseRecord {
+  name: string;
+  /** Số năm; `null` = cả đời. */
+  years: number | null;
+  order: number | null;
+}
+
+/** FR-LIFE-03. */
+export interface Area extends BaseRecord {
+  group: Group;
+  name: string;
+}
+
+/** FR-LIFE-04. */
+export interface LongGoal extends BaseRecord {
+  group: Group;
+  milestoneId: string;
+  areaId?: string;
+  /** Mục tiêu dài hạn cha (ở mốc dài hơn). */
+  parentId?: string;
+  name: string;
+  why: string;
+  due?: Ymd;
+  status: LongGoalStatus;
+}
+
+/**
+ * Chu kỳ 12 tuần. `status` không lưu: tính từ `start` + `closedAt`.
+ * Ngưỡng đạt tuần theo nhóm (thiết kế ghi `thresholds {work, self}`) lưu phẳng thành hai trường
+ * để mỗi ngưỡng là một cột trên Sheet; phần trăm 0–100, `null` = theo Cài đặt.
+ */
+export interface Cycle extends BaseRecord {
+  name: string;
+  start: Ymd;
+  vision: string;
+  thresholdWork: number | null;
+  thresholdSelf: number | null;
+  /** Thời điểm đóng chu kỳ (ISO); trống = chưa đóng. */
+  closedAt?: string;
+}
+
+/** Mục tiêu 12 tuần (FR-GOAL-01/06). */
+export interface Goal extends BaseRecord {
+  cycleId: string;
+  group: Group;
+  longGoalId?: string;
+  areaId?: string;
+  name: string;
+  why: string;
+  /** Tên chỉ số kết quả. */
+  metric: string;
+  start: number | null;
+  current: number | null;
+  target: number | null;
+  unit: string;
+  achieved: boolean;
+}
+
+/** Nhiệm vụ 12 tuần (FR-TACT, FR-NOTI-06). */
+export interface Tactic extends BaseRecord {
+  goalId: string;
+  kind: TacticKind;
+  name: string;
+  desc: string;
+  priority: Priority;
+  fromWeek: number;
+  toWeek: number;
+  days: Weekday[];
+  sessions: number | null;
+  start?: Hm;
+  end?: Hm;
+  active: boolean;
+  notify?: Notify;
+}
+
+/** Nhiệm vụ tuần (FR-WEEK). */
+export interface WeekTask extends BaseRecord {
+  tacticId: string;
+  week: number;
+  name: string;
+  desc: string;
+  priority: Priority;
+  /** Mỗi bước một dòng; bước đã xong ghi `[x] ` ở đầu (FR-WEEK-03), để trạng thái đi qua Sheet. */
+  steps: string[];
+  days: Weekday[];
+  start?: Hm;
+  end?: Hm;
+}
+
+/** Việc ngày (FR-DAY, FR-REV-01). */
+export interface DayTask extends BaseRecord {
+  weekTaskId: string;
+  date: Ymd;
+  start: Hm;
+  end: Hm;
+  /** Trống = dùng tên nhiệm vụ tuần. */
+  name: string;
+  desc: string;
+  priority: Priority;
+  /** `null` = chưa đánh giá. */
+  percent?: Percent | null;
+  feedback: string;
+  notify?: Notify;
+}
+
+/** Khối thời gian theo tuần (FR-WEEK-04). */
+export interface Block extends BaseRecord {
+  cycleId: string;
+  week: number;
+  name: string;
+  color: BlockColor;
+  days: Weekday[];
+  start: Hm;
+  end: Hm;
+  note: string;
+}
+
+/** Tổng kết ngày (FR-REV-02); `id` = ngày. */
+export interface DayReview extends BaseRecord {
+  date: Ymd;
+  gratitude: string;
+  oneSentence: string;
+  notes: string;
+  freeFrom: Hm;
+  /** Thời điểm hoàn tất (ISO). */
+  doneAt?: string;
+}
+
+/** Tổng kết tuần (FR-REV-03); `id` = `<cycleId>:<week>`. */
+export interface WeekReview extends BaseRecord {
+  cycleId: string;
+  week: number;
+  good: string;
+  obstacles: string;
+  adjust: string;
+  commit: string;
+  doneAt?: string;
+}
+
+/** Tổng kết chu kỳ (FR-REV-04); `id` = `cycleId`. */
+export interface CycleReview extends BaseRecord {
+  cycleId: string;
+  lessons: string;
+  carryOver: string;
+  doneAt?: string;
+}
+
+/** Nhật ký (FR-DIARY); `id` = ngày. */
+export interface DiaryEntry extends BaseRecord {
+  date: Ymd;
+  title: string;
+  body: string;
+}

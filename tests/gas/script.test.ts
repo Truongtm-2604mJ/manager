@@ -1,13 +1,13 @@
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { buildGas, PLAN_GAS_TABLES, planGas } from '../../scripts/build-gas';
-import { CHILDREN, KINDS, PARENTS } from '../../scripts/gas-sample-tables';
+import { buildGas, gasFor } from '../../scripts/build-gas';
+import { CHILDREN, KINDS, PARENTS, SAMPLE_TABLES } from '../../scripts/gas-sample-tables';
 import { headersOf } from '../../src/core/sheet/cells';
 import type { Cell } from '../../src/core/sheet/types';
 import { parseConnection } from '../../src/core/sync/transport';
 import { FAKE_URL, makeGoogle, midnight, type FakeGoogleOptions } from '../helpers/fake-google';
 
-const CODE = planGas();
+const CODE = gasFor('plan', SAMPLE_TABLES);
 const T = Date.parse('2026-12-12T03:00:00.000Z');
 
 function boot(opts: FakeGoogleOptions = {}) {
@@ -705,7 +705,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     const G = makeGoogle();
     G.run(CODE);
     const spec = G.evaluate('SPEC') as { sheets: { name: string; headers: string[] }[] };
-    expect(spec.sheets.map((s) => s.name)).toEqual(PLAN_GAS_TABLES.map((t) => t.sheet));
+    expect(spec.sheets.map((s) => s.name)).toEqual(SAMPLE_TABLES.map((t) => t.sheet));
     expect(spec.sheets[0].headers).toEqual(headersOf(PARENTS));
     expect(() => buildGas({ module: 'plan', tables: [PARENTS, PARENTS], version: 'x' })).toThrow(
       /trùng/,

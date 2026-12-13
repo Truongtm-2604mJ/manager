@@ -43,6 +43,13 @@ Tên test mang mã yêu cầu trong `docs/requirements.md`, ví dụ `NFR-SEC-03
 - `android.yml`: dựng APK khi `android/release-trigger.txt` đổi trên `main`, hoặc chạy tay (workflow_dispatch). Để phát hành: đổi số trong `android/release-trigger.txt`, rồi đẩy lên `main`. Kết quả là Release `v2.0.<run_number>` kèm `Manager-v2.0.<run_number>.apk`.
 - Secrets cần có (Settings > Secrets and variables > Actions): `ANDROID_KEYSTORE_B64` (keystore mã hóa base64) và `ANDROID_KEYSTORE_PASS`.
 
+## Apps Script
+
+- `npm run build:gas` dựng `dist-gas/Plan.gs` từ `gas/core.js`, `gas/plan.js` và định nghĩa bảng `src/plan/sheet/tables.ts`. Không sửa tay file dựng.
+- Cài lên Sheet: tạo hoặc mở Sheet → Tiện ích (Extensions) → Apps Script → dán toàn bộ `dist-gas/Plan.gs` → Triển khai (Deploy) dạng Ứng dụng web (Thực thi với tư cách: Tôi; Ai có quyền truy cập: Bất kỳ ai) → tải lại Sheet → menu Manager → "Mã kết nối cho điện thoại" → dán mã vào app.
+- Đổi bảng hoặc script thì dựng lại, dán lại và tạo phiên bản triển khai mới.
+- Mã kết nối (URL triển khai kèm khóa) là bí mật: không ghi vào repo, kể cả tài liệu này.
+
 ## Bảo mật
 
 Không đưa bí mật (keystore, mật khẩu, token) hay dữ liệu thật vào repo. `scripts/check-secrets.mjs` dùng danh sách cho phép theo đường dẫn chính xác; nếu thêm tài liệu có trích mẫu bí mật thì phải thêm một mục cho phép tương ứng.
