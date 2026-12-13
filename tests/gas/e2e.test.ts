@@ -674,6 +674,30 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(w.store.all('parents')).toHaveLength(3);
   });
 
+  it("N1 công thức và chữ '007 ở cột người dùng thêm không bị đóng băng hay đổi kiểu qua các lần đồng bộ", async () => {
+    const w = await world();
+    await w.run();
+    w.tick();
+    w.G.edit('Cha', 1, 8, 'Phụ');
+    const r1 = w.G.find('Cha', 'Mã', 'p1');
+    const r2 = w.G.find('Cha', 'Mã', 'p2');
+    w.G.edit('Cha', r1, 8, `=LEN(B${r1})`);
+    w.G.edit('Cha', r2, 8, "'007");
+    w.G.edit('Cha', r2, 'Ghi chú', 'Sheet sửa'); // buộc pull thật
+    w.tick();
+    await w.run();
+    expect(field(w.store, 'parents', 'p2', 'note')).toBe('Sheet sửa');
+    expect(w.G.formula('Cha', w.G.find('Cha', 'Mã', 'p1'), 8)).toBe(`=LEN(B${r1})`);
+    w.tick();
+    await w.store.put<Rec>('parents', { id: 'p0', name: '0 đứng đầu', note: '' });
+    await w.run();
+    const n1 = w.G.find('Cha', 'Mã', 'p1');
+    expect(n1).toBe(r1 + 1);
+    expect(w.G.formula('Cha', n1, 8)).toBe(`=LEN(B${n1})`);
+    expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 8)).toBe('007');
+    expect(w.store.all('parents')).toHaveLength(3);
+  });
+
   it('Review Focus 2: 2026-11, 0012, 1 ở cột chữ: ghi, đọc lại hai lần, lần hai không có thay đổi', async () => {
     const data = seed();
     data.parents = [

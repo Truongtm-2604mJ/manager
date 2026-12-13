@@ -380,6 +380,96 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(G.rows('Cha')).toHaveLength(3);
   });
 
+  it('N1 công thức ở cột người dùng thêm: giữ khi đồng bộ thường, khi dòng dời chỗ, tham chiếu theo dòng', async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
+    G.edit('Cha', 1, 7, 'Độ dài');
+    G.edit('Cha', 2, 7, '=LEN(B2)');
+    G.edit('Cha', 3, 7, '=LEN(B3)*$H$1');
+    expect(G.formula('Cha', 2, 7)).toBe('=LEN(B2)');
+    // Đồng bộ thường (sửa p2, không dòng nào dời): ô công thức không bị ghi lại.
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', 'sửa')]) });
+    expect(G.formula('Cha', 2, 7)).toBe('=LEN(B2)');
+    expect(G.formula('Cha', 3, 7)).toBe('=LEN(B3)*$H$1');
+    // App chèn p0 đứng đầu: các dòng dời xuống, công thức đi theo dòng của nó.
+    await snap(call, {
+      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', ''), row('p2', 'B', 'sửa')]),
+    });
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('=LEN(B3)');
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=LEN(B4)*$H$1');
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p0'), 7)).toBe('');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p0'), 7)).toBe('');
+  });
+
+  it('N1 công thức ở cột người dùng thêm giữ khi dựng lại trang, vẫn trỏ đúng cột theo tiêu đề', async () => {
+    const { G, call } = boot();
+    const h = headersOf(PARENTS);
+    const old = h.filter((x) => x !== 'Ghi chú');
+    await snap(call, {
+      Cha: {
+        headers: old,
+        rows: [
+          ['p1', 'A', '', '', ''],
+          ['p2', 'Bb', '', '', ''],
+        ],
+      },
+    });
+    G.edit('Cha', 1, 6, 'Độ dài');
+    G.edit('Cha', 2, 6, '=LEN(B2)+F1*0'); // B = Tên, F = chính cột này (dòng tiêu đề)
+    G.edit('Cha', 3, 6, '=LEN(B3)');
+    await snap(call, {
+      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', 'g'), row('p2', 'Bb', '')]),
+    });
+    expect(G.headers('Cha')).toEqual([...h, 'Độ dài']);
+    // Cột thêm giờ ở G; Tên vẫn là B; tham chiếu tới chính cột thêm đổi theo.
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('=LEN(B3)+G2*0');
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=LEN(B4)');
+  });
+
+  it("N1 chữ '007 ở cột người dùng thêm (ô không '@') vẫn là chữ 007 khi dòng dời chỗ", async () => {
+    const { G, call } = boot();
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', ''), row('p2', 'B', '')]) });
+    G.edit('Cha', 1, 7, 'Mã riêng');
+    G.edit('Cha', 2, 7, "'007");
+    G.edit('Cha', 3, 7, "'=x");
+    G.edit('Cha', 3, 8, 12.5);
+    expect(G.value('Cha', 2, 7)).toBe('007');
+    await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', 'sửa'), row('p2', 'B', '')]) });
+    expect(G.value('Cha', 2, 7)).toBe('007'); // không dời: không đụng tới
+    await snap(call, {
+      Cha: tab(PARENTS, [row('p0', '0', ''), row('p1', 'A', 'sửa'), row('p2', 'B', '')]),
+    });
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p1'), 7)).toBe('007');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('=x');
+    expect(G.formula('Cha', G.find('Cha', 'Mã', 'p2'), 7)).toBe('');
+    expect(G.value('Cha', G.find('Cha', 'Mã', 'p2'), 8)).toBe(12.5);
+  });
+
+  it('M-b dòng gõ tay chưa có Mã ghép theo nội dung đã chuẩn hóa (9:00 = 09:00)', async () => {
+    const { G, call } = boot();
+    await snap(call, {
+      Cha: tab(PARENTS, [row('p1', 'A', '')]),
+      Con: tab(CHILDREN, [row('c1', 'A', 'Một', '2026-12-01', '08:00')]),
+    });
+    G.edit('Con', 1, 9, 'Riêng');
+    G.addRow('Con', {
+      Cha: 'A',
+      'Tiêu đề': 'Hai',
+      Ngày: '02/12/2026',
+      Giờ: '9:00',
+      Riêng: 'của dòng hai',
+    });
+    await snap(call, {
+      Con: tab(CHILDREN, [
+        row('c0', 'A', 'Không', '2026-11-30', ''),
+        row('c1', 'A', 'Một', '2026-12-01', '08:00'),
+        row('c2', 'A', 'Hai', '2026-12-02', '09:00'),
+      ]),
+    });
+    expect(G.value('Con', G.find('Con', 'Mã', 'c2'), 'Riêng')).toBe('của dòng hai');
+    expect(G.rows('Con')).toHaveLength(3);
+  });
+
   it('trang thiếu cột bắt buộc mà có dữ liệu → snapshot không ghi đè trang đó', async () => {
     const { G, call } = boot();
     await snap(call, { Cha: tab(PARENTS, [row('p1', 'A', '')]) });

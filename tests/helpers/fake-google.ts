@@ -2,8 +2,8 @@
 // Mô phỏng các hành vi thật của Sheets từng làm app vấp:
 // - ô '@' (chữ thuần) giữ nguyên chuỗi, kể cả '=' hay dấu nháy ở đầu (như fake của v1, khớp bản v1 đang chạy;
 //   thử thật trên Sheet đang chờ, xem task-5-report);
-// - ô không '@' tự đổi chuỗi thành ngày/số (`coerce`); ở đó chuỗi bắt đầu bằng '=' thành công thức,
-//   dấu nháy đầu giữ chuỗi là chữ (dấu nháy không nằm trong giá trị);
+// - ô không '@' tự đổi chuỗi thành ngày/số (`coerce`); ở đó chuỗi bắt đầu bằng '=' thành công thức
+//   (lưu chữ công thức dạng R1C1, đọc giá trị chỉ thấy kết quả), dấu nháy đầu giữ chuỗi là chữ;
 // - ô lưu UTF-8: nửa cặp thay thế lẻ (emoji bị cắt đôi) thành U+FFFD;
 // - Sheet.clear() không xóa danh sách chọn (data validation).
 import vm from 'node:vm';
@@ -20,6 +20,8 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 export interface SheetState {
   name: string;
   vals: Grid<Val>;
+  /** Công thức của ô, dạng R1C1 (theo dòng/cột tương đối nên dời dòng vẫn đúng). */
+  forms: Grid<string>;
   fmts: Grid<string>;
   dvs: Grid<Rule>;
   maxR: number;
@@ -80,6 +82,43 @@ export function midnight(y: number, m: number, d: number, tz: string): Date {
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+const colNum = (l: string) => [...l].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const colLetters = (n: number) => {
+  let s = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s;
+  return s;
+};
+/** Công thức A1 → R1C1 tại ô (dòng r, cột c, đếm từ 1). Chỉ tham chiếu ô đơn, đủ cho test. */
+export function a1ToR1C1(f: string, r: number, c: number): string {
+  return f.replace(
+    /(?<![A-Za-z0-9_$])(\$?)([A-Z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g,
+    (_m, ac: string, l: string, ar: string, n: string) => {
+      const row = +n;
+      const col = colNum(l);
+      const R = ar ? `R${row}` : row === r ? 'R' : `R[${row - r}]`;
+      const C = ac ? `C${col}` : col === c ? 'C' : `C[${col - c}]`;
+      return R + C;
+    },
+  );
+}
+/** Công thức R1C1 → A1 tại ô (dòng r, cột c). */
+export function r1c1ToA1(f: string, r: number, c: number): string {
+  return f.replace(
+    /(?<![A-Za-z0-9_$])R(\[-?\d+\]|\d+)?C(\[-?\d+\]|\d+)?(?![A-Za-z0-9_(])/g,
+    (_m, R?: string, C?: string) => {
+      const part = (x: string | undefined, base: number): [number, boolean] =>
+        x === undefined
+          ? [base, false]
+          : x.startsWith('[')
+            ? [base + +x.slice(1, -1), false]
+            : [+x, true];
+      const [row, ar] = part(R, r);
+      const [col, ac] = part(C, c);
+      return `${ac ? '$' : ''}${colLetters(col)}${ar ? '$' : ''}${row}`;
+    },
+  );
+}
+
 function formatDate(d: Date, tz: string, f: string): string {
   const p = tzParts(d.getTime(), tz);
   if (f === 'HH:mm') return `${pad2(p.hour)}:${pad2(p.minute)}`;
@@ -103,7 +142,6 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     const v = raw.replace(LONE_SURROGATE, '\uFFFD');
     if (fmt === '@') return v;
     if (v.startsWith("'")) return v.slice(1);
-    if (v.startsWith('=')) return FORMULA_RESULT;
     let m: RegExpExecArray | null;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], +m[3], state.tz);
     if ((m = /^(\d{4})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], 1, state.tz);
@@ -115,6 +153,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     const s: SheetState = {
       name,
       vals: [],
+      forms: [],
       fmts: [],
       dvs: [],
       maxR: 1000,
@@ -153,6 +192,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       },
       clear() {
         s.vals = [];
+        s.forms = [];
         s.fmts = []; // giữ nguyên danh sách chọn, đúng như Sheets thật
         return sheet;
       },
@@ -167,11 +207,39 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       getDataRange: () => range(1, 1, Math.max(lastRow(), 1), Math.max(lastCol(), 1)),
       getRange: (r: number, c: number, nr = 1, nc = 1) => range(r, c, nr, nc),
     });
+    /** Ghi một ô như Sheets: chuỗi '=…' ở ô không '@' thành công thức. */
+    function write(i: number, j: number, x: unknown) {
+      const fmt = at(s.fmts, i, j);
+      if (typeof x === 'string' && fmt !== '@' && x.startsWith('=')) {
+        setF(i, j, a1ToR1C1(x, i + 1, j + 1));
+        return;
+      }
+      put(s.forms, i, j, undefined);
+      put(s.vals, i, j, coerce(x, fmt));
+    }
+    function setF(i: number, j: number, f: string) {
+      if (!f) {
+        put(s.forms, i, j, undefined);
+        put(s.vals, i, j, undefined);
+        return;
+      }
+      put(s.forms, i, j, f);
+      put(s.vals, i, j, FORMULA_RESULT);
+    }
     function range(r: number, c: number, nr: number, nc: number) {
       if (r < 1 || c < 1 || nr < 1 || nc < 1) throw new Error(`ô không hợp lệ ${name} ${r},${c}`);
       if (r + nr - 1 > s.maxR || c + nc - 1 > s.maxC) throw new Error(`ngoài trang ${name}`);
       const each = (fn: (i: number, j: number) => void) => {
         for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) fn(r - 1 + i, c - 1 + j);
+      };
+      const grid = <T>(fn: (i: number, j: number) => T): T[][] => {
+        const out: T[][] = [];
+        for (let i = 0; i < nr; i++) {
+          const row: T[] = [];
+          for (let j = 0; j < nc; j++) row.push(fn(r - 1 + i, c - 1 + j));
+          out.push(row);
+        }
+        return out;
       };
       const fit = (v: unknown[][]) => {
         if (v.length !== nr || v.some((x) => x.length !== nc))
@@ -185,11 +253,32 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         getNumColumns: () => nc,
         setValues(v: unknown[][]) {
           fit(v);
-          each((i, j) => put(s.vals, i, j, coerce(v[i - r + 1][j - c + 1], at(s.fmts, i, j))));
+          each((i, j) => write(i, j, v[i - r + 1][j - c + 1]));
           return rg;
         },
         setValue(x: unknown) {
-          put(s.vals, r - 1, c - 1, coerce(x, at(s.fmts, r - 1, c - 1)));
+          write(r - 1, c - 1, x);
+          return rg;
+        },
+        getFormulas: () =>
+          grid((i, j) => {
+            const f = at(s.forms, i, j);
+            return f ? r1c1ToA1(f, i + 1, j + 1) : '';
+          }),
+        getFormulasR1C1: () => grid((i, j) => at(s.forms, i, j) ?? ''),
+        getNumberFormats: () => grid((i, j) => at(s.fmts, i, j) ?? 'General'),
+        setFormula(f: string) {
+          setF(r - 1, c - 1, a1ToR1C1(f, r, c));
+          return rg;
+        },
+        setFormulas(f: string[][]) {
+          fit(f);
+          each((i, j) => setF(i, j, a1ToR1C1(f[i - r + 1][j - c + 1], i + 1, j + 1)));
+          return rg;
+        },
+        setFormulasR1C1(f: string[][]) {
+          fit(f);
+          each((i, j) => setF(i, j, f[i - r + 1][j - c + 1]));
           return rg;
         },
         getValues() {
@@ -203,7 +292,10 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         },
         getValue: () => at(s.vals, r - 1, c - 1) ?? '',
         clearContent() {
-          each((i, j) => put(s.vals, i, j, undefined));
+          each((i, j) => {
+            put(s.vals, i, j, undefined);
+            put(s.forms, i, j, undefined);
+          });
           return rg;
         },
         setNumberFormat(f: string) {
@@ -446,6 +538,12 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     value(n: string, row: number, c: string | number): Val | '' {
       return (raw(n).vals[row - 1] ?? [])[colOf(n, c) - 1] ?? '';
     },
+    /** Công thức A1 của ô ('' nếu không có). */
+    formula(n: string, row: number, c: string | number): string {
+      const col = colOf(n, c);
+      const f = (raw(n).forms[row - 1] ?? [])[col - 1];
+      return f ? r1c1ToA1(f, row, col) : '';
+    },
     format(n: string, row: number, c: string | number): string {
       return (raw(n).fmts[row - 1] ?? [])[colOf(n, c) - 1] ?? '';
     },
@@ -470,13 +568,13 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     /** Xóa tay cả dòng (các dòng dưới dồn lên). */
     deleteRow(n: string, row: number): void {
       const s = raw(n);
-      for (const g of [s.vals, s.fmts, s.dvs] as Grid<unknown>[]) g.splice(row - 1, 1);
+      for (const g of [s.vals, s.forms, s.fmts, s.dvs] as Grid<unknown>[]) g.splice(row - 1, 1);
     },
     /** Kéo sắp xếp lại các dòng dữ liệu (đảo ngược thứ tự). */
     reverseRows(n: string): void {
       const s = raw(n);
       const last = sheets.get(n)!.getLastRow();
-      for (const g of [s.vals, s.fmts, s.dvs] as Grid<unknown>[]) {
+      for (const g of [s.vals, s.forms, s.fmts, s.dvs] as Grid<unknown>[]) {
         const body = g.slice(1, last).reverse();
         g.splice(1, body.length, ...body);
       }
