@@ -1,0 +1,45 @@
+# Phase 2 (đồng bộ): việc để lại và quyết định đã chốt
+
+Ghi lại từ sổ theo dõi khi chốt phase 2 (2026-12-13), để các phase sau không bỏ sót.
+
+## Trước khi dùng Sheet thật (bước triển khai)
+
+Thử một lần trên Sheet nháp, không dùng dữ liệu thật. Môi trường giả lập không kiểm chứng được các điểm sau:
+
+- Ô định dạng `@` nhận `=1+1`, `-x`, `'q`, `+5`, `@a` và giữ nguyên chữ, không thành công thức.
+- `setNumberFormat('General')` được chấp nhận.
+- `hideColumns` và `isColumnHiddenByUser` chạy đúng trên cột Mã.
+- Danh sách thả xuống: `requireValueInRange` lấy vùng mở `F2:F` ở trang khác, kèm `setAllowInvalid(true)`. Nguồn danh sách đang cố định theo vị trí cột, cần chọn giới hạn an toàn.
+- `deleteRows`, `insertColumnAfter`/`insertColumnBefore` khi có hàng cố định ở đầu trang.
+- Dấu `Sửa lúc` của `onEdit` khớp múi giờ khi so với lúc bắt đầu snapshot (C1).
+
+## Phase 3 (nghiệp vụ Kế hoạch, nối app)
+
+- **Bắt buộc trước khi dùng PWA nhiều tab:** chặn tranh chấp giữa các tab bằng `navigator.locks` quanh đồng bộ, nhập và hoàn tác, rồi báo các tab nạp lại qua BroadcastChannel.
+- Dùng `sync.importData()` cho mọi đường nhập file, không tự ghép thứ tự các bước.
+- Xóa dây chuyền từ cha xuống con khi cha bị xóa (hook nghiệp vụ). Hiện tại, dòng con có cha bắt buộc sẽ bị từ chối nếu người dùng sửa nó trên Sheet.
+- Hoàn tác phải chờ lượt đồng bộ đang chạy xong (`inFlight`). Hiện undo có thể đọc phải bản an toàn đang ghi dở; không mất dữ liệu nhưng undo không có tác dụng.
+- Cờ `manual` bị bỏ khi gọi `syncNow` lúc đang có lượt đồng bộ chạy.
+- Bản sao của bản ghi đã vào thùng rác bị bỏ qua mà không báo.
+- Dấu Xóa bị bỏ qua mà không ghi chú (Minor 7).
+- Bước của nhiệm vụ lưu dạng `[x] `: đọc qua một hàm chung, chấp nhận cả `[X]`, thiếu dấu cách và `[ ]`.
+- Kiểm tra vòng lặp cha–con của Mục tiêu dài hạn (hiện chỉ chặn trường hợp tự làm cha chính mình).
+- Ô kiểu bool trong cột chữ thành `Có`; ngày ISO có múi giờ thì bị bỏ phần lệch giờ.
+- Q-D1 (Mốc): trường đang dùng đúng theo spec 5.4, còn chờ chốt.
+- Hiệu năng: không dùng lại bản lưu tạm khi trang có dòng trống hoặc dòng chỉ có cột người dùng.
+- Sửa riêng ô phạm vi (ví dụ chỉ đổi `Chu kỳ`) mà không sửa ô tên cha thì bị trả về như cũ. Trang Hướng dẫn đã dặn sửa cả hai ô.
+- Test cho trường hợp kv bị chặn (`blocked`).
+
+## Phase 6 (chuyển dữ liệu)
+
+- Tên phải duy nhất trong phạm vi: lĩnh vực và mục tiêu dài hạn theo nhóm, mục tiêu 12 tuần theo chu kỳ, nhiệm vụ 12 tuần theo mục tiêu. Script chuyển dữ liệu phải gộp hoặc đổi tên các tên trùng trong cùng phạm vi.
+
+## Quyết định đã chốt (đổi so với kế hoạch)
+
+- Ô `@` không thêm dấu `'`, vì định dạng `@` đã chặn công thức, giống app cũ. Định dạng được đặt trước khi ghi giá trị.
+- Script ghi trang bằng thao tác gốc của Sheets: sửa dòng tại chỗ theo Mã, thêm dòng mới xuống cuối, `deleteRows` khi xóa, chèn cột khi cần. Sheet giữ thứ tự dòng của nó, không theo thứ tự trên máy. Script không bao giờ đụng cột người dùng tự thêm. Xóa một bản ghi thì xóa cả dòng, kể cả các ô người dùng thêm ở dòng đó.
+- Dòng gõ tay được khớp theo số dòng đọc được, vì digest bảo đảm Sheet chưa đổi. Script chỉ xóa dòng chưa có Mã khi app nêu tên dòng đó (`drop`).
+- Digest chỉ tính cột Mã, cột của app và cột kỹ thuật, nên công thức như `NOW()` ở cột người dùng không gây xung đột. `onEdit` chỉ ghi `Sửa lúc` khi sửa các cột đó.
+- Cột Mã ẩn. Chọn cha theo tên trong phạm vi, có danh sách thả xuống. Dòng chép ra thành bản ghi mới.
+- Sắp xếp một vùng hoặc cắt dán làm lệch nội dung khỏi Mã: dòng có nội dung trùng bản ghi khác mà khác mốc của chính nó thì bị từ chối kèm ghi chú.
+- Dấu Xóa có hiệu lực cả khi chưa có mốc, nhưng chỉ với dòng có Mã.
