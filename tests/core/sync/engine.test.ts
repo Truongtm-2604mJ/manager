@@ -168,6 +168,7 @@ async function codeOf(p: Promise<unknown>): Promise<string> {
 }
 
 const A = () => rec('p1', { name: 'A' });
+const kv0 = (w: { kv: KeyValue }) => w.kv.get('sync.base');
 
 describe('createSync', () => {
   it('FR-DATA-02 đồng bộ hai chiều cơ bản', async () => {
@@ -315,25 +316,27 @@ describe('createSync', () => {
     expect(w.store.all('parents')).toHaveLength(3);
   });
 
-  it('NFR-REL-01 hoàn tác trong lúc chờ snapshot → lần đó không ghi mốc; lần sau dùng mốc đã trả', async () => {
+  it('FR-DATA-06 hoàn tác gọi trong lúc chờ snapshot → chờ lượt đó xong rồi mới hoàn tác, mốc là mốc đã trả', async () => {
     const w = await setup({ parents: [A()] });
     await w.sync.syncNow(CONN);
     w.tick();
     setCell(w.script.tables, 'Cha', 'p1', 'Ghi chú', 'n1');
     await w.sync.syncNow(CONN);
-    const safety = await w.kv.get<{ base: unknown }>('sync.safety');
+    const baseBefore = await kv0(w);
 
     w.tick();
     addRow(w.script.tables, 'Cha', { Tên: 'B' });
+    let undo!: Promise<string>;
     w.script.after = async (req) => {
       if (req.action !== 'snapshot') return;
       w.script.after = undefined;
-      await w.sync.undoLastSync();
+      undo = w.sync.undoLastSync();
     };
     const r = await w.sync.syncNow(CONN);
-    expect(r.superseded).toBe(true);
+    expect(r.superseded).toBeUndefined();
+    await undo;
     expect(localNames(w.store)).toEqual(['A']);
-    expect(await w.kv.get('sync.base')).toEqual(safety!.base);
+    expect(await w.kv.get('sync.base')).toEqual(baseBefore);
 
     w.tick();
     await w.sync.syncNow(CONN);
@@ -754,7 +757,7 @@ describe('createSync', () => {
       if (req.action === 'pull') await gate;
     };
     const p1 = w.sync.syncNow(CONN);
-    const p2 = w.sync.syncNow(CONN, { manual: true });
+    const p2 = w.sync.syncNow(CONN);
     expect(p2).toBe(p1);
     release();
     await p1;
@@ -766,6 +769,88 @@ describe('createSync', () => {
     await w.sync.syncNow(CONN);
     expect(w.script.count('snapshot')).toBe(3);
   });
+  it('FR-DATA-06 hoàn tác chờ lượt đồng bộ đang chạy', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    addRow(w.script.tables, 'Cha', { Tên: 'B' });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    w.script.before = async (req) => {
+      if (req.action === 'pull') await gate;
+    };
+    const run = w.sync.syncNow(CONN);
+    let undone = false;
+    const undo = w.sync.undoLastSync().then((at) => {
+      undone = true;
+      return at;
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(undone).toBe(false);
+    release();
+    await run;
+    await undo;
+    // Hoàn tác thấy bản an toàn do lượt vừa xong ghi: dữ liệu về lại như trước lượt đó.
+    expect(localNames(w.store)).toEqual(['A']);
+  });
+
+  it('FR-DATA-06 nhập dữ liệu chờ lượt đồng bộ đang chạy', async () => {
+    const w = await setup({ parents: [A()] });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    w.script.before = async (req) => {
+      if (req.action === 'pull') await gate;
+    };
+    const run = w.sync.syncNow(CONN);
+    let done = false;
+    const imp = w.sync.importData(snap({ parents: [rec('p9', { name: 'Z' })] })).then(() => {
+      done = true;
+    });
+    await new Promise((r) => setTimeout(r, 5));
+    expect(done).toBe(false);
+    release();
+    await run;
+    await imp;
+    expect(localNames(w.store)).toEqual(['Z']);
+  });
+
+  it('FR-DATA-04 đồng bộ tay chen vào lượt tự động vẫn chạy thêm một lượt tay', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    w.script.before = async (req) => {
+      if (req.action === 'pull') await gate;
+    };
+    await w.store.put<Parent>('parents', { id: 'p2', name: 'B' });
+    const auto = w.sync.syncNow(CONN);
+    const m1 = w.sync.syncNow(CONN, { manual: true });
+    const m2 = w.sync.syncNow(CONN, { manual: true });
+    expect(m1).not.toBe(auto);
+    expect(m2).toBe(m1);
+    release();
+    await auto;
+    const r = await m1;
+    expect(await m2).toBe(r);
+    // Lượt tay thật sự chạy (không bị nuốt): đúng hai lượt sau lượt đầu (tự động rồi tay), không hơn.
+    expect(w.script.reqs.filter((q) => q.action === 'snapshot')).toHaveLength(3);
+    w.script.before = undefined;
+  });
+
+  it('FR-DATA-04 lượt đang chạy đã là lượt tay thì gọi tay nhận lại đúng lượt đó', async () => {
+    const w = await setup({ parents: [A()] });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    w.script.before = async (req) => {
+      if (req.action === 'pull') await gate;
+    };
+    const p1 = w.sync.syncNow(CONN, { manual: true });
+    expect(w.sync.syncNow(CONN, { manual: true })).toBe(p1);
+    release();
+    await p1;
+  });
+
   it('NFR-REL-01 hoàn tác: ghi mốc lỗi sau khi thay dữ liệu → lần sau là lần đầu, không dòng nào bị xóa khỏi Sheet', async () => {
     const mem = memoryKv();
     let failBase = false;

@@ -1076,8 +1076,13 @@ describe('đầu-cuối: an toàn khi hoàn tác, nhập file, khôi phục', ()
 
   it('Review Focus 1: NFR-REL-01 hoàn tác trong lúc đang đồng bộ không làm xóa dòng trên Sheet', async () => {
     const w = await received();
-    const r = await midSync(w, () => w.sync.undoLastSync());
-    expect(r.superseded).toBe(true);
+    // Hoàn tác chờ lượt đang chạy xong rồi mới chạy (không thay dữ liệu giữa chừng).
+    let undo!: Promise<string>;
+    const r = await midSync(w, async () => {
+      undo = w.sync.undoLastSync();
+    });
+    expect(r.superseded).toBeUndefined();
+    await undo;
     await w.run();
     for (const k of [1, 2, 3]) expect(w.G.find('Ngày', 'Mã', `2026-12-0${k}`)).toBeGreaterThan(0);
     expect(mine(w.store)).toHaveLength(3);

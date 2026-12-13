@@ -212,6 +212,10 @@ export function createSync(cfg: SyncConfig): Sync {
   /** Tăng mỗi lần markDirty: đồng bộ chỉ xóa cờ dirty khi không có sửa nào sau lúc bắt đầu. */
   let dirtySeq = 0;
   let inFlight: Promise<SyncResult> | null = null;
+  /** Lượt đang chạy là lượt tay: gọi tay khi đó không cần thêm lượt nào. */
+  let inFlightManual = false;
+  /** Lượt tay chờ chạy sau lượt tự động đang chạy; nhiều lần gọi tay chỉ có một lượt này. */
+  let followUp: Promise<SyncResult> | null = null;
   /** Tăng khi mốc bị xóa hoặc thay (quên, hoàn tác, nhập): đồng bộ đang chạy thôi ghi mốc, như với `gen`. */
   let epoch = 0;
 
@@ -474,7 +478,13 @@ export function createSync(cfg: SyncConfig): Sync {
     throw new AppError('sync.conflict');
   }
 
+  /** Đợi lượt đồng bộ đang chạy (kể cả lượt tay nối sau) xong, lỗi hay không, để thay dữ liệu không đè lên nó. */
+  async function settle(): Promise<void> {
+    while (inFlight || followUp) await (followUp ?? inFlight)?.catch(() => undefined);
+  }
+
   async function importData(data: Snapshot): Promise<void> {
+    await settle();
     // Mốc xóa trước, dữ liệu thay sau: thay lỗi thì lần sau là lần đầu (Sheet thắng, không xóa gì).
     // Thứ tự nằm ở một chỗ này để nơi gọi không thể làm sai.
     await forgetSyncState();
@@ -485,7 +495,22 @@ export function createSync(cfg: SyncConfig): Sync {
   return {
     syncNow(conn, opts = {}) {
       // Một lần đồng bộ tại một thời điểm: gọi khi đang chạy → nhận lại đúng lần đang chạy.
-      if (inFlight) return inFlight;
+      // Riêng gọi tay khi lượt đang chạy là lượt tự động: thêm đúng một lượt tay sau nó (để bản sao lưu
+      // bắt buộc vẫn được gửi); mọi lần gọi tay chen vào cùng nhận kết quả lượt đó.
+      if (inFlight) {
+        if (!opts.manual || inFlightManual) return inFlight;
+        if (followUp) return followUp;
+        const prev = inFlight;
+        const f: Promise<SyncResult> = prev
+          .catch(() => undefined)
+          .then(() => {
+            followUp = null;
+            return this.syncNow(conn, { manual: true });
+          });
+        followUp = f;
+        return f;
+      }
+      inFlightManual = !!opts.manual;
       const gen0 = store.gen();
       const seq0 = dirtySeq;
       const epoch0 = epoch;
@@ -507,6 +532,7 @@ export function createSync(cfg: SyncConfig): Sync {
     },
 
     async undoLastSync() {
+      await settle();
       const sf = await kv.get<Safety>(SYNC_KEYS.safety);
       if (!sf) throw new AppError('sync.no_safety');
       // Xóa mốc TRƯỚC khi thay dữ liệu: nếu thay hoặc ghi mốc lỗi giữa chừng, lần sau là lần đầu
