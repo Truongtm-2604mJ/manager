@@ -39,6 +39,14 @@ Còn chưa thử:
 - Sửa riêng ô phạm vi (ví dụ chỉ đổi `Chu kỳ`) mà không sửa ô tên cha thì bị trả về như cũ. Trang Hướng dẫn đã dặn sửa cả hai ô.
 - Test cho trường hợp kv bị chặn (`blocked`).
 
+## Phase 4 (giao diện, nối khóa liên tab)
+
+- **Quyết định trước khi nối `guardSync` (bắt buộc, việc đầu tiên của phase 4):** chọn một trong hai hướng.
+  - (a) Chỉ một tab hoạt động: giữ một Web Lock suốt đời tab, tab khác hiện "Manager đang mở ở tab khác".
+  - (b) Nạp lại kho bên trong khóa (thêm `RecordStore.reload()` đọc lại adapter, gọi trước `syncNow`, `undoLastSync`, `importData`), đồng thời báo kênh sau mọi lần ghi và nạp lại khi nhận `onChange`.
+  - Lý do: kho dữ liệu nằm trong bộ nhớ của từng tab và các lần ghi thường của dịch vụ không lấy khóa. Hai tab mở cùng lúc thì đồng bộ ở tab này có thể đè bản sửa của tab kia, hoàn tác thay mất bản sửa của tab kia, và bản sao lưu gửi đi thiếu bản sửa của tab kia. Khi chọn xong, cập nhật lại chú thích đầu `guard.ts` (hiện nói như thể tranh chấp giữa các tab đã giải quyết).
+- **Bẫy treo:** gọi API đã bọc khóa (`syncNow`, `undoLastSync`, `importData`, `restoreFromSheet` của `guardSync`) từ bên trong một hàm đang chạy trong khóa sẽ chờ mãi, cả với `navigator.locks` lẫn hàng đợi dự phòng. Nếu chạy `afterSync` ngay trong hàm đã khóa thì phải dùng kho trực tiếp, không gọi API đã bọc.
+
 ## Phase 6 (chuyển dữ liệu)
 
 - Tên phải duy nhất trong phạm vi: lĩnh vực và mục tiêu dài hạn theo nhóm, mục tiêu 12 tuần theo chu kỳ, nhiệm vụ 12 tuần theo mục tiêu. Script chuyển dữ liệu phải gộp hoặc đổi tên các tên trùng trong cùng phạm vi.
