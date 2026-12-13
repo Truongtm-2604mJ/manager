@@ -287,7 +287,7 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(g2.state.tz).toBe('Asia/Ho_Chi_Minh');
   });
 
-  it("DAT-04 chuỗi =1+1, +5, -x, @a, 'quoted ở cột chữ ghi nguyên văn, đọc lại nguyên văn, lần hai không đổi", async () => {
+  it("DAT-04 chuỗi =1+1, +5, -x, @a, 'quoted ghi kèm dấu ' đầu, đọc lại nguyên văn, lần hai không đổi", async () => {
     const { G, call } = boot();
     const evil = ['=1+1', '+5', '-x', '@a', "'quoted", '=HYPERLINK("http://x")', '- việc 1'];
     const tables = {
@@ -297,7 +297,8 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
       ),
     };
     await snap(call, tables, { sheets: { 'Tổng quan': [evil] }, guide: [[evil[0]], ['Dòng hai']] });
-    // Trên trang: đúng chuỗi người dùng gõ, không dấu nháy thêm, không thành công thức.
+    // Trên trang: đúng chuỗi người dùng gõ (Sheets bỏ dấu ' tiền tố), không thành công thức.
+    expect(G.formula('Cha', 2, 'Tên')).toBe('');
     expect(G.rows('Cha').map((r) => r[1])).toEqual(evil);
     expect(G.rows('Cha').map((r) => r[2])).toEqual(evil);
     expect(G.format('Cha', 2, 'Tên')).toBe('@');
@@ -684,20 +685,63 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(G.raw('Tổng quan').vals[0]).toEqual(['b']);
   });
 
-  it('menu có Mã kết nối; hộp thoại hiện <url>#<key> đúng dạng app nhận', () => {
+  it("fake nghiêm: không có dấu ' đầu thì =1+1 thành công thức, kể cả ô @; có dấu thì là chữ", async () => {
+    const { G } = boot();
+    G.evaluate("SpreadsheetApp.getActiveSpreadsheet().insertSheet('T')");
+    const rg = G.sh('T')!.getRange(1, 1, 1, 3);
+    rg.setNumberFormat('@');
+    rg.setValues([['=1+1', "'=1+1", "'x"]]);
+    expect(G.formula('T', 1, 1)).toBe('=1+1');
+    expect(G.formula('T', 1, 2)).toBe('');
+    expect(G.raw('T').vals[0].slice(1)).toEqual(['=1+1', 'x']);
+  });
+
+  it('menu có Mã kết nối và Đổi URL; lần đầu hỏi URL, sai bị từ chối, đúng được lưu và hiện <url>#<key>', () => {
     const { G, conn } = boot();
     G.call('onOpen');
     expect(G.menus).toHaveLength(1);
     expect(G.menus[0].name).toBe('Manager');
     expect(G.menus[0].items).toContainEqual(['Mã kết nối cho điện thoại', 'showConnection']);
+    expect(G.menus[0].items).toContainEqual(['Đổi URL ứng dụng web', 'changeWebAppUrl']);
+    for (const bad of [
+      'http://script.google.com/macros/s/X/exec',
+      'https://evil.example/exec',
+      'https://script.google.com/macros/s/X/dev',
+      '',
+    ]) {
+      G.answers.push(bad);
+      G.call('showConnection');
+    }
+    G.answers.push(null); // Hủy
     G.call('showConnection');
-    const html = G.dialogs[0].html;
+    expect(G.dialogs).toHaveLength(0);
+    expect(G.props.WEBAPP_URL).toBeUndefined();
+    expect(G.alerts).toHaveLength(4);
+    expect(G.prompts[0].text).toContain(
+      'Triển khai → Quản lý các bản triển khai → URL ứng dụng web',
+    );
+    G.answers.push(` ${FAKE_URL} `);
+    G.call('showConnection');
+    expect(G.props.WEBAPP_URL).toBe(FAKE_URL);
     const code = `${FAKE_URL}#${conn.key}`;
-    expect(html).toContain(code);
+    expect(G.dialogs[0].html).toContain(code);
     expect(parseConnection(code)).toEqual({ url: FAKE_URL, key: conn.key });
+    // Đã có URL: không hỏi lại.
+    const asked = G.prompts.length;
+    G.call('showConnection');
+    expect(G.prompts).toHaveLength(asked);
     G.call('resetKey');
     expect(G.props.APP_KEY).not.toBe(conn.key);
-    expect(G.dialogs[1].html).toContain(`${FAKE_URL}#${G.props.APP_KEY}`);
+    expect(G.dialogs[2].html).toContain(`${FAKE_URL}#${G.props.APP_KEY}`);
+    // Nhập lại URL khác.
+    const other = 'https://script.google.com/macros/s/FAKE2/exec';
+    G.answers.push(other);
+    G.call('changeWebAppUrl');
+    expect(G.props.WEBAPP_URL).toBe(other);
+    expect(G.dialogs[3].html).toContain(`${other}#${G.props.APP_KEY}`);
+    G.answers.push('rác');
+    G.call('changeWebAppUrl');
+    expect(G.props.WEBAPP_URL).toBe(other);
   });
 
   it('bản dựng: SPEC đúng bảng mẫu, không import/export, từ chối tên trang trùng hoặc dành riêng', () => {

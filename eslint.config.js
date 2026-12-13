@@ -40,14 +40,16 @@ export default tseslint.config(
         Session: 'readonly',
         HtmlService: 'readonly',
         Logger: 'readonly',
-        ScriptApp: 'readonly',
       },
     },
     rules: {
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { varsIgnorePattern: '^(doGet|doPost|onOpen|onEdit|showConnection|resetKey|MODULE)$' },
+        {
+          varsIgnorePattern:
+            '^(doGet|doPost|onOpen|onEdit|showConnection|changeWebAppUrl|resetKey|MODULE)$',
+        },
       ],
     },
   },

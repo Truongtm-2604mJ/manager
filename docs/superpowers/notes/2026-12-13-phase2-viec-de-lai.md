@@ -4,12 +4,18 @@ Ghi lại từ sổ theo dõi khi chốt phase 2 (2026-12-13), để các phase 
 
 ## Trước khi dùng Sheet thật (bước triển khai)
 
-Thử một lần trên Sheet nháp, không dùng dữ liệu thật. Môi trường giả lập không kiểm chứng được các điểm sau:
+Thử một lần trên Sheet nháp, không dùng dữ liệu thật. Môi trường giả lập không kiểm chứng được các điểm sau.
 
-- Ô định dạng `@` nhận `=1+1`, `-x`, `'q`, `+5`, `@a` và giữ nguyên chữ, không thành công thức.
-- `setNumberFormat('General')` được chấp nhận.
-- `hideColumns` và `isColumnHiddenByUser` chạy đúng trên cột Mã.
-- Danh sách thả xuống: `requireValueInRange` lấy vùng mở `F2:F` ở trang khác, kèm `setAllowInvalid(true)`. Nguồn danh sách đang cố định theo vị trí cột, cần chọn giới hạn an toàn.
+Đã thử trên Sheet thật, kết quả:
+
+- Cột Mã ẩn (`hideColumns`, `isColumnHiddenByUser`): ĐẠT.
+- Danh sách thả xuống `requireValueInRange` với vùng mở `F2:F` ở trang khác, kèm `setAllowInvalid(true)` (`ONE_OF_RANGE`): ĐẠT. Nguồn danh sách đang cố định theo vị trí cột, cần chọn giới hạn an toàn.
+- Định dạng `@` và `setNumberFormat('General')`: ĐẠT (đặt được, đọc lại đúng).
+- Ô `@` KHÔNG chặn công thức khi `setValues`: `=1+1` thành công thức (hiện `2`), `=Không phải công thức` thành `#ERROR!`, `'q +5 @a` mất dấu `'` đầu. Đã sửa bằng cách luôn thêm dấu `'` (xem Quyết định đã chốt).
+- Mã kết nối: `ScriptApp.getService().getUrl()` trong script gắn vào Sheet trả URL của bản triển khai khác (404). Đã đổi sang hỏi URL ứng dụng web ở lần đầu.
+
+Còn chưa thử:
+
 - `deleteRows`, `insertColumnAfter`/`insertColumnBefore` khi có hàng cố định ở đầu trang.
 - Dấu `Sửa lúc` của `onEdit` khớp múi giờ khi so với lúc bắt đầu snapshot (C1).
 
@@ -36,7 +42,7 @@ Thử một lần trên Sheet nháp, không dùng dữ liệu thật. Môi trư�
 
 ## Quyết định đã chốt (đổi so với kế hoạch)
 
-- Ô `@` không thêm dấu `'`, vì định dạng `@` đã chặn công thức, giống app cũ. Định dạng được đặt trước khi ghi giá trị.
+- Mọi chuỗi người dùng script ghi lên Sheet (ô `@` hay không, trang sửa được, trang xem, Hướng dẫn) luôn thêm một dấu `'` đứng đầu khi bắt đầu bằng `=`, `+`, `-`, `@` hoặc `'`, theo kết quả thử trên Sheet thật: định dạng `@` không chặn công thức khi `setValues`. Sheets coi dấu `'` là tiền tố nháy nên đọc lại ra chuỗi gốc. Phần sao lưu dùng ký tự đầu `~` thay thế. Định dạng `@` vẫn được đặt trước khi ghi giá trị.
 - Script ghi trang bằng thao tác gốc của Sheets: sửa dòng tại chỗ theo Mã, thêm dòng mới xuống cuối, `deleteRows` khi xóa, chèn cột khi cần. Sheet giữ thứ tự dòng của nó, không theo thứ tự trên máy. Script không bao giờ đụng cột người dùng tự thêm. Xóa một bản ghi thì xóa cả dòng, kể cả các ô người dùng thêm ở dòng đó.
 - Dòng gõ tay được khớp theo số dòng đọc được, vì digest bảo đảm Sheet chưa đổi. Script chỉ xóa dòng chưa có Mã khi app nêu tên dòng đó (`drop`).
 - Digest chỉ tính cột Mã, cột của app và cột kỹ thuật, nên công thức như `NOW()` ở cột người dùng không gây xung đột. `onEdit` chỉ ghi `Sửa lúc` khi sửa các cột đó.

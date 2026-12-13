@@ -519,6 +519,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
 
   it('NFR-SEC-02 kết nối: mã trong hộp thoại đúng dạng app nhận; ping đúng khóa; sai khóa bị từ chối', async () => {
     const w = await world();
+    w.G.answers.push(FAKE_URL);
     w.G.call('showConnection');
     const m = /https:\/\/script\.google\.com\/[^\s#<]+\/exec#[A-Za-z0-9_-]+/.exec(
       w.G.dialogs[0].html,
@@ -637,7 +638,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(ids(w.G, 'Cha')).toEqual(['p1', 'p2']);
   });
 
-  it('DAT-04 nội dung có =, +, -, @ ở đầu lên Sheet là chữ, về máy nguyên văn, lần hai không đổi', async () => {
+  it("DAT-04 nội dung có =, +, -, @, ' ở đầu lên Sheet (kèm dấu ' đầu) là chữ, về máy nguyên văn, lần hai không đổi", async () => {
     const data = seed();
     data.days[0].body = '=công thức\nDòng hai có "ngoặc"';
     data.parents[0].note = '+84 912 345';

@@ -1,9 +1,8 @@
 // Google Sheets + Apps Script giả lập để chạy đúng tệp `.gs` đã dựng trong node:vm.
 // Mô phỏng các hành vi thật của Sheets từng làm app vấp:
-// - ô '@' (chữ thuần) giữ nguyên chuỗi, kể cả '=' hay dấu nháy ở đầu (như fake của v1, khớp bản v1 đang chạy;
-//   thử thật trên Sheet đang chờ, xem task-5-report);
-// - ô không '@' tự đổi chuỗi thành ngày/số (`coerce`); ở đó chuỗi bắt đầu bằng '=' thành công thức
-//   (lưu chữ công thức dạng R1C1, đọc giá trị chỉ thấy kết quả), dấu nháy đầu giữ chuỗi là chữ;
+// - setValues ở MỌI ô (kể cả định dạng '@', đã thử trên Sheet thật): chuỗi bắt đầu '=' thành công thức
+//   (lưu chữ công thức dạng R1C1, đọc giá trị chỉ thấy kết quả); dấu ' đầu bị bỏ và phần còn lại là chữ thuần;
+// - ô không '@' tự đổi chuỗi thành ngày/số (`coerce`);
 // - ô lưu UTF-8: nửa cặp thay thế lẻ (emoji bị cắt đôi) thành U+FFFD;
 // - Sheet.clear() không xóa danh sách chọn (data validation).
 import vm from 'node:vm';
@@ -146,6 +145,10 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
   const sleeps: number[] = [];
   const menus: { name: string; items: [string, string][] }[] = [];
   const dialogs: { title: string; html: string }[] = [];
+  const prompts: { title: string; text: string }[] = [];
+  const alerts: string[] = [];
+  /** Câu trả lời xếp sẵn cho `ui.prompt`: chuỗi = bấm OK với chữ đó, null = bấm Hủy. */
+  const answers: (string | null)[] = [];
   const now = opts.now ?? (() => Date.now());
 
   /** Sheets tự đổi kiểu khi ghi giá trị vào ô. */
@@ -153,8 +156,8 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     if (raw === '' || raw == null) return undefined;
     if (typeof raw !== 'string') return raw as Val;
     const v = raw.replace(LONE_SURROGATE, '\uFFFD');
-    if (fmt === '@') return v;
     if (v.startsWith("'")) return v.slice(1);
+    if (fmt === '@') return v;
     let m: RegExpExecArray | null;
     if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], +m[3], state.tz);
     if ((m = /^(\d{4})-(\d{2})$/.exec(v))) return midnight(+m[1], +m[2], 1, state.tz);
@@ -261,10 +264,10 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         return range(+m[2], colNum(m[1]), last - +m[2] + 1, 1, r);
       },
     });
-    /** Ghi một ô như Sheets: chuỗi '=…' ở ô không '@' thành công thức. */
+    /** Ghi một ô như Sheets thật: chuỗi '=…' thành công thức ở mọi định dạng, kể cả '@'. */
     function write(i: number, j: number, x: unknown) {
       const fmt = at(s.fmts, i, j);
-      if (typeof x === 'string' && fmt !== '@' && x.startsWith('=')) {
+      if (typeof x === 'string' && x.startsWith('=')) {
         setF(i, j, a1ToR1C1(x, i + 1, j + 1));
         return;
       }
@@ -430,6 +433,19 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
         return b;
       },
       getUi: () => ({
+        ButtonSet: { OK_CANCEL: 'OK_CANCEL' },
+        Button: { OK: 'OK', CANCEL: 'CANCEL' },
+        prompt(title: string, text: string) {
+          prompts.push({ title, text });
+          const a = answers.length ? answers.shift()! : null;
+          return {
+            getSelectedButton: () => (a === null ? 'CANCEL' : 'OK'),
+            getResponseText: () => a ?? '',
+          };
+        },
+        alert(msg: string) {
+          alerts.push(msg);
+        },
         createMenu(name: string) {
           const m = { name, items: [] as [string, string][] };
           const b = {
@@ -490,7 +506,6 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
       }),
     },
     Session: { getScriptTimeZone: () => 'Asia/Ho_Chi_Minh' },
-    ScriptApp: { getService: () => ({ getUrl: () => FAKE_URL }) },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
       sleep(ms: number) {
@@ -543,6 +558,9 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     sleeps,
     menus,
     dialogs,
+    prompts,
+    alerts,
+    answers,
     /** Chạy mã (tệp .gs) trong môi trường Apps Script giả. */
     run(code: string): void {
       vm.runInContext(code, context);
@@ -555,7 +573,7 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     call(name: string, ...args: unknown[]): unknown {
       return fn(name)(...args);
     },
-    /** Mã kết nối như hộp thoại trong menu: tạo khóa nếu chưa có. */
+    /** Khóa kết nối (tạo nếu chưa có). URL do người dùng nhập qua `ui.prompt`, xem `answers`. */
     conn(): { url: string; key: string } {
       return { url: FAKE_URL, key: String(fn('getKey_')(true)) };
     },

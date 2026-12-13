@@ -63,12 +63,12 @@ function padRow_(r, w) {
   for (let i = 0; i < w; i++) o.push(r && r[i] != null ? r[i] : '');
   return o;
 }
-// Chỉ dùng cho ô KHÔNG định dạng '@' (ngày, số): chuỗi bắt đầu bằng = + - @ ở đó bị Sheets hiểu là
-// công thức, nên thêm dấu nháy. Ô '@' giữ nguyên chữ, không thêm gì (như bản v1 đang chạy).
-// TODO(triển khai): thử thật trên Sheet setValues([["=1+1","'x","-x"]]) vào ô '@' — đang chờ kết quả.
+// Mọi chuỗi người dùng ghi lên Sheet qua setValues: bắt đầu bằng = + - @ hoặc ' thì thêm một dấu ' đứng đầu.
+// Đã thử trên Sheet thật: định dạng '@' KHÔNG chặn công thức khi setValues ("=1+1" thành công thức, "'x" bị
+// bỏ dấu '), nên áp dụng cho mọi ô. Sheets coi dấu ' đầu là tiền tố nháy, getValues trả lại chuỗi gốc.
 function safe_(v) {
   if (v == null) return '';
-  return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v;
+  return typeof v === 'string' && /^[=+\-@']/.test(v) ? "'" + v : v;
 }
 // Dấu vân tay chữ: hai hàm băm 32 bit độc lập + độ dài.
 function hash_(s) {
@@ -275,14 +275,14 @@ function prepRows_(sh, cols, pos, from, count, fresh) {
     }
   });
 }
-// Ô gửi lên: ngày "YYYY-MM-DD" ở cột ngày thành ngày thật; ô '@' giữ nguyên chữ; ô khác chống công thức.
+// Ô gửi lên: ngày "YYYY-MM-DD" ở cột ngày thành ngày thật; mọi chuỗi khác qua safe_.
 function outRow_(cols, r, tz) {
   return cols.map(function (c, j) {
     const v = r && r[j] != null ? r[j] : '';
     if (c.type === 'date' && typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) {
       return Utilities.parseDate(v, tz, 'yyyy-MM-dd');
     }
-    return fmtOf_(c) === '@' ? v : safe_(v);
+    return safe_(v);
   });
 }
 function styleEdit_(sh, cols, pos) {
@@ -316,7 +316,9 @@ function buildFresh_(sh, cols, headers, rows) {
     return j;
   });
   // Tiêu đề trước: danh sách thả xuống tìm cột nguồn theo tiêu đề (kể cả cột cha cùng trang).
-  sh.getRange(1, 1, 1, w).setNumberFormat('@').setValues([headers]);
+  sh.getRange(1, 1, 1, w)
+    .setNumberFormat('@')
+    .setValues([headers.map(safe_)]);
   prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
   if (rows.length) sh.getRange(2, 1, rows.length, w).setValues(rows);
   styleEdit_(sh, cols, pos);
@@ -407,7 +409,7 @@ function writeEdit_(spec, t) {
     });
     sh.getRange(1, at + 1)
       .setNumberFormat('@')
-      .setValue(h);
+      .setValue(safe_(h));
     inserted = true;
   });
   const pos = headers.map(function (h) {
@@ -532,7 +534,7 @@ function writeView_(name, rows) {
     if (r && r.length > w) w = r.length;
   });
   const data = (rows || []).map(function (r) {
-    return padRow_(r, w);
+    return padRow_(r, w).map(safe_);
   });
   const h = hash_(JSON.stringify(data));
   if (existed && prop_('V_' + name) === h) return data.length;
@@ -810,32 +812,43 @@ function esc_(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
+const URL_RE = /^https:\/\/script\.google\.com\/[^\s#]+\/exec$/;
+// Hỏi URL ứng dụng web (URL do script tự suy ra có thể thuộc bản triển khai khác nên không dùng).
+function askUrl_() {
+  const ui = SpreadsheetApp.getUi();
+  const res = ui.prompt(
+    'URL ứng dụng web',
+    'Dán URL ứng dụng web: trong Apps Script chọn Triển khai → Quản lý các bản triển khai → URL ứng dụng web, rồi chép.',
+    ui.ButtonSet.OK_CANCEL,
+  );
+  if (res.getSelectedButton() !== ui.Button.OK) return '';
+  const u = String(res.getResponseText() || '').trim();
+  if (!URL_RE.test(u)) {
+    ui.alert('URL không hợp lệ: phải dạng https://script.google.com/.../exec');
+    return '';
+  }
+  setProp_('WEBAPP_URL', u);
+  return u;
+}
 function showConnection() {
+  let url = String(prop_('WEBAPP_URL') || '');
+  if (!URL_RE.test(url)) url = askUrl_();
+  if (!url) return;
   const key = getKey_(true);
-  const url = String(ScriptApp.getService().getUrl() || '');
   const code = url + '#' + key;
-  const js = function (v) {
-    return JSON.stringify(v).replace(/</g, '\\u003c');
-  };
   const html = HtmlService.createHtmlOutput(
     '<div style="font:14px sans-serif">' +
       '<p>Chép mã kết nối này, dán vào ô "Mã kết nối" trong app Manager. Giữ bí mật mã này.</p>' +
-      '<textarea id="c" rows="4" style="width:100%;font:12px monospace;box-sizing:border-box" readonly onfocus="this.select()">' +
+      '<textarea rows="4" style="width:100%;font:12px monospace;box-sizing:border-box" readonly onfocus="this.select()">' +
       esc_(code) +
-      '</textarea>' +
-      '<p style="color:#555">Nếu địa chỉ không kết thúc bằng /exec: trong Apps Script bấm Triển khai, Quản lý triển khai, ' +
-      'chép URL ứng dụng web rồi dán vào ô dưới.</p>' +
-      '<input id="u" style="width:100%;font:12px monospace;padding:6px;box-sizing:border-box" value="' +
-      esc_(url) +
-      '"></div>' +
-      '<script>var K=' +
-      js(key) +
-      ';document.getElementById("u").addEventListener("input",function(){' +
-      'var u=this.value.trim();document.getElementById("c").value=/^https:\\/\\/script\\.google\\.com\\/[^\\s#]+\\/exec$/.test(u)?u+"#"+K:"";});</script>',
+      '</textarea></div>',
   )
     .setWidth(520)
-    .setHeight(340);
+    .setHeight(260);
   SpreadsheetApp.getUi().showModalDialog(html, 'Mã kết nối cho điện thoại');
+}
+function changeWebAppUrl() {
+  if (askUrl_()) showConnection();
 }
 function resetKey() {
   PropertiesService.getScriptProperties().deleteProperty('APP_KEY');
@@ -850,6 +863,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu(MODULE.menu)
     .addItem('Mã kết nối cho điện thoại', 'showConnection')
+    .addItem('Đổi URL ứng dụng web', 'changeWebAppUrl')
     .addItem('Đổi khóa (thu hồi mã cũ)', 'resetKey')
     .addToUi();
 }
