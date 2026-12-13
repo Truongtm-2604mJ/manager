@@ -85,7 +85,12 @@ describe('goal', () => {
       name: '4b',
     });
     expect(edit.warnings).toEqual(['plan.goal.too_many']);
-    const three = await saveGoal(ctx, { id: 'x', cycleId: 'c1', group: 'self', name: 'y' });
+    const three = await saveGoal(ctx, {
+      id: other.goal.id,
+      cycleId: 'c1',
+      group: 'self',
+      name: 'y',
+    });
     expect(three.warnings).toEqual([]);
   });
 

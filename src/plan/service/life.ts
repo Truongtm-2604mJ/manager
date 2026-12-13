@@ -1,5 +1,6 @@
 // Cuộc sống: tầm nhìn, mốc, lĩnh vực, mục tiêu dài hạn và cây mục tiêu (FR-LIFE-01..05).
 import { AppError } from '../../core/errors';
+import type { BaseRecord } from '../../core/storage/types';
 import type { Ymd } from '../../core/util/date';
 import { newId } from '../../core/util/id';
 import { SUGGESTED_MILESTONES } from '../model/settings';
@@ -13,6 +14,7 @@ import type {
   Vision,
 } from '../model/types';
 import type { PlanCtx } from './context';
+import { existing } from './context';
 
 type NewMilestone = Omit<Milestone, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -25,7 +27,11 @@ const need = (v: string, code: string): string => {
 // ---- Tầm nhìn ----
 
 export async function setVision(ctx: PlanCtx, group: Group, text: string): Promise<Vision> {
-  const cur = ctx.store.all<Vision>('visions').find((v) => v.group === group);
+  const all = ctx.store.all<Vision>('visions', { includeTrashed: true });
+  const cur = all.find((v) => v.group === group && !v.deletedAt);
+  const old = all.find((v) => v.group === group && v.deletedAt);
+  if (!cur && old)
+    throw new AppError('record.trashed', `visions/${old.id}`, { table: 'visions', id: old.id });
   return ctx.store.put<Vision>('visions', { ...(cur ?? { id: newId('vs'), group }), text });
 }
 
@@ -66,9 +72,7 @@ export async function addMilestone(
 }
 
 function getOrThrow<T extends { id: string }>(ctx: PlanCtx, table: string, id: string): T {
-  const rec = ctx.store.get<never>(table, id) as T | undefined;
-  if (!rec) throw new AppError('record.not_found', `${table}/${id}`);
-  return rec;
+  return existing<BaseRecord>(ctx, table, id) as unknown as T;
 }
 
 export async function renameMilestone(ctx: PlanCtx, id: string, name: string): Promise<Milestone> {
@@ -151,11 +155,12 @@ export interface LongGoalInput {
   id?: string;
   group: Group;
   milestoneId: string;
-  areaId?: string;
-  parentId?: string;
+  /** Bỏ trống = giữ nguyên; `null` = gỡ (cùng cho `parentId`, `due`). */
+  areaId?: string | null;
+  parentId?: string | null;
   name: string;
   why?: string;
-  due?: Ymd;
+  due?: Ymd | null;
   status?: LongGoalStatus;
 }
 
@@ -164,6 +169,7 @@ const span = (m: Milestone): number => (m.years === null ? Infinity : m.years);
 
 export async function saveLongGoal(ctx: PlanCtx, input: LongGoalInput): Promise<LongGoal> {
   const { store } = ctx;
+  const cur = existing<LongGoal>(ctx, 'longGoals', input.id);
   if (input.group !== 'work' && input.group !== 'self')
     throw new AppError('plan.longgoal.group_required');
   if (!input.milestoneId) throw new AppError('plan.longgoal.milestone_required');
@@ -171,50 +177,61 @@ export async function saveLongGoal(ctx: PlanCtx, input: LongGoalInput): Promise<
   if (!ms) throw new AppError('plan.longgoal.milestone_required', input.milestoneId);
   const name = need(input.name, 'plan.longgoal.name_required');
   const all = store.all<LongGoal>('longGoals');
-  if (all.some((g) => g.id !== input.id && g.group === input.group && g.name === name)) {
+  if (all.some((g) => g.id !== cur?.id && g.group === input.group && g.name === name)) {
     throw new AppError('plan.longgoal.name_taken', name);
   }
+  const byId = new Map(all.map((g) => [g.id, g]));
 
-  if (input.parentId) {
+  // Giá trị hiệu lực: bỏ trống = giữ, null = gỡ. Cha thừa hưởng đã mất thì bỏ liên kết (như saveGoal).
+  let parentId: string | undefined;
+  if (input.parentId === undefined) {
+    parentId = cur?.parentId && byId.has(cur.parentId) ? cur.parentId : undefined;
+  } else {
+    parentId = input.parentId ?? undefined;
+  }
+  const areaId = input.areaId === undefined ? cur?.areaId : (input.areaId ?? undefined);
+  const due = input.due === undefined ? cur?.due : (input.due ?? undefined);
+
+  if (parentId) {
     // Không vòng: đi ngược từ cha, gặp chính mình là vòng.
-    const byId = new Map(all.map((g) => [g.id, g]));
     for (
-      let p = byId.get(input.parentId), n = 0;
+      let p = byId.get(parentId), n = 0;
       p && n <= all.length;
       p = byId.get(p.parentId ?? ''), n++
     ) {
-      if (p.id === input.id) throw new AppError('plan.longgoal.cycle', input.id);
+      if (cur && p.id === cur.id) throw new AppError('plan.longgoal.cycle', cur.id);
     }
-    if (input.id && input.parentId === input.id)
-      throw new AppError('plan.longgoal.cycle', input.id);
-    const parent = byId.get(input.parentId);
+    const parent = byId.get(parentId);
     const pms = parent && store.get<Milestone>('milestones', parent.milestoneId);
     if (!parent || !pms || parent.group !== input.group || !(span(pms) > span(ms))) {
-      throw new AppError('plan.longgoal.parent_shorter', input.parentId);
+      throw new AppError('plan.longgoal.parent_shorter', parentId);
     }
   }
-  // Con hiện có phải còn ngắn hơn mốc mới.
-  if (input.id) {
-    for (const c of all.filter((g) => g.parentId === input.id)) {
+  // Con hiện có phải cùng nhóm và còn ngắn hơn mốc mới.
+  if (cur) {
+    for (const c of all.filter((g) => g.parentId === cur.id)) {
       const cms = store.get<Milestone>('milestones', c.milestoneId);
-      if (cms && !(span(ms) > span(cms))) throw new AppError('plan.longgoal.parent_shorter', c.id);
+      if (c.group !== input.group || (cms && !(span(ms) > span(cms)))) {
+        throw new AppError('plan.longgoal.parent_shorter', c.id);
+      }
     }
   }
 
-  const cur = input.id ? store.get<LongGoal>('longGoals', input.id) : undefined;
   const next: LongGoal = {
     ...(cur ?? {}),
-    id: cur?.id ?? input.id ?? newId('lg'),
+    id: cur?.id ?? newId('lg'),
     group: input.group,
     milestoneId: input.milestoneId,
     name,
     why: input.why ?? cur?.why ?? '',
     status: input.status ?? cur?.status ?? 'active',
   } as LongGoal;
-  for (const k of ['areaId', 'parentId', 'due'] as const) {
-    if (input[k]) (next as unknown as Record<string, unknown>)[k] = input[k];
-    else delete next[k];
-  }
+  delete next.areaId;
+  delete next.parentId;
+  delete next.due;
+  if (areaId) next.areaId = areaId;
+  if (parentId) next.parentId = parentId;
+  if (due) next.due = due;
   return store.put<LongGoal>('longGoals', next);
 }
 
@@ -251,14 +268,20 @@ export function goalTree(ctx: PlanCtx, group?: Group): GoalTreeNode[] {
   const ids = new Set(lgs.map((g) => g.id));
   const ms = new Map(store.all<Milestone>('milestones').map((m) => [m.id, m]));
   const goals = store.all<Goal>('goals');
+  // Dài nhất trước; mốc thiếu xếp như 0 năm. So sánh tường minh vì Infinity - Infinity = NaN.
   const rank = (g: LongGoal): number => {
     const m = ms.get(g.milestoneId);
-    return m ? -span(m) : 0;
+    return m ? span(m) : 0;
+  };
+  const byRank = (a: LongGoal, b: LongGoal): number => {
+    const x = rank(a);
+    const y = rank(b);
+    return x === y ? 0 : x > y ? -1 : 1;
   };
   const sorted = (xs: LongGoal[]): LongGoal[] =>
     [...xs].sort(
       (a, b) =>
-        a.group.localeCompare(b.group) || rank(a) - rank(b) || a.name.localeCompare(b.name, 'vi'),
+        a.group.localeCompare(b.group) || byRank(a, b) || a.name.localeCompare(b.name, 'vi'),
     );
   const build = (g: LongGoal, depth: number): GoalTreeNode => ({
     group: g.group,

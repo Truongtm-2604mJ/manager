@@ -3,6 +3,7 @@ import { AppError } from '../../core/errors';
 import { isYmd, type Ymd } from '../../core/util/date';
 import type { DiaryEntry } from '../model/types';
 import type { PlanCtx } from './context';
+import { existingByKey } from './context';
 
 export const DIARY_TITLE_MAX = 120;
 export const DIARY_BODY_MAX = 10_000;
@@ -15,7 +16,7 @@ export async function saveDiary(
   patch: { title?: string; body?: string },
 ): Promise<DiaryEntry> {
   if (!isYmd(date)) throw new AppError('plan.diary.bad_date', date);
-  const cur = ctx.store.get<DiaryEntry>(STORE, date);
+  const cur = existingByKey<DiaryEntry>(ctx, STORE, date);
   const title = (patch.title ?? cur?.title ?? '').normalize('NFC');
   const body = (patch.body ?? cur?.body ?? '').normalize('NFC');
   if (title.length > DIARY_TITLE_MAX) {

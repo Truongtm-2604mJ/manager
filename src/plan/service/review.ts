@@ -12,7 +12,7 @@ import type {
   WeekReview,
 } from '../model/types';
 import type { PlanCtx } from './context';
-import { settings } from './context';
+import { existingByKey, settings } from './context';
 import { cycleEnd, suggestStart } from './cycle';
 import { goalProgress } from './goal';
 import { cycleScore, dayScore, WEEKS, type CycleScore, type Score } from './score';
@@ -40,7 +40,7 @@ export async function saveDayReview(
   date: Ymd,
   patch: DayReviewPatch,
 ): Promise<DayReview> {
-  const cur = ctx.store.get<DayReview>('dayReviews', date);
+  const cur = existingByKey<DayReview>(ctx, 'dayReviews', date);
   const next: Omit<DayReview, 'createdAt' | 'updatedAt'> = {
     id: date,
     date,
@@ -84,7 +84,7 @@ export async function saveWeekReview(
   getCycle(ctx, cycleId);
   checkWeek(week);
   const id = `${cycleId}:${week}`;
-  const cur = ctx.store.get<WeekReview>('weekReviews', id);
+  const cur = existingByKey<WeekReview>(ctx, 'weekReviews', id);
   const next: Omit<WeekReview, 'createdAt' | 'updatedAt'> = {
     id,
     cycleId,
@@ -146,7 +146,7 @@ export async function saveCycleReview(
   patch: CycleReviewPatch,
 ): Promise<CycleReview> {
   getCycle(ctx, cycleId);
-  const cur = ctx.store.get<CycleReview>('cycleReviews', cycleId);
+  const cur = existingByKey<CycleReview>(ctx, 'cycleReviews', cycleId);
   const next: Omit<CycleReview, 'createdAt' | 'updatedAt'> = {
     id: cycleId,
     cycleId,
@@ -163,7 +163,8 @@ export async function completeCycleReview(
   cycleId: string,
 ): Promise<{ suggestStart: Ymd }> {
   const cycle = getCycle(ctx, cycleId);
-  const cur = ctx.store.get<CycleReview>('cycleReviews', cycleId);
+  const cur = existingByKey<CycleReview>(ctx, 'cycleReviews', cycleId);
+  if (cur?.doneAt) return { suggestStart: suggestStart(ctx) }; // đã hoàn tất: không đổi dấu thời gian
   const at = nowIso(ctx.now());
   await ctx.store.batch((tx) => {
     tx.put<CycleReview>('cycleReviews', {

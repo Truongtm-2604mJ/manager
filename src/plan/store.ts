@@ -69,6 +69,7 @@ function validate(s: Settings): void {
     const t = s.thresholds[g];
     if (typeof t !== 'number' || !(t >= 0 && t <= 100)) bad(`thresholds.${g}`);
   }
+  if (!isHm(s.freeFrom)) bad('freeFrom');
   if (![15, 30, 60].includes(s.slotMinutes)) bad('slotMinutes');
   for (const w of s.workHours) {
     if (!isHm(w.start) || !isHm(w.end) || toMinutes(w.start) >= toMinutes(w.end)) {

@@ -5,6 +5,7 @@ import type { Hm } from '../../core/util/time';
 import { isHm } from '../../core/util/time';
 import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
+import { existing } from './context';
 import { planIndex } from './index';
 import { formatSteps, parseSteps } from './steps';
 
@@ -67,7 +68,7 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
     if (!Number.isInteger(d.week) || d.week < 1 || d.week > 12) {
       throw new AppError('plan.week.week', String(d.week));
     }
-    const cur = d.id ? store.get<WeekTask>('weekTasks', d.id) : undefined;
+    const cur = existing<WeekTask>(ctx, 'weekTasks', d.id);
     const name = (d.name ?? cur?.name ?? tactic.name).trim();
     if (!name) throw new AppError('plan.week.name_required');
     const start = d.start === undefined ? cur?.start : (d.start ?? undefined);

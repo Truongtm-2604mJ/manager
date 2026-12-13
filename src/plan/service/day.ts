@@ -14,7 +14,7 @@ import type {
   WeekTask,
 } from '../model/types';
 import type { PlanCtx } from './context';
-import { settings, today } from './context';
+import { existing, settings, today } from './context';
 import { planIndex } from './index';
 import { runningCycles, weekOf } from './cycle';
 
@@ -46,13 +46,13 @@ export async function saveDayTask(
   input: DayTaskInput,
 ): Promise<{ task: DayTask; warnings: string[] }> {
   const { store } = ctx;
+  const cur = existing<DayTask>(ctx, 'dayTasks', input.id);
   const wt = input.weekTaskId ? store.get<WeekTask>('weekTasks', input.weekTaskId) : undefined;
   if (!wt) throw new AppError('plan.day.week_task_required', input.weekTaskId);
   for (const h of [input.start, input.end]) if (!isHm(h)) throw new AppError('plan.day.time', h);
   if (toMinutes(input.end) <= toMinutes(input.start)) {
     throw new AppError('plan.day.end_before_start');
   }
-  const cur = input.id ? store.get<DayTask>('dayTasks', input.id) : undefined;
   const rec: Omit<DayTask, 'createdAt' | 'updatedAt'> = {
     id: cur?.id ?? input.id ?? newId('dt'),
     weekTaskId: wt.id,

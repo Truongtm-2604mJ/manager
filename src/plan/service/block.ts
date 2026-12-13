@@ -5,6 +5,7 @@ import type { Hm } from '../../core/util/time';
 import { isHm, toMinutes } from '../../core/util/time';
 import type { Block, BlockColor, Cycle, Weekday } from '../model/types';
 import type { PlanCtx } from './context';
+import { existing } from './context';
 
 export const BLOCK_PRESETS: { name: string; color: BlockColor }[] = [
   { name: 'Strategic', color: 'purple' },
@@ -26,6 +27,7 @@ export interface BlockInput {
 
 export async function saveBlock(ctx: PlanCtx, input: BlockInput): Promise<Block> {
   const { store } = ctx;
+  const cur = existing<Block>(ctx, 'blocks', input.id);
   if (!input.cycleId || !store.get<Cycle>('cycles', input.cycleId)) {
     throw new AppError('plan.block.cycle_required', input.cycleId);
   }
@@ -38,7 +40,6 @@ export async function saveBlock(ctx: PlanCtx, input: BlockInput): Promise<Block>
   if (toMinutes(input.end) <= toMinutes(input.start)) {
     throw new AppError('plan.block.end_before_start');
   }
-  const cur = input.id ? store.get<Block>('blocks', input.id) : undefined;
   return store.put<Block>('blocks', {
     id: cur?.id ?? input.id ?? newId('bl'),
     cycleId: input.cycleId,

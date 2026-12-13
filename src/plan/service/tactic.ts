@@ -5,6 +5,7 @@ import type { Hm } from '../../core/util/time';
 import type { Goal, Notify, Priority, Tactic, TacticKind, Weekday } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
+import { existing } from './context';
 
 export interface TacticInput {
   id?: string;
@@ -33,6 +34,7 @@ function getTactic(ctx: PlanCtx, id: string): Tactic {
 
 export async function saveTactic(ctx: PlanCtx, input: TacticInput): Promise<Tactic> {
   const { store } = ctx;
+  const cur = existing<Tactic>(ctx, 'tactics', input.id);
   if (!input.goalId || !store.get<Goal>('goals', input.goalId)) {
     throw new AppError('plan.tactic.goal_required', input.goalId);
   }
@@ -41,7 +43,6 @@ export async function saveTactic(ctx: PlanCtx, input: TacticInput): Promise<Tact
   if (!isWeek(input.fromWeek) || !isWeek(input.toWeek) || input.fromWeek > input.toWeek) {
     throw new AppError('plan.tactic.weeks', `${input.fromWeek}-${input.toWeek}`);
   }
-  const cur = input.id ? store.get<Tactic>('tactics', input.id) : undefined;
   const next: Omit<Tactic, 'createdAt' | 'updatedAt'> = {
     id: cur?.id ?? input.id ?? newId('ta'),
     goalId: input.goalId,

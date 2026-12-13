@@ -41,12 +41,12 @@ const TOP_DOWN = [
 const fk = (rec: BaseRecord, field: string): unknown =>
   (rec as unknown as Record<string, unknown>)[field];
 
-interface Node {
+export interface Node {
   table: string;
   rec: BaseRecord;
 }
 
-function collect(
+export function collect(
   store: RecordStore,
   table: string,
   id: string,
@@ -87,6 +87,9 @@ export async function trashCascade(
   table: string,
   id: string,
 ): Promise<Record<string, number>> {
+  const root = ctx.store.get<BaseRecord>(table, id, { includeTrashed: true });
+  if (!root) throw new AppError('record.not_found', `${table}/${id}`);
+  if (root.deletedAt) throw new AppError('record.trashed', `${table}/${id}`, { table, id });
   const nodes = collect(ctx.store, table, id, (r) => !r.deletedAt);
   await ctx.store.batch((tx) => {
     tx.trash(table, id);

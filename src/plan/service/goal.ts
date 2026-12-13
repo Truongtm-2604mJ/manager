@@ -4,6 +4,7 @@ import { newId } from '../../core/util/id';
 import type { Cycle, Goal, Group, LongGoal } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
+import { existing } from './context';
 
 /** Quá số này trong một nhóm thì cảnh báo (FR-GOAL-02). */
 const GOAL_SOFT_LIMIT = 3;
@@ -41,6 +42,7 @@ export async function saveGoal(
   input: GoalInput,
 ): Promise<{ goal: Goal; warnings: string[] }> {
   const { store } = ctx;
+  const cur = existing<Goal>(ctx, 'goals', input.id);
   if (!input.cycleId || !store.get<Cycle>('cycles', input.cycleId)) {
     throw new AppError('plan.goal.cycle_required', input.cycleId);
   }
@@ -52,8 +54,14 @@ export async function saveGoal(
     .all<Goal>('goals')
     .filter((g) => g.cycleId === input.cycleId && g.id !== input.id);
   if (others.some((g) => g.name === name)) throw new AppError('plan.goal.name_taken', name);
-  const cur = input.id ? store.get<Goal>('goals', input.id) : undefined;
-  const longGoalId = input.longGoalId === undefined ? cur?.longGoalId : input.longGoalId;
+  let longGoalId = input.longGoalId;
+  if (longGoalId === undefined) {
+    // Liên kết thừa hưởng đã mất (xóa từ máy khác): bỏ im lặng để còn sửa được mục tiêu.
+    longGoalId =
+      cur?.longGoalId && store.get<LongGoal>('longGoals', cur.longGoalId)
+        ? cur.longGoalId
+        : undefined;
+  }
   const areaId = input.areaId === undefined ? cur?.areaId : input.areaId;
   if (longGoalId) checkParent(ctx, input.group, longGoalId);
   const next: Omit<Goal, 'createdAt' | 'updatedAt'> = {

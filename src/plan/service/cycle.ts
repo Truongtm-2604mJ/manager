@@ -12,10 +12,9 @@ import {
 } from '../../core/util/date';
 import { newId } from '../../core/util/id';
 import type { Cycle, DayTask, Weekday } from '../model/types';
-import { trashCascade } from './cascade';
+import { collect, trashCascade } from './cascade';
 import type { PlanCtx } from './context';
-import { today } from './context';
-import { planIndex } from './index';
+import { existing, today } from './context';
 
 export type CycleStatus = 'upcoming' | 'running' | 'review' | 'closed';
 
@@ -95,14 +94,17 @@ export async function createCycle(ctx: PlanCtx, input: CycleInput): Promise<Cycl
   });
 }
 
-function dayTasksOf(ctx: PlanCtx, cycleId: string): DayTask[] {
-  const idx = planIndex(ctx.store);
-  return ctx.store.all<DayTask>('dayTasks').filter((d) => idx.cycleIdOf('dayTasks', d) === cycleId);
+/** Việc ngày của chu kỳ qua cây dây chuyền; `withTrashed` gồm cả việc trong thùng rác. */
+function dayTasksOf(ctx: PlanCtx, cycleId: string, withTrashed: boolean): DayTask[] {
+  return collect(ctx.store, 'cycles', cycleId, (r) => withTrashed || !r.deletedAt)
+    .filter((n) => n.table === 'dayTasks')
+    .map((n) => n.rec as DayTask);
 }
 
+/** Chỉ đếm việc còn sống; việc trong thùng rác vẫn được dời nhưng không hiện cho người dùng. */
 export function previewStartChange(ctx: PlanCtx, id: string, newStart: Ymd): { dayTasks: number } {
   void newStart; // dời đều theo độ lệch nên số việc không phụ thuộc ngày mới
-  return { dayTasks: dayTasksOf(ctx, id).length };
+  return { dayTasks: dayTasksOf(ctx, id, false).length };
 }
 
 export async function updateCycle(
@@ -110,8 +112,7 @@ export async function updateCycle(
   id: string,
   patch: Partial<CycleInput>,
 ): Promise<Cycle> {
-  const cur = ctx.store.get<Cycle>('cycles', id);
-  if (!cur) throw new AppError('record.not_found', `cycles/${id}`);
+  const cur = existing<Cycle>(ctx, 'cycles', id) as Cycle;
   const next: Cycle = { ...cur, ...patch };
   if (patch.name !== undefined) next.name = checkName(ctx, patch.name, id);
   let offset = 0;
@@ -119,7 +120,7 @@ export async function updateCycle(
     checkStart(patch.start);
     offset = diffDays(cur.start, patch.start);
   }
-  const moved = offset === 0 ? [] : dayTasksOf(ctx, id);
+  const moved = offset === 0 ? [] : dayTasksOf(ctx, id, true);
   let out = next;
   await ctx.store.batch((tx) => {
     out = tx.put<Cycle>('cycles', next);
