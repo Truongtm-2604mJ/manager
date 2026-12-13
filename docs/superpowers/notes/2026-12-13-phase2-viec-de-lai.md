@@ -23,17 +23,18 @@ Còn chưa thử:
 
 ## Phase 3 (nghiệp vụ Kế hoạch, nối app)
 
-- **Bắt buộc trước khi dùng PWA nhiều tab:** chặn tranh chấp giữa các tab bằng `navigator.locks` quanh đồng bộ, nhập và hoàn tác, rồi báo các tab nạp lại qua BroadcastChannel.
+- **Đã xong ở phase 3 (Task 7, `src/core/sync/guard.ts`)** — Bắt buộc trước khi dùng PWA nhiều tab: chặn tranh chấp giữa các tab bằng `navigator.locks` quanh đồng bộ, nhập và hoàn tác, rồi báo các tab nạp lại qua BroadcastChannel.
 - Dùng `sync.importData()` cho mọi đường nhập file, không tự ghép thứ tự các bước.
-- Xóa dây chuyền từ cha xuống con khi cha bị xóa (hook nghiệp vụ). Hiện tại, dòng con có cha bắt buộc sẽ bị từ chối nếu người dùng sửa nó trên Sheet.
-- Hoàn tác phải chờ lượt đồng bộ đang chạy xong (`inFlight`). Hiện undo có thể đọc phải bản an toàn đang ghi dở; không mất dữ liệu nhưng undo không có tác dụng.
-- Cờ `manual` bị bỏ khi gọi `syncNow` lúc đang có lượt đồng bộ chạy.
+- **Đã xong ở phase 3 (Task 2–6, `src/plan/service/cascade.ts`: `trashCascade`/`restoreCascade`/`afterSync`)** — Xóa dây chuyền từ cha xuống con khi cha bị xóa (hook nghiệp vụ). Hiện tại, dòng con có cha bắt buộc sẽ bị từ chối nếu người dùng sửa nó trên Sheet.
+- **Đã xong ở phase 3 (Task 7, engine `settle()`)** — Hoàn tác phải chờ lượt đồng bộ đang chạy xong (`inFlight`). Hiện undo có thể đọc phải bản an toàn đang ghi dở; không mất dữ liệu nhưng undo không có tác dụng.
+- **Đã xong ở phase 3 (Task 7)** — Cờ `manual` bị bỏ khi gọi `syncNow` lúc đang có lượt đồng bộ chạy.
 - Bản sao của bản ghi đã vào thùng rác bị bỏ qua mà không báo.
 - Dấu Xóa bị bỏ qua mà không ghi chú (Minor 7).
-- Bước của nhiệm vụ lưu dạng `[x] `: đọc qua một hàm chung, chấp nhận cả `[X]`, thiếu dấu cách và `[ ]`.
-- Kiểm tra vòng lặp cha–con của Mục tiêu dài hạn (hiện chỉ chặn trường hợp tự làm cha chính mình).
+- **Đã xong ở phase 3 (`src/plan/service/steps.ts`)** — Bước của nhiệm vụ lưu dạng `[x] `: đọc qua một hàm chung, chấp nhận cả `[X]`, thiếu dấu cách và `[ ]`.
+- **Đã xong ở phase 3 (`src/plan/service/life.ts` `saveLongGoal`)** — Kiểm tra vòng lặp cha–con của Mục tiêu dài hạn (hiện chỉ chặn trường hợp tự làm cha chính mình).
 - Ô kiểu bool trong cột chữ thành `Có`; ngày ISO có múi giờ thì bị bỏ phần lệch giờ.
-- Q-D1 (Mốc): trường đang dùng đúng theo spec 5.4, còn chờ chốt.
+- **Đã chốt (Q-D1):** người dùng giữ toàn bộ các mốc gợi ý (`1 năm`, `3 năm`, `5 năm`, `10 năm`, `Cả đời`).
+- **Đã chốt (Q-D2):** người dùng chấp nhận các giá trị mặc định của Cài đặt; đổi được trong Cài đặt.
 - Hiệu năng: không dùng lại bản lưu tạm khi trang có dòng trống hoặc dòng chỉ có cột người dùng.
 - Sửa riêng ô phạm vi (ví dụ chỉ đổi `Chu kỳ`) mà không sửa ô tên cha thì bị trả về như cũ. Trang Hướng dẫn đã dặn sửa cả hai ô.
 - Test cho trường hợp kv bị chặn (`blocked`).
