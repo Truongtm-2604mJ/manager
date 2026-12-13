@@ -7,6 +7,7 @@ import { memoryAdapter } from '../../../src/core/storage/memory';
 import { createRecordStore, type RecordStore } from '../../../src/core/storage/record-store';
 import type { BaseRecord, Snapshot } from '../../../src/core/storage/types';
 import { createSync } from '../../../src/core/sync/engine';
+import { guardSync } from '../../../src/core/sync/guard';
 import type { FetchFn } from '../../../src/core/sync/transport';
 import type { PulledTables } from '../../../src/core/sync/types';
 import { TABLES, TECH, addRow, col, rec, rowOf, setCell } from './fixtures';
@@ -193,6 +194,38 @@ describe('createSync', () => {
     expect(names(w.script)).toEqual(['A', 'B', 'C']);
     const bId = w.store.all<Parent>('parents').find((r) => r.name === 'B')!.id;
     expect(rowOf(w.script.tables, 'Cha', bId)).toBeTruthy();
+  });
+
+  it('NFR-REL-01 syncNow tách khỏi đối tượng vẫn chạy được, kể cả lượt tay nối sau lượt tự động', async () => {
+    const w = await setup({ parents: [A()] });
+    const { syncNow } = w.sync;
+    const auto = syncNow(CONN);
+    const manual = syncNow(CONN, { manual: true });
+    await auto;
+    expect((await manual).toSheet).toBeGreaterThanOrEqual(0);
+    expect(names(w.script)).toEqual(['A']);
+  });
+
+  it('NFR-REL-02 guardSync trên engine thật: đồng bộ gộp lượt, nhập file chờ đồng bộ xong, đồng bộ lại vẫn đúng', async () => {
+    const w = await setup({ parents: [A()] });
+    let posts = 0;
+    const g = guardSync(w.sync, {
+      lockName: 'manager-sync',
+      locks: null,
+      channel: { post: () => void posts++, onChange: () => () => {}, close() {} },
+    });
+    const r1 = g.syncNow(CONN);
+    const r2 = g.syncNow(CONN);
+    expect(r2).toBe(r1); // cùng một lượt
+    const imp = g.importData(snap({ parents: [rec('p9', { name: 'Z' })] }));
+    expect((await r1).toSheet).toBe(1);
+    expect(names(w.script)).toEqual(['A']); // nhập chờ lượt đồng bộ xong, không chen giữa
+    await imp;
+    expect(localNames(w.store)).toEqual(['Z']);
+    await g.syncNow(CONN);
+    expect(localNames(w.store)).toContain('Z');
+    expect(names(w.script)).toContain('Z');
+    expect(posts).toBeGreaterThanOrEqual(1);
   });
 
   it('không đổi gì → skipped, không gửi snapshot, dùng digest thay cho pull', async () => {

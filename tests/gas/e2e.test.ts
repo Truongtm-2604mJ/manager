@@ -1078,11 +1078,18 @@ describe('đầu-cuối: an toàn khi hoàn tác, nhập file, khôi phục', ()
     const w = await received();
     // Hoàn tác chờ lượt đang chạy xong rồi mới chạy (không thay dữ liệu giữa chừng).
     let undo!: Promise<string>;
+    const order: string[] = [];
     const r = await midSync(w, async () => {
-      undo = w.sync.undoLastSync();
+      undo = w.sync.undoLastSync().then((at) => {
+        order.push('undo');
+        return at;
+      });
     });
+    order.push('sync'); // lượt đồng bộ đã trả kết quả
     expect(r.superseded).toBeUndefined();
+    expect(order).toEqual(['sync']); // hoàn tác chưa chạy trước khi lượt đồng bộ xong
     await undo;
+    expect(order).toEqual(['sync', 'undo']);
     await w.run();
     for (const k of [1, 2, 3]) expect(w.G.find('Ngày', 'Mã', `2026-12-0${k}`)).toBeGreaterThan(0);
     expect(mine(w.store)).toHaveLength(3);

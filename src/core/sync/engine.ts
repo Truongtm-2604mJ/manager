@@ -492,7 +492,7 @@ export function createSync(cfg: SyncConfig): Sync {
     epoch += 1;
   }
 
-  return {
+  const api: Sync = {
     syncNow(conn, opts = {}) {
       // Một lần đồng bộ tại một thời điểm: gọi khi đang chạy → nhận lại đúng lần đang chạy.
       // Riêng gọi tay khi lượt đang chạy là lượt tự động: thêm đúng một lượt tay sau nó (để bản sao lưu
@@ -505,7 +505,7 @@ export function createSync(cfg: SyncConfig): Sync {
           .catch(() => undefined)
           .then(() => {
             followUp = null;
-            return this.syncNow(conn, { manual: true });
+            return api.syncNow(conn, { manual: true });
           });
         followUp = f;
         return f;
@@ -569,4 +569,5 @@ export function createSync(cfg: SyncConfig): Sync {
       return out;
     },
   };
+  return api;
 }
