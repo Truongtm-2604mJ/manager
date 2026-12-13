@@ -1,0 +1,111 @@
+// Nhiệm vụ tuần (FR-WEEK-01..03, FR-TACT-02). Đề xuất chỉ trả dữ liệu, chưa lưu.
+import { AppError } from '../../core/errors';
+import { newId } from '../../core/util/id';
+import type { Hm } from '../../core/util/time';
+import { isHm } from '../../core/util/time';
+import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
+import type { PlanCtx } from './context';
+import { planIndex } from './index';
+import { formatSteps, parseSteps } from './steps';
+
+export type WeekTaskDraft = Omit<WeekTask, 'id' | 'createdAt' | 'updatedAt'>;
+
+/** Nhiệm vụ đang hoạt động của chu kỳ có `fromWeek ≤ week ≤ toWeek` mà tuần đó chưa có việc tuần. */
+export function suggestWeek(ctx: PlanCtx, cycleId: string, week: number): WeekTaskDraft[] {
+  const idx = planIndex(ctx.store);
+  const have = new Set(
+    ctx.store
+      .all<WeekTask>('weekTasks')
+      .filter((w) => w.week === week)
+      .map((w) => w.tacticId),
+  );
+  return ctx.store
+    .all<Tactic>('tactics')
+    .filter(
+      (t) =>
+        t.active &&
+        t.fromWeek <= week &&
+        week <= t.toWeek &&
+        !have.has(t.id) &&
+        idx.cycleIdOf('tactics', t) === cycleId,
+    )
+    .map((t) => {
+      const d: WeekTaskDraft = {
+        tacticId: t.id,
+        week,
+        name: t.name,
+        desc: t.desc,
+        priority: t.priority,
+        steps: [],
+        days: [...t.days],
+      };
+      if (t.start) d.start = t.start;
+      if (t.end) d.end = t.end;
+      return d;
+    });
+}
+
+export interface WeekTaskInput {
+  id?: string;
+  tacticId: string;
+  week: number;
+  name?: string;
+  desc?: string;
+  priority?: Priority;
+  steps?: string[];
+  days?: Weekday[];
+  start?: Hm | null;
+  end?: Hm | null;
+}
+
+/** Lưu một lô; mọi bản nháp phải hợp lệ thì mới ghi (FR-WEEK-02). */
+export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Promise<WeekTask[]> {
+  const { store } = ctx;
+  const recs: Omit<WeekTask, 'createdAt' | 'updatedAt'>[] = drafts.map((d) => {
+    const tactic = d.tacticId ? store.get<Tactic>('tactics', d.tacticId) : undefined;
+    if (!tactic) throw new AppError('plan.week.tactic_required', d.tacticId);
+    if (!Number.isInteger(d.week) || d.week < 1 || d.week > 12) {
+      throw new AppError('plan.week.week', String(d.week));
+    }
+    const cur = d.id ? store.get<WeekTask>('weekTasks', d.id) : undefined;
+    const name = (d.name ?? cur?.name ?? tactic.name).trim();
+    if (!name) throw new AppError('plan.week.name_required');
+    const start = d.start === undefined ? cur?.start : (d.start ?? undefined);
+    const end = d.end === undefined ? cur?.end : (d.end ?? undefined);
+    for (const h of [start, end]) if (h && !isHm(h)) throw new AppError('plan.week.time', h);
+    const rec: Omit<WeekTask, 'createdAt' | 'updatedAt'> = {
+      id: cur?.id ?? d.id ?? newId('wt'),
+      tacticId: d.tacticId,
+      week: d.week,
+      name,
+      desc: d.desc ?? cur?.desc ?? tactic.desc,
+      priority: d.priority ?? cur?.priority ?? tactic.priority,
+      steps: d.steps ?? cur?.steps ?? [],
+      days: d.days ?? cur?.days ?? [...tactic.days],
+    };
+    if (start) rec.start = start;
+    if (end) rec.end = end;
+    return rec;
+  });
+  const out: WeekTask[] = [];
+  await store.batch((tx) => {
+    for (const r of recs) out.push(tx.put<WeekTask>('weekTasks', r));
+  });
+  return out;
+}
+
+/** Đánh dấu / bỏ đánh dấu một bước (FR-WEEK-03); trạng thái nằm trong chuỗi bước. */
+export async function toggleStep(
+  ctx: PlanCtx,
+  weekTaskId: string,
+  index: number,
+): Promise<WeekTask> {
+  const cur = ctx.store.get<WeekTask>('weekTasks', weekTaskId);
+  if (!cur) throw new AppError('record.not_found', `weekTasks/${weekTaskId}`);
+  const steps = parseSteps(cur.steps);
+  if (!Number.isInteger(index) || index < 0 || index >= steps.length) {
+    throw new AppError('plan.week.step_index', String(index));
+  }
+  steps[index] = { ...steps[index], done: !steps[index].done };
+  return ctx.store.put<WeekTask>('weekTasks', { ...cur, steps: formatSteps(steps) });
+}

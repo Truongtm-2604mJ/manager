@@ -1,0 +1,79 @@
+import { setTacticActive } from '../../../src/plan/service/tactic';
+import { saveWeekTasks, suggestWeek, toggleStep } from '../../../src/plan/service/week';
+import type { WeekTask } from '../../../src/plan/model/types';
+import { addTactic, code, setup } from './helpers5';
+
+describe('week', () => {
+  it('FR-WEEK-01 đề xuất từ nhiệm vụ đang hoạt động trong khoảng tuần', async () => {
+    const { ctx } = await setup();
+    const a = await addTactic(ctx, 'work', { name: 'A', fromWeek: 2, toWeek: 4, days: [1, 3] });
+    await addTactic(ctx, 'work', { name: 'B', fromWeek: 5, toWeek: 6 });
+    const c = await addTactic(ctx, 'self', { name: 'C', fromWeek: 1, toWeek: 12, start: '19:00' });
+    const got = suggestWeek(ctx, 'c1', 3);
+    expect(got.map((d) => d.name).sort()).toEqual(['A', 'C']);
+    const da = got.find((d) => d.tacticId === a.id)!;
+    expect(da).toMatchObject({ week: 3, priority: 'medium', days: [1, 3], steps: [] });
+    expect(got.find((d) => d.tacticId === c.id)!.start).toBe('19:00');
+    expect(suggestWeek(ctx, 'other', 3)).toEqual([]);
+    await saveWeekTasks(ctx, [da]);
+    expect(suggestWeek(ctx, 'c1', 3).map((d) => d.name)).toEqual(['C']);
+    expect(
+      suggestWeek(ctx, 'c1', 4)
+        .map((d) => d.name)
+        .sort(),
+    ).toEqual(['A', 'C']);
+  });
+
+  it('FR-TACT-02 nhiệm vụ tạm dừng không sinh đề xuất', async () => {
+    const { ctx } = await setup();
+    const t = await addTactic(ctx, 'work', { name: 'A' });
+    await setTacticActive(ctx, t.id, false);
+    expect(suggestWeek(ctx, 'c1', 1)).toEqual([]);
+    await setTacticActive(ctx, t.id, true);
+    expect(suggestWeek(ctx, 'c1', 1)).toHaveLength(1);
+  });
+
+  it('FR-WEEK-02 thêm tay phải có cha', async () => {
+    const { ctx, store } = await setup();
+    const t = await addTactic(ctx, 'work');
+    expect((await code(saveWeekTasks(ctx, [{ tacticId: '', week: 1, name: 'x' }]))).code).toBe(
+      'plan.week.tactic_required',
+    );
+    expect((await code(saveWeekTasks(ctx, [{ tacticId: 'nope', week: 1, name: 'x' }]))).code).toBe(
+      'plan.week.tactic_required',
+    );
+    // một bản nháp sai thì cả lô không được ghi
+    await code(
+      saveWeekTasks(ctx, [
+        { tacticId: t.id, week: 1, name: 'ok' },
+        { tacticId: 'nope', week: 1, name: 'x' },
+      ]),
+    );
+    expect(store.all('weekTasks')).toHaveLength(0);
+    const [a, b] = await saveWeekTasks(ctx, [
+      { tacticId: t.id, week: 1, name: 'một', desc: 'd', days: [2] },
+      { tacticId: t.id, week: 2 },
+    ]);
+    expect(b.name).toBe('T');
+    // cập nhật một phần: bỏ qua giữ nguyên, null xóa giờ
+    const [a2] = await saveWeekTasks(ctx, [
+      { id: a.id, tacticId: t.id, week: 1, start: '09:00', end: '10:00' },
+    ]);
+    expect(a2).toMatchObject({ name: 'một', desc: 'd', days: [2], start: '09:00' });
+    const [a3] = await saveWeekTasks(ctx, [{ id: a.id, tacticId: t.id, week: 1, start: null }]);
+    expect(a3.start).toBeUndefined();
+    expect(a3.end).toBe('10:00');
+  });
+
+  it('FR-WEEK-03 đánh dấu bước, trạng thái qua parseSteps', async () => {
+    const { ctx, store } = await setup();
+    const t = await addTactic(ctx, 'work');
+    const [w] = await saveWeekTasks(ctx, [{ tacticId: t.id, week: 1, steps: ['một', '[x] hai'] }]);
+    const a = await toggleStep(ctx, w.id, 0);
+    expect(a.steps).toEqual(['[x] một', '[x] hai']);
+    const b = await toggleStep(ctx, w.id, 1);
+    expect(b.steps).toEqual(['[x] một', 'hai']);
+    expect(store.get<WeekTask>('weekTasks', w.id)!.steps).toEqual(['[x] một', 'hai']);
+    expect((await code(toggleStep(ctx, w.id, 2))).code).toBe('plan.week.step_index');
+  });
+});
