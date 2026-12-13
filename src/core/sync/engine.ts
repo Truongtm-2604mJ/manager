@@ -90,6 +90,8 @@ export interface Sync {
   undoLastSync(): Promise<string>;
   restoreFromSheet(conn: Connection): Promise<void>;
   forgetSyncState(): Promise<void>;
+  /** Thay toàn bộ dữ liệu (nhập, khôi phục): xóa mốc trước, rồi mới thay dữ liệu. */
+  importData(data: Snapshot): Promise<void>;
   markDirty(): Promise<void>;
   status(): Promise<SyncStatus>;
 }
@@ -122,10 +124,24 @@ function plain(t: PulledTables): PulledTables {
   for (const [k, v] of Object.entries(t)) out[k] = { headers: v.headers, rows: v.rows };
   return out;
 }
-function hasRowWithoutId(t: PulledTables): boolean {
+/**
+ * Bản đã lưu chỉ dùng lại được khi không dòng nào có thể kéo theo số dòng nguồn: số dòng của bản đã lưu
+ * là thứ tự trong máy, không phải thứ tự thật trên Sheet. Dòng chưa có Mã, Mã trùng hoặc có ghi chú đồng bộ
+ * (dòng bị từ chối) đều cần số dòng thật của lần pull.
+ */
+function needsRealLines(t: PulledTables): boolean {
   return Object.values(t).some((v) => {
-    const i = v.headers.map((h) => String(h ?? '').trim()).indexOf(TECH.id);
-    return i >= 0 && v.rows.some((r) => String(r[i] ?? '').trim() === '');
+    const head = v.headers.map((h) => String(h ?? '').trim());
+    const i = head.indexOf(TECH.id);
+    if (i < 0) return false;
+    const n = head.indexOf(TECH.note);
+    const ids = new Set<string>();
+    return v.rows.some((r) => {
+      const id = String(r[i] ?? '').trim();
+      if (id === '' || ids.has(id)) return true;
+      ids.add(id);
+      return n >= 0 && String(r[n] ?? '').trim() !== '';
+    });
   });
 }
 function sameTables(a: PulledTables, b: PulledTables): boolean {
@@ -196,6 +212,8 @@ export function createSync(cfg: SyncConfig): Sync {
   /** Tăng mỗi lần markDirty: đồng bộ chỉ xóa cờ dirty khi không có sửa nào sau lúc bắt đầu. */
   let dirtySeq = 0;
   let inFlight: Promise<SyncResult> | null = null;
+  /** Tăng khi mốc bị xóa hoặc thay (quên, hoàn tác, nhập): đồng bộ đang chạy thôi ghi mốc, như với `gen`. */
+  let epoch = 0;
 
   /** Cập nhật `sync.state` tuần tự (đọc–sửa–ghi không mất cập nhật). */
   let stateTail: Promise<unknown> = Promise.resolve();
@@ -236,6 +254,7 @@ export function createSync(cfg: SyncConfig): Sync {
   }
 
   async function forgetSyncState(): Promise<void> {
+    epoch += 1;
     await Promise.all([kv.del(SYNC_KEYS.base), kv.del(SYNC_KEYS.safety), kv.del(SYNC_KEYS.cache)]);
     await markDirty();
   }
@@ -245,7 +264,9 @@ export function createSync(cfg: SyncConfig): Sync {
     manual: boolean,
     gen0: number,
     seq0: number,
+    epoch0: number,
   ): Promise<SyncResult> {
+    const stale = (): boolean => store.gen() !== gen0 || epoch !== epoch0;
     const superseded = (rp: MergeReport = emptyReport()): SyncResult => ({
       ...rp,
       changedPhone: 0,
@@ -262,8 +283,8 @@ export function createSync(cfg: SyncConfig): Sync {
       let pulled: { tables: PulledTables; digest: string; version: string } | null = null;
       if (attempt === 0) {
         const cache = await kv.get<PullCache>(SYNC_KEYS.cache);
-        // Bản đã lưu chỉ dùng được khi mọi dòng đều có Mã: dòng chưa có Mã cần số dòng thật của lần pull.
-        if (cache?.digest && !hasRowWithoutId(cache.tables)) {
+        // Bản đã lưu không dùng khi có dòng cần số dòng thật của lần pull (xem needsRealLines).
+        if (cache?.digest && !needsRealLines(cache.tables)) {
           const dj = await call(conn, { action: 'digest', names }, budget);
           if (dj.digest === cache.digest) {
             pulled = { tables: cache.tables, digest: cache.digest, version: str(dj.version) };
@@ -284,7 +305,7 @@ export function createSync(cfg: SyncConfig): Sync {
       await store.batch(() => undefined);
 
       // 2) Gộp (đồng bộ, không await giữa kiểm gen và đọc máy).
-      if (store.gen() !== gen0) return superseded();
+      if (stale()) return superseded();
       const local: Record<string, BaseRecord[]> = {};
       const trashed: Record<string, BaseRecord[]> = {};
       const seen = new Map<string, string>();
@@ -334,7 +355,7 @@ export function createSync(cfg: SyncConfig): Sync {
         st0.lastFull === full &&
         sameTables(pulled.tables, res.tables)
       ) {
-        if (store.gen() !== gen0) return superseded(rp);
+        if (stale()) return superseded(rp);
         await kv.set(SYNC_KEYS.base, res.base);
         await updateState((s) => ({
           lastOk: at,
@@ -365,7 +386,9 @@ export function createSync(cfg: SyncConfig): Sync {
         if (fullSend || !sameOne(pulled.tables[k], res.tables[k])) sendTables[k] = res.tables[k];
       }
       const backupSame = st0.lastBackupHash === bh;
-      const sendBackup = !backupSame && (manual || st0.lastBackupDay !== today);
+      // Máy chưa có mốc (máy trống, hoặc vừa nhập/khôi phục): không thay bản sao lưu trên Sheet, vì bản đó
+      // có thể là bản đầy đủ duy nhất. Sheet chưa có bản nào thì `need_backup` vẫn buộc gửi.
+      const sendBackup = base0 !== null && !backupSame && (manual || st0.lastBackupDay !== today);
       const payload: Record<string, unknown> = {
         action: 'snapshot',
         digest: pulled.digest,
@@ -381,7 +404,7 @@ export function createSync(cfg: SyncConfig): Sync {
       else payload.keepBackup = true;
 
       // 5) Gửi Sheet trước (NFR-REL-03), rồi mới ghi về máy.
-      if (store.gen() !== gen0) return superseded(rp);
+      if (stale()) return superseded(rp);
       let snap: Record<string, unknown>;
       try {
         try {
@@ -399,14 +422,14 @@ export function createSync(cfg: SyncConfig): Sync {
 
       // 6) Bản an toàn trước (dữ liệu + mốc trước lần này), rồi ghi lô, rồi mới lưu mốc.
       //    Trước mỗi bước đều kiểm gen: dữ liệu đã bị thay (nhập/hoàn tác/khôi phục) thì không ghi gì thêm.
-      if (store.gen() !== gen0) return superseded(rp);
+      if (stale()) return superseded(rp);
       if (changed > 0) {
         await store.batch(() => undefined); // chờ các ghi đang xếp hàng để bản an toàn đúng hiện trạng
-        if (store.gen() !== gen0) return superseded(rp);
+        if (stale()) return superseded(rp);
         const safety: Safety = { at, data: store.snapshot(), base: base0 };
         await kv.set(SYNC_KEYS.safety, safety);
       }
-      if (store.gen() !== gen0) return superseded(rp);
+      if (stale()) return superseded(rp);
       if (res.ops.length > 0) {
         // Một batch duy nhất; bỏ qua bản ghi người dùng vừa sửa trong lúc chờ.
         await store.batch((tx) => {
@@ -419,7 +442,7 @@ export function createSync(cfg: SyncConfig): Sync {
       }
 
       // 7) Mốc lưu cuối cùng.
-      if (store.gen() !== gen0) return superseded(rp);
+      if (stale()) return superseded(rp);
       const sentBackup = typeof payload.backup === 'string';
       const digest = str(snap.digest);
       const writes: Promise<void>[] = [];
@@ -451,15 +474,24 @@ export function createSync(cfg: SyncConfig): Sync {
     throw new AppError('sync.conflict');
   }
 
+  async function importData(data: Snapshot): Promise<void> {
+    // Mốc xóa trước, dữ liệu thay sau: thay lỗi thì lần sau là lần đầu (Sheet thắng, không xóa gì).
+    // Thứ tự nằm ở một chỗ này để nơi gọi không thể làm sai.
+    await forgetSyncState();
+    await store.replaceAll(data);
+    epoch += 1;
+  }
+
   return {
     syncNow(conn, opts = {}) {
       // Một lần đồng bộ tại một thời điểm: gọi khi đang chạy → nhận lại đúng lần đang chạy.
       if (inFlight) return inFlight;
       const gen0 = store.gen();
       const seq0 = dirtySeq;
+      const epoch0 = epoch;
       const p = (async () => {
         try {
-          return await run(conn, !!opts.manual, gen0, seq0);
+          return await run(conn, !!opts.manual, gen0, seq0, epoch0);
         } catch (e) {
           const at = nowIso(now());
           await updateState(() => ({ lastError: { at, message: messageOf(e) } })).catch(
@@ -477,9 +509,13 @@ export function createSync(cfg: SyncConfig): Sync {
     async undoLastSync() {
       const sf = await kv.get<Safety>(SYNC_KEYS.safety);
       if (!sf) throw new AppError('sync.no_safety');
-      const replaced = store.replaceAll(sf.data);
-      await (sf.base ? kv.set(SYNC_KEYS.base, sf.base) : kv.del(SYNC_KEYS.base));
-      await replaced;
+      // Xóa mốc TRƯỚC khi thay dữ liệu: nếu thay hoặc ghi mốc lỗi giữa chừng, lần sau là lần đầu
+      // (Sheet thắng, không dòng nào bị xóa khỏi Sheet).
+      epoch += 1;
+      await kv.del(SYNC_KEYS.base);
+      await store.replaceAll(sf.data);
+      epoch += 1;
+      if (sf.base) await kv.set(SYNC_KEYS.base, sf.base);
       // Dùng một lần: hoàn tác lần nữa không được đưa lại cặp dữ liệu + mốc cũ.
       await kv.del(SYNC_KEYS.safety);
       await markDirty();
@@ -490,10 +526,10 @@ export function createSync(cfg: SyncConfig): Sync {
       const j = await call(conn, { action: 'restore' }, { busy: 0 });
       if (typeof j.backup !== 'string' || j.backup === '') throw new AppError('sync.no_backup');
       const data = parseBackup(j.backup, cfg.backup);
-      // replaceAll tăng gen ngay (đồng bộ đang chạy sẽ thôi ghi); mốc cũ xóa trước khi chờ thay xong,
-      // để nếu thay lỗi thì lần sau vẫn là lần đầu (Sheet thắng, không xóa gì).
-      await Promise.all([store.replaceAll(data), forgetSyncState()]);
+      await importData(data);
     },
+
+    importData,
 
     forgetSyncState,
     markDirty,

@@ -200,7 +200,7 @@ describe('createSync', () => {
     const pulls = w.script.count('pull');
     const r = await w.sync.syncNow(CONN);
     expect(r.skipped).toBe(true);
-    expect(w.script.count('snapshot')).toBe(1);
+    expect(w.script.count('snapshot')).toBe(2);
     expect(w.script.count('pull')).toBe(pulls);
     expect(w.script.count('digest')).toBe(1);
   });
@@ -231,7 +231,7 @@ describe('createSync', () => {
     w.tick(24 * 3600 * 1000);
     const r = await w.sync.syncNow(CONN);
     expect(r.skipped).toBeFalsy();
-    expect(w.script.count('snapshot')).toBe(2);
+    expect(w.script.count('snapshot')).toBe(3);
   });
 
   it('FR-DATA-06 hoàn tác lần nhận trả cả dữ liệu lẫn mốc; đồng bộ sau đó không xóa dòng nào trên Sheet', async () => {
@@ -274,7 +274,7 @@ describe('createSync', () => {
     };
     const r = await w.sync.syncNow(CONN);
     expect(r.superseded).toBe(true);
-    expect(w.script.count('snapshot')).toBe(1);
+    expect(w.script.count('snapshot')).toBe(2);
     expect(localNames(w.store)).toEqual(['Z']);
     expect(await w.kv.get('sync.base')).toBeUndefined();
     expect(await w.kv.get('sync.safety')).toBeUndefined();
@@ -471,10 +471,10 @@ describe('createSync', () => {
     await w.store.put<Parent>('parents', { ...A(), note: 'n' });
     await w.sync.syncNow(CONN);
     const snaps = w.script.reqs.filter((r) => r.action === 'snapshot');
-    expect(snaps).toHaveLength(3);
-    expect(snaps[1].keepBackup).toBe(true);
-    expect(snaps[1].backup).toBeUndefined();
-    expect(typeof snaps[2].backup).toBe('string');
+    expect(snaps).toHaveLength(4);
+    expect(snaps[2].keepBackup).toBe(true);
+    expect(snaps[2].backup).toBeUndefined();
+    expect(typeof snaps[3].backup).toBe('string');
     const parsed = JSON.parse(w.script.backup!) as { data: { parents: { note?: string }[] } };
     expect(parsed.data.parents[0].note).toBe('n');
   });
@@ -500,7 +500,7 @@ describe('createSync', () => {
     // Ngày mới, dữ liệu không đổi → không gửi.
     w.tick(24 * 3600 * 1000);
     await w.sync.syncNow(CONN);
-    expect(w.script.count('snapshot')).toBe(4);
+    expect(w.script.count('snapshot')).toBe(5);
     expect(sent()).toBe(false);
 
     // Dữ liệu đổi, cùng ngày đó lần đầu gửi → gửi.
@@ -514,7 +514,7 @@ describe('createSync', () => {
     await w.store.put<Parent>('parents', { ...A(), note: '3' });
     await w.sync.markDirty();
     await w.sync.syncNow(CONN, { manual: true });
-    expect(w.script.count('snapshot')).toBe(6);
+    expect(w.script.count('snapshot')).toBe(7);
     expect(sent()).toBe(false);
   });
 
@@ -530,7 +530,7 @@ describe('createSync', () => {
     await w.store.remove('children', 'c1');
     await w.sync.markDirty();
     await w.sync.syncNow(CONN, { manual: true });
-    expect(w.script.count('snapshot')).toBe(3);
+    expect(w.script.count('snapshot')).toBe(4);
     expect(typeof w.script.last('snapshot').backup).toBe('undefined');
   });
 
@@ -584,7 +584,7 @@ describe('createSync', () => {
     await w.sync.markDirty();
     const r = await w.sync.syncNow(CONN);
     expect(r.skipped).toBeFalsy();
-    expect(w.script.count('snapshot')).toBe(2);
+    expect(w.script.count('snapshot')).toBe(3);
   });
 
   it('NFR-REL-01 sửa trong máy lúc chờ snapshot không bị ghi đè; lần sau lên Sheet', async () => {
@@ -759,11 +759,101 @@ describe('createSync', () => {
     release();
     await p1;
     expect(w.script.count('pull')).toBe(1);
-    expect(w.script.count('snapshot')).toBe(1);
+    expect(w.script.count('snapshot')).toBe(2);
     // Xong rồi thì lần gọi sau chạy lần mới.
     w.script.before = undefined;
     await w.sync.markDirty();
     await w.sync.syncNow(CONN);
-    expect(w.script.count('snapshot')).toBe(2);
+    expect(w.script.count('snapshot')).toBe(3);
+  });
+  it('NFR-REL-01 hoàn tác: ghi mốc lỗi sau khi thay dữ liệu → lần sau là lần đầu, không dòng nào bị xóa khỏi Sheet', async () => {
+    const mem = memoryKv();
+    let failBase = false;
+    const kv: KeyValue = {
+      get: (k) => mem.get(k),
+      del: (k) => mem.del(k),
+      set: (k, v) =>
+        failBase && k === 'sync.base' ? Promise.reject(new Error('quota')) : mem.set(k, v),
+    };
+    const w = await setup({ parents: [A()] }, { kv });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    addRow(w.script.tables, 'Cha', { Tên: 'B' }); // dòng chỉ có trên Sheet, máy nhận về rồi hoàn tác
+    await w.sync.syncNow(CONN);
+    expect(localNames(w.store)).toEqual(['A', 'B']);
+    failBase = true;
+    await expect(w.sync.undoLastSync()).rejects.toThrow('quota');
+    failBase = false;
+    expect(localNames(w.store)).toEqual(['A']);
+    expect(await mem.get('sync.base')).toBeUndefined(); // mốc cũ (có B) không còn
+    w.tick();
+    const r = await w.sync.syncNow(CONN);
+    expect(r.deleted).toBe(0);
+    expect(names(w.script)).toEqual(['A', 'B']); // B vẫn còn trên Sheet
+    expect(localNames(w.store)).toEqual(['A', 'B']);
+  });
+
+  it('NFR-REL-01 importData: thay dữ liệu lỗi sau khi xóa mốc → lần sau là lần đầu, Sheet không mất dòng', async () => {
+    const w = await setup({ parents: [A(), rec('p2', { name: 'B' })] });
+    await w.sync.syncNow(CONN);
+    expect(await w.kv.get('sync.base')).toBeTruthy();
+    const real = w.store.replaceAll.bind(w.store);
+    w.store.replaceAll = () => Promise.reject(new Error('đĩa đầy'));
+    await expect(w.sync.importData(snap({ parents: [rec('p9', { name: 'Z' })] }))).rejects.toThrow(
+      'đĩa đầy',
+    );
+    w.store.replaceAll = real;
+    expect(await w.kv.get('sync.base')).toBeUndefined();
+    expect(await w.kv.get('sync.cache')).toBeUndefined();
+    // Máy trống sau một lần nhập lỗi nửa chừng cũng không xóa gì trên Sheet.
+    await w.store.remove('parents', 'p2');
+    w.tick();
+    const r = await w.sync.syncNow(CONN);
+    expect(r.deleted).toBe(0);
+    expect(names(w.script)).toEqual(['A', 'B']);
+  });
+
+  it('FR-DATA-08 importData thay dữ liệu và xóa mốc theo đúng thứ tự', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    const order: string[] = [];
+    const del = w.kv.del.bind(w.kv);
+    w.kv.del = async (k) => {
+      if (k === 'sync.base') order.push('del base');
+      return del(k);
+    };
+    const real = w.store.replaceAll.bind(w.store);
+    w.store.replaceAll = (d) => {
+      order.push('replaceAll');
+      return real(d);
+    };
+    await w.sync.importData(snap({ parents: [rec('p9', { name: 'Z' })] }));
+    expect(order).toEqual(['del base', 'replaceAll']);
+    expect(localNames(w.store)).toEqual(['Z']);
+  });
+
+  it('NFR-REL-01 mốc bị quên trong lúc đồng bộ đang chạy (dù chưa thay dữ liệu) → superseded, không ghi lại mốc cũ', async () => {
+    const w = await setup({ parents: [A()] });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    await w.store.put<Parent>('parents', { ...A(), note: 'x' });
+    w.script.before = async (req) => {
+      if (req.action !== 'snapshot') return;
+      w.script.before = undefined;
+      await w.sync.forgetSyncState();
+    };
+    const r = await w.sync.syncNow(CONN);
+    expect(r.superseded).toBe(true);
+    expect(await w.kv.get('sync.base')).toBeUndefined();
+  });
+
+  it('FR-DATA-08 máy chưa có mốc đồng bộ trước: gửi keepBackup, không thay bản sao lưu trên Sheet', async () => {
+    const w = await setup({ parents: [A()] });
+    w.script.backup = '{"cũ":"đầy đủ"}';
+    await w.sync.syncNow(CONN);
+    expect(w.script.last('snapshot').keepBackup).toBe(true);
+    expect(w.script.last('snapshot').backup).toBeUndefined();
+    expect(w.script.backup).toBe('{"cũ":"đầy đủ"}');
+    expect(w.script.count('snapshot')).toBe(1);
   });
 });

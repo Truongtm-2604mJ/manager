@@ -153,6 +153,25 @@ function digest_(tables) {
   return hash_(JSON.stringify(out));
 }
 
+// Có ô "Sửa lúc" nào từ `t0` (chuỗi ISO) trở đi không: có sửa tay trong lúc script đang ghi.
+function editedSince_(tables, t0) {
+  return Object.keys(tables).some(function (n) {
+    const t = tables[n];
+    const si = t.headers
+      .map(function (h) {
+        return String(h).trim();
+      })
+      .indexOf(SPEC.tech.stamp);
+    return (
+      si >= 0 &&
+      t.rows.some(function (r) {
+        const v = String(r[si] == null ? '' : r[si]);
+        return v !== '' && v >= t0;
+      })
+    );
+  });
+}
+
 // ---------- ghi trang sửa được ----------
 function colTypes_(spec, headers) {
   const byHeader = {};
@@ -419,6 +438,7 @@ function writeEdit_(spec, t) {
   const target = out.map(function (_r, n) {
     const l = Number(lines[n]) || 0;
     if (l < 2 || l - 2 >= cur.length || used[l - 2]) return -1;
+    if (!cur[l - 2].some(nonEmpty_)) return -1; // dòng trống: gợi ý đã cũ
     const m = String(cur[l - 2][0]).trim();
     if (m && (byId[m] || []).length < 2) return -1;
     used[l - 2] = true;
@@ -602,6 +622,7 @@ function pull_(req) {
 function snapshot_(req) {
   if (!req.tables || typeof req.tables !== 'object')
     return { ok: false, error: 'Thiếu dữ liệu bảng.' };
+  const t0 = new Date().toISOString();
   const names = names_(req);
   const cur = readTables_(names);
   if (typeof req.digest === 'string' && req.digest !== '' && digest_(cur) !== req.digest) {
@@ -630,12 +651,15 @@ function snapshot_(req) {
       ? writeBackup_(req.backup, req.at)
       : backupCount_(ss_().getSheetByName(BACKUP_SHEET));
   order_([GUIDE_SHEET].concat(views, EDIT_NAMES));
+  // Dấu vân tay sau khi ghi chỉ đáng tin khi không ai sửa tay trong lúc script chạy: một ô Sửa lúc mới hơn
+  // lúc bắt đầu nghĩa là bản app vừa gửi đã thiếu sửa đó, nên trả rỗng để app không giữ bản đã lưu.
+  const after = readTables_(names);
   return {
     ok: true,
     version: SPEC.version,
     counts: counts,
     chunks: chunks,
-    digest: digest_(readTables_(names)),
+    digest: editedSince_(after, t0) ? '' : digest_(after),
   };
 }
 function order_(names) {

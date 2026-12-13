@@ -142,7 +142,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     const r = await w.run();
     expect(r.skipped).toBe(true);
     expect(r.changedPhone + r.fromSheet + r.created).toBe(0);
-    expect(w.snaps()).toHaveLength(1);
+    expect(w.snaps()).toHaveLength(2);
   });
 
   it('FR-DATA-03 Sheet sửa, máy không sửa → máy nhận', async () => {
@@ -465,7 +465,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     };
     w.tick();
     await w.run();
-    expect(w.snaps()).toHaveLength(3); // lần đầu, lần bị conflict, lần làm lại
+    expect(w.snaps()).toHaveLength(4); // lần đầu (gói không kèm bản sao lưu → need_backup, gửi lại), lần bị conflict, lần làm lại
     expect(w.G.value('Cha', w.G.find('Cha', 'Mã', 'p2'), 'Ghi chú')).toBe('sửa giữa chừng');
     expect(field(w.store, 'parents', 'p2', 'note')).toBe('sửa giữa chừng');
     expect(w.G.value('Ngày', 2, 'Nội dung')).toBe('máy sửa');
@@ -612,7 +612,7 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
       body: 'đổi trên máy',
     });
     expect((await w.run()).skipped).toBeFalsy();
-    expect(w.snaps()).toHaveLength(2);
+    expect(w.snaps()).toHaveLength(3);
     w.tick();
     w.G.addRow('Ngày', { 'Ngày viết': '2026-12-06', 'Nội dung': 'sửa trên Sheet' });
     const r4 = await w.run();
