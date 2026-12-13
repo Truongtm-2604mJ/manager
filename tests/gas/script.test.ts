@@ -19,7 +19,7 @@ function boot(opts: FakeGoogleOptions = {}) {
   return { G, conn, call, clock };
 }
 
-type Tab = { headers: Cell[]; rows: Cell[][] };
+type Tab = { headers: Cell[]; rows: Cell[][]; lines?: number[]; drop?: number[] };
 const ids = (G: ReturnType<typeof makeGoogle>, sheet = 'Cha') =>
   G.rows(sheet).map((r) => String(r[0]));
 const tab = (def: typeof PARENTS, rows: Cell[][]): Tab => ({ headers: headersOf(def), rows });
@@ -433,11 +433,14 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
       Riêng: 'của dòng hai',
     });
     await snap(call, {
-      Con: tab(CHILDREN, [
-        row('c0', 'A', 'Không', '2026-11-30', ''),
-        row('c1', 'A', 'Một', '2026-12-01', '08:00'),
-        row('c2', 'A', 'Hai', '2026-12-02', '09:00'),
-      ]),
+      Con: {
+        ...tab(CHILDREN, [
+          row('c0', 'A', 'Không', '2026-11-30', ''),
+          row('c1', 'A', 'Một', '2026-12-01', '08:00'),
+          row('c2', 'A', 'Hai', '2026-12-02', '09:00'),
+        ]),
+        lines: [0, 0, at],
+      },
     });
     expect(G.find('Con', 'Mã', 'c2')).toBe(at);
     expect(G.value('Con', at, 'Giờ')).toBe('09:00');
@@ -456,6 +459,56 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     await snap(call, { Cha: tab(PARENTS, [base[1]]) });
     expect(ids(G)).toEqual(['p2']);
     expect(G.value('Cha', 2, 'Phụ')).toBe('của B');
+  });
+
+  it('dòng chưa có Mã: chỉ xóa khi app nêu tên trong drop; dòng không được nêu tên không bao giờ bị xóa', async () => {
+    const { G, call } = boot();
+    const base = [row('p1', 'A', '')];
+    await snap(call, { Cha: tab(PARENTS, base) });
+    G.edit('Cha', 1, 7, 'Phụ');
+    const named = G.addRow('Cha', { Tên: 'gõ tay bỏ', Xóa: 'x', Phụ: 'đi theo dòng' });
+    const other = G.addRow('Cha', { Tên: 'gõ tay khác', Phụ: 'của tôi' });
+    await snap(call, { Cha: { ...tab(PARENTS, base), drop: [named] } });
+    expect(G.find('Cha', 'Tên', 'gõ tay bỏ')).toBe(-1);
+    const at = G.find('Cha', 'Tên', 'gõ tay khác');
+    expect(at).toBe(other - 1);
+    expect(G.value('Cha', at, 'Phụ')).toBe('của tôi');
+    // Không có drop: dòng chưa có Mã nào cũng ở lại.
+    await snap(call, { Cha: tab(PARENTS, base) });
+    expect(G.find('Cha', 'Tên', 'gõ tay khác')).toBe(at);
+  });
+
+  it('R3-1 công thức mảng ở cột người dùng tràn tới cuối trang: bản ghi mới thêm ngay dưới dữ liệu, trang không phình', async () => {
+    const { G, call } = boot();
+    let rows = [row('p1', 'A', '')];
+    await snap(call, { Cha: tab(PARENTS, rows) });
+    G.edit('Cha', 1, 7, '={"Mảng";ARRAYFORMULA(LEN(B2:B))}');
+    const spill = () => {
+      const s = G.raw('Cha');
+      for (let r = 1; r < s.maxR; r++) (s.vals[r] ??= [])[6] = 0; // kết quả tràn xuống mọi dòng
+    };
+    spill();
+    const max0 = G.sh('Cha')!.getMaxRows();
+    for (let n = 2; n <= 6; n++) {
+      rows = [...rows, row(`p${n}`, `T${n}`, '')];
+      await snap(call, { Cha: tab(PARENTS, rows) });
+      spill();
+    }
+    expect(ids(G).slice(0, 6)).toEqual(['p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+    expect(G.sh('Cha')!.getMaxRows()).toBe(max0);
+  });
+
+  it('R3-3 dòng bị từ chối nằm giữa hai dòng đổi không bị ghi lại (chữ =x ở cột số giữ nguyên là chữ)', async () => {
+    const { G, call } = boot();
+    const k = (id: string, name: string, n: Cell) => row(id, name, 'Cao', '', n, '', '', '', '');
+    await snap(call, { Loại: tab(KINDS, [k('k1', 'A', 1), k('k2', 'B', '=x'), k('k3', 'C', 3)]) });
+    const before = G.raw('Loại').vals[2].slice();
+    expect(G.formula('Loại', 3, 'Số lần')).toBe('');
+    await snap(call, {
+      Loại: tab(KINDS, [k('k1', 'A2', 1), k('k2', 'B', '=x'), k('k3', 'C2', 3)]),
+    });
+    expect(G.formula('Loại', 3, 'Số lần')).toBe('');
+    expect(G.raw('Loại').vals[2]).toEqual(before);
   });
 
   it('bố cục đổi (bản script khác): xóa danh sách chọn cũ trên đúng cột spec, không đụng cột người dùng', async () => {

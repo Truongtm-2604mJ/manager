@@ -862,6 +862,74 @@ describe('đầu-cuối: app ↔ Apps Script giả lập', () => {
     expect(w.G.rows('Cha').filter((r) => r[1] === 'Cha gõ tay')).toHaveLength(1);
     expect(w.G.value('Cha', w.G.find('Cha', 'Tên', 'Cha gõ tay'), 'Mã')).toBe(made[0].id);
   });
+
+  it('R3-2 dòng gõ tay app chuẩn hóa khác (Mức gõ "high", Thứ "T2 T2"): nhận tại chỗ theo số dòng, giữ ô cột thêm, không nhân đôi', async () => {
+    const w = await world();
+    await w.run();
+    w.G.edit('Loại', 1, 13, 'Phụ');
+    w.G.edit('Loại', 2, 13, 'của k1');
+    const at = w.G.addRow('Loại', {
+      Tên: 'Gõ tay',
+      Mức: 'high',
+      Thứ: 'T2 T2',
+      Phụ: 'của dòng gõ tay',
+    });
+    w.tick();
+    const r = await w.run();
+    expect(r.created).toBe(1);
+    expect(r.rejected).toEqual([]);
+    const id = w.G.value('Loại', at, 'Mã');
+    expect(id).toMatch(/^k/);
+    expect(w.G.value('Loại', at, 'Mức')).toBe('Cao');
+    expect(w.G.value('Loại', at, 'Thứ')).toBe('T2');
+    expect(w.G.value('Loại', at, 'Phụ')).toBe('của dòng gõ tay');
+    expect(w.G.rows('Loại')).toHaveLength(2);
+    expect(field(w.store, 'kinds', String(id), 'level')).toBe('high');
+    w.tick();
+    await w.run({ manual: true });
+    expect(w.G.rows('Loại')).toHaveLength(2);
+    expect(w.store.all('kinds')).toHaveLength(2);
+    expect(w.G.value('Loại', w.G.find('Loại', 'Mã', String(id)), 'Phụ')).toBe('của dòng gõ tay');
+  });
+
+  it('dòng bị từ chối chưa có Mã: lần sau không dùng bản Sheet đã lưu (thứ tự trên đó khác Sheet thật), không nhân đôi', async () => {
+    const w = await world();
+    await w.run();
+    w.G.addRow('Con', { Cha: 'Không có', 'Tiêu đề': 'Sai cha' });
+    await w.store.put<Rec>(
+      'children',
+      rec('c0', { parentId: 'p1', title: 'Sớm', day: '2026-12-01', at: '' }),
+    );
+    w.tick();
+    let r = await w.run();
+    expect(r.rejected).toHaveLength(1);
+    expect(w.G.rows('Con')).toHaveLength(4);
+    await w.store.put<Rec>('children', { ...get(w.store, 'children', 'c1')!, title: 'Đổi' });
+    w.tick();
+    r = await w.run();
+    expect(r.rejected).toHaveLength(1);
+    expect(w.G.rows('Con')).toHaveLength(4);
+    expect(w.G.rows('Con').filter((x) => x.includes('Sai cha'))).toHaveLength(1);
+  });
+
+  it('R3-2 dòng chưa có Mã mà app không nêu tên không bao giờ bị xóa; dòng gõ tay có dấu Xóa thì bị xóa', async () => {
+    const w = await world();
+    await w.run();
+    w.G.edit('Cha', 1, 8, 'Phụ');
+    // Dòng app không đọc (không có ô dữ liệu, chỉ ghi chú và cột thêm): không phải dòng của app.
+    const loose = w.G.addRow('Cha', { 'Ghi chú đồng bộ': 'ghi tay', Phụ: 'giữ tôi' });
+    const marked = w.G.addRow('Cha', { Tên: 'bỏ đi', Xóa: 'x', Phụ: 'đi theo dòng' });
+    await w.store.trash('parents', 'p1');
+    w.tick();
+    await w.run();
+    expect(w.G.find('Cha', 'Tên', 'bỏ đi')).toBe(-1);
+    expect(w.G.find('Cha', 'Mã', 'p1')).toBe(-1);
+    const at = w.G.find('Cha', 'Phụ', 'giữ tôi');
+    expect(at).toBeGreaterThan(0);
+    expect(w.G.value('Cha', at, 'Ghi chú đồng bộ')).toBe('ghi tay');
+    expect(marked).toBe(loose + 1);
+    expect(w.store.all('parents').map((p) => (p as Rec).name)).toEqual(['B']);
+  });
 });
 
 describe('đầu-cuối: an toàn khi hoàn tác, nhập file, khôi phục', () => {

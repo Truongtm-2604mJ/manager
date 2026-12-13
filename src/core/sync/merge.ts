@@ -170,6 +170,9 @@ export function merge(input: MergeInput): MergeResult {
     }
   }
 
+  /** Dòng Sheet chưa có Mã đã thành bản ghi: mã → số dòng, để script ghi Mã vào đúng dòng ấy. */
+  const lineOf = new Map(tables.map((t) => [t.key, new Map<string, number>()]));
+
   // 2) Thêm / sửa, cha trước con.
   for (const t of tables) {
     const tab = read.get(t.key)!;
@@ -212,6 +215,7 @@ export function merge(input: MergeInput): MergeResult {
           continue;
         }
         seen.add(id);
+        if (!row.id) lineOf.get(t.key)!.set(id, row.line);
       }
 
       const rec = id ? live(t.key).get(id) : undefined;
@@ -231,6 +235,7 @@ export function merge(input: MergeInput): MergeResult {
             next = { ...parsed };
             if (!next.id) next.id = id || makeId(t.prefix);
           }
+          if (!row.id) lineOf.get(t.key)!.set(String(next.id), row.line);
           put(t, next);
           report.created++;
         } catch (e) {
@@ -290,6 +295,8 @@ export function merge(input: MergeInput): MergeResult {
     const recs = [...live(t.key).values()];
     if (t.sort) recs.sort(t.sort);
     const rows: Cell[][] = [];
+    const lines: number[] = [];
+    const lo = lineOf.get(t.key)!;
     const br: Record<string, string[]> = {};
     for (const id of keep) if (oldRows[id]) br[id] = oldRows[id];
     for (const rec of recs) {
@@ -298,6 +305,7 @@ export function merge(input: MergeInput): MergeResult {
       const cells = recordToRow(t, rec, ctx);
       br[id] = rowVector(t, cells);
       rows.push([id, ...cells.map((c) => c ?? ''), '', '', '']);
+      lines.push(lo.get(id) ?? 0);
     }
     report.toSheet += rows.length;
     const headers = headersOf(t);
@@ -316,9 +324,18 @@ export function merge(input: MergeInput): MergeResult {
           return r.row.obj[h] ?? '';
         }),
       );
+      lines.push(r.row.id ? 0 : r.row.line);
     }
     newBase.rows[t.key] = br;
     out[t.sheet] = { headers, rows };
+    // Chỉ dòng Sheet chưa có Mã cần số dòng; dòng có Mã script tìm theo Mã.
+    if (lines.some(Boolean)) out[t.sheet].lines = lines;
+    const kept = new Set(lines);
+    const drop = read
+      .get(t.key)!
+      .rows.filter((r) => !r.id && !kept.has(r.line))
+      .map((r) => r.line);
+    if (drop.length) out[t.sheet].drop = drop;
   }
 
   return { ops, tables: out, base: newBase, report, changedPhone: ops.length };

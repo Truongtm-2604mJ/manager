@@ -230,57 +230,6 @@ function buildFresh_(sh, cols, headers, rows) {
   sh.getRange(1, 1, rows.length + 1, w).setValues([headers].concat(rows));
   styleEdit_(sh, cols, pos);
 }
-// Chuẩn hóa ô theo kiểu cột (như app) để nhận ra dòng gõ tay chưa có Mã: "9:00" = "09:00", "có" = "Có"…
-const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-function keyCell_(c, v) {
-  let s = String(v == null ? '' : v)
-    .normalize('NFC')
-    .replace(/\r\n?/g, '\n')
-    .trim();
-  if (s === '') return '';
-  let m;
-  switch (c.type) {
-    case 'time':
-      m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
-      return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : s;
-    case 'date':
-      m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-      if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
-      m = /^(\d{4}-\d{2}-\d{2})/.exec(s);
-      return m ? m[1] : s;
-    case 'bool':
-      return ['có', 'x', 'true', '1', 'yes'].indexOf(s.toLowerCase()) >= 0 ? 'Có' : s;
-    case 'enum':
-      (c.list || []).forEach(function (l) {
-        if (l.toLowerCase() === s.toLowerCase()) s = l;
-      });
-      return s;
-    case 'int':
-    case 'number': {
-      const x = Number(s.replace(',', '.'));
-      return isFinite(x) ? String(x) : s;
-    }
-    case 'weekdays':
-      return s
-        .toUpperCase()
-        .split(/[\s,]+/)
-        .filter(Boolean)
-        .sort(function (a, b) {
-          return WEEKDAYS.indexOf(a) - WEEKDAYS.indexOf(b);
-        })
-        .join(' ');
-    case 'lines':
-      return s
-        .split('\n')
-        .map(function (l) {
-          return l.trim();
-        })
-        .filter(Boolean)
-        .join('\n');
-    default:
-      return s;
-  }
-}
 // Ghi các cột của spec tại vị trí của chúng (từng đoạn cột liền nhau), không đụng cột khác.
 // `rows[i]` theo thứ tự cột của spec, ghi vào dòng `from + i`.
 function writeKnown_(sh, pos, rows, from) {
@@ -375,92 +324,91 @@ function writeEdit_(spec, t) {
   const sig = layoutSig_(cols) + '@' + pos.join(',');
   const fresh = inserted || prop_('L_' + spec.name) !== sig;
 
-  // 2) Ghép dòng gửi lên với dòng trên trang: theo Mã; dòng chưa có Mã theo nội dung đã chuẩn hóa.
+  // 2) Ghép dòng gửi lên với dòng trên trang. Dòng Sheet chưa có Mã: theo số dòng app gửi kèm (`t.lines`,
+  //    chính xác vì digest bảo đảm Sheet chưa đổi kể từ lúc pull). Còn lại: theo Mã.
   const cur = body.map(function (r) {
     return pos.map(function (p) {
       return cell_(r[p], tz);
     });
   });
-  const tech = [SPEC.tech.id, SPEC.tech.del, SPEC.tech.stamp, SPEC.tech.note];
-  const dataIdx = [];
-  headers.forEach(function (h, k) {
-    if (tech.indexOf(h) < 0) dataIdx.push(k);
+  const lines = t.lines || [];
+  const drop = {};
+  (t.drop || []).forEach(function (l) {
+    drop[l] = true;
   });
-  const keyOf = function (r) {
-    return dataIdx
-      .map(function (k) {
-        return keyCell_(cols[k], r[k]);
-      })
-      .join('\u0001');
-  };
   const byId = {};
-  const byKey = {};
   cur.forEach(function (r, i) {
     const id = String(r[0]).trim();
     if (id) (byId[id] = byId[id] || []).push(i);
-    else (byKey[keyOf(r)] = byKey[keyOf(r)] || []).push(i);
   });
-  const take = function (list, used) {
-    while (list && list.length) {
-      const i = list.shift();
-      if (!used[i]) return i;
-    }
-    return -1;
-  };
   const used = [];
-  const target = out.map(function (r) {
-    const id = String(r[0]).trim();
-    let i = id && byId[id] ? take(byId[id], used) : -1;
-    if (i < 0) i = take(byKey[keyOf(r)], used);
+  const target = out.map(function (r, n) {
+    let i = -1;
+    const l = Number(lines[n]) || 0;
+    if (l >= 2 && l - 2 < cur.length && !used[l - 2] && !String(cur[l - 2][0]).trim()) i = l - 2;
+    const list = byId[String(r[0]).trim()];
+    while (i < 0 && list && list.length) {
+      const k = list.shift();
+      if (!used[k]) i = k;
+    }
     if (i >= 0) used[i] = true;
     return i;
   });
 
-  // 3) Sửa tại chỗ: khối từ dòng đầu đến dòng cuối có thay đổi; dòng không ghép giữ nguyên giá trị cột spec.
+  // 3) Sửa tại chỗ: chỉ những dòng có thay đổi, từng đoạn dòng liền nhau; dòng khác không bị ghi lại.
   const rowsOut = out.map(function (r) {
     return outRow_(cols, r, tz);
   });
-  const block = body.map(function (r) {
-    return pos.map(function (p) {
-      return r[p] == null ? '' : r[p];
-    });
-  });
-  let first = -1;
-  let last = -1;
+  const changed = [];
   target.forEach(function (i, n) {
     if (i < 0) return;
     const same = out[n].every(function (v, k) {
       return String(v == null ? '' : v) === String(cur[i][k] == null ? '' : cur[i][k]);
     });
-    if (same) return;
-    block[i] = rowsOut[n];
-    if (first < 0 || i < first) first = i;
-    if (i > last) last = i;
+    if (!same) changed.push([i, rowsOut[n]]);
+  });
+  changed.sort(function (a, b) {
+    return a[0] - b[0];
   });
   if (fresh) prepRows_(sh, cols, pos, 2, sh.getMaxRows() - 1, true);
-  if (first >= 0) {
-    if (!fresh) prepRows_(sh, cols, pos, first + 2, last - first + 1, false);
-    writeKnown_(sh, pos, block.slice(first, last + 1), first + 2);
+  for (let a = 0; a < changed.length;) {
+    let b = a;
+    while (b + 1 < changed.length && changed[b + 1][0] === changed[b][0] + 1) b++;
+    const from = changed[a][0] + 2;
+    const run = changed.slice(a, b + 1).map(function (x) {
+      return x[1];
+    });
+    if (!fresh) prepRows_(sh, cols, pos, from, run.length, false);
+    writeKnown_(sh, pos, run, from);
+    a = b + 1;
   }
 
-  // 4) Bản ghi mới: thêm ở cuối (dưới mọi dòng đang có, kể cả dòng chỉ có chữ ở cột người dùng).
+  // 4) Bản ghi mới: thêm ngay dưới dòng cuối có dữ liệu ở cột spec (cột người dùng không tính: một công thức
+  //    mảng tràn tới cuối trang không đẩy bản ghi xuống đáy). Hết dòng thì chèn thêm đúng số dòng cần.
   const add = [];
   target.forEach(function (i, n) {
     if (i < 0) add.push(rowsOut[n]);
   });
   if (add.length) {
-    const from = body.length + 2;
-    const r0 = grow_(sh, from + add.length + EXTRA_ROWS, curHead.length);
-    if (!fresh) prepRows_(sh, cols, pos, from, add.length, false);
-    if (sh.getMaxRows() > r0) prepRows_(sh, cols, pos, r0 + 1, sh.getMaxRows() - r0, false);
+    let lastSpec = -1;
+    cur.forEach(function (r, i) {
+      if (r.some(nonEmpty_)) lastSpec = i;
+    });
+    const from = lastSpec + 3;
+    grow_(sh, from + add.length - 1, curHead.length);
+    prepRows_(sh, cols, pos, from, add.length, false);
     writeKnown_(sh, pos, add, from);
   }
 
-  // 5) Dòng rời khỏi Sheet: dòng có dữ liệu ở cột spec mà không ghép với dòng gửi lên → xóa cả dòng, từ dưới lên.
+  // 5) Dòng rời khỏi Sheet, xóa cả dòng từ dưới lên: dòng có Mã không còn trong dòng gửi lên, hoặc dòng
+  //    chưa có Mã mà app nêu tên trong `t.drop`. Dòng chưa có Mã khác không bao giờ bị xóa.
   const gone = [];
   cur.forEach(function (r, i) {
-    if (!used[i] && r.some(nonEmpty_)) gone.push(i + 2);
+    if (used[i] || !r.some(nonEmpty_)) return;
+    if (String(r[0]).trim() || drop[i + 2]) gone.push(i + 2);
   });
+  // Sheets không cho xóa hết mọi dòng không cố định: chừa lại một dòng trống.
+  if (gone.length && sh.getMaxRows() - 1 <= gone.length) sh.insertRowsAfter(sh.getMaxRows(), 1);
   for (let k = gone.length - 1; k >= 0;) {
     let j = k;
     while (j > 0 && gone[j - 1] === gone[j] - 1) j--;

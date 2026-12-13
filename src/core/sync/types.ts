@@ -6,7 +6,17 @@ export type Base = {
   rows: Record<string /* table key */, Record<string /* id */, string[] /* rowVector */>>;
 };
 
-export type PulledTables = Record<string /* sheet */, { headers: Cell[]; rows: Cell[][] }>;
+/**
+ * Bảng đọc từ Sheet / gửi lên Sheet. Chỉ có ở bảng gửi lên, và chỉ cho dòng Sheet chưa có Mã:
+ * - `lines[i]`: số dòng trên Sheet (lúc pull) mà `rows[i]` lấy từ đó; 0 = không có.
+ *   Script ghi Mã và ô đã chuẩn hóa vào đúng dòng ấy (digest bảo đảm Sheet chưa đổi kể từ lúc pull).
+ * - `drop`: dòng chưa có Mã mà app quyết định bỏ khỏi Sheet (vd. dòng gõ tay có dấu Xóa).
+ *   Script không bao giờ xóa dòng chưa có Mã nếu app không nêu tên nó ở đây.
+ */
+export type PulledTables = Record<
+  string /* sheet */,
+  { headers: Cell[]; rows: Cell[][]; lines?: number[]; drop?: number[] }
+>;
 
 export type MergeReport = {
   fromSheet: number;

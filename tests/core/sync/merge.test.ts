@@ -766,4 +766,27 @@ describe('core/sync/merge', () => {
     });
     expect(String(res.ops[0].put?.id)).toMatch(/^p_[0-9a-f]{12}$/);
   });
+
+  it('dòng Sheet chưa có Mã: bảng gửi lên mang số dòng nguồn (lines) và dòng app bỏ (drop); dòng có Mã thì không', () => {
+    const w = seeded();
+    expect(w.sheet.Cha.lines).toBeUndefined();
+    expect(w.sheet.Cha.drop).toBeUndefined();
+    const t = w.edit((x) => {
+      addRow(x, 'Cha', { Tên: 'Gõ tay' }); // dòng 4
+      addRow(x, 'Cha', { Tên: 'Bỏ', Xóa: 'x' }); // dòng 5
+      addRow(x, 'Con', { Cha: 'Không có', 'Tiêu đề': 'Sai' }); // dòng 4 của Con
+      addRow(x, 'Ngày', { 'Ngày viết': '06/12/2026', 'Nội dung': 'Suy mã' }); // dòng 3 của Ngày
+    });
+    const res = w.sync(t, T2);
+    const cha = res.tables.Cha;
+    const at = cha.rows.findIndex((r) => r[col(res.tables, 'Cha', 'Tên')] === 'Gõ tay');
+    expect(cha.lines![at]).toBe(4);
+    expect(cha.lines!.filter(Boolean)).toEqual([4]);
+    expect(cha.drop).toEqual([5]);
+    const con = res.tables.Con;
+    expect(con.lines![con.rows.length - 1]).toBe(4); // dòng bị từ chối giữ đúng dòng của nó
+    const ngay = res.tables['Ngày'];
+    const d = ngay.rows.findIndex((r) => r[0] === '2026-12-06');
+    expect(ngay.lines![d]).toBe(3);
+  });
 });

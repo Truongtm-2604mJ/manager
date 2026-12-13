@@ -1,7 +1,7 @@
 import { exportBackup, parseBackup } from '../backup/backup';
 import { AppError } from '../errors';
 import type { Migration } from '../migrate/migrate';
-import type { Cell, TableDef } from '../sheet/types';
+import { TECH, type Cell, type TableDef } from '../sheet/types';
 import type { KeyValue } from '../storage/kv';
 import { memoryAdapter } from '../storage/memory';
 import { createRecordStore, type RecordStore, type RecordTx } from '../storage/record-store';
@@ -116,6 +116,18 @@ const sameOne = (
   a: { headers: Cell[]; rows: Cell[][] } | undefined,
   b: { headers: Cell[]; rows: Cell[][] } | undefined,
 ): boolean => !!a && !!b && norm(a) === norm(b);
+/** Bỏ `lines`/`drop` (chỉ đúng với Sheet lúc pull) trước khi lưu làm bản Sheet đã biết. */
+function plain(t: PulledTables): PulledTables {
+  const out: PulledTables = {};
+  for (const [k, v] of Object.entries(t)) out[k] = { headers: v.headers, rows: v.rows };
+  return out;
+}
+function hasRowWithoutId(t: PulledTables): boolean {
+  return Object.values(t).some((v) => {
+    const i = v.headers.map((h) => String(h ?? '').trim()).indexOf(TECH.id);
+    return i >= 0 && v.rows.some((r) => String(r[i] ?? '').trim() === '');
+  });
+}
 function sameTables(a: PulledTables, b: PulledTables): boolean {
   const ka = Object.keys(a).sort();
   const kb = Object.keys(b).sort();
@@ -250,7 +262,8 @@ export function createSync(cfg: SyncConfig): Sync {
       let pulled: { tables: PulledTables; digest: string; version: string } | null = null;
       if (attempt === 0) {
         const cache = await kv.get<PullCache>(SYNC_KEYS.cache);
-        if (cache?.digest) {
+        // Bản đã lưu chỉ dùng được khi mọi dòng đều có Mã: dòng chưa có Mã cần số dòng thật của lần pull.
+        if (cache?.digest && !hasRowWithoutId(cache.tables)) {
           const dj = await call(conn, { action: 'digest', names }, budget);
           if (dj.digest === cache.digest) {
             pulled = { tables: cache.tables, digest: cache.digest, version: str(dj.version) };
@@ -415,7 +428,7 @@ export function createSync(cfg: SyncConfig): Sync {
         digest
           ? kv.set(SYNC_KEYS.cache, {
               digest,
-              tables: { ...pulled.tables, ...sendTables },
+              tables: plain({ ...pulled.tables, ...sendTables }),
             } satisfies PullCache)
           : kv.del(SYNC_KEYS.cache),
       );
