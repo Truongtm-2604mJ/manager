@@ -896,4 +896,44 @@ describe('cha trong cùng bảng', () => {
     expect(res.report.rejected).toHaveLength(1);
     expect(res.report.rejected[0].error).toMatch(/không có mã "tX"/);
   });
+  it('FR-DATA-03 sắp xếp vùng không gồm cột Mã (nội dung đổi chỗ giữa các Mã) → từ chối, không đổi dữ liệu', () => {
+    const w = seeded();
+    const before = JSON.stringify(w.base!.rows);
+    const res = w.sync(
+      w.edit((t) => {
+        const a = rowOf(t, 'Cha', 'p_a');
+        const b = rowOf(t, 'Cha', 'p_b');
+        const i = col(t, 'Cha', 'Tên');
+        const j = col(t, 'Cha', 'Ghi chú');
+        for (const k of [i, j]) [a[k], b[k]] = [b[k], a[k]];
+      }),
+      T2,
+    );
+    expect(res.ops).toEqual([]);
+    expect(res.changedPhone).toBe(0);
+    expect(res.report.rejected).toHaveLength(2);
+    expect(res.report.rejected[0].error).toMatch(/Mã không khớp nội dung/);
+    expect(w.get('parents', 'p_a')).toMatchObject({ name: 'Dự án A', note: 'ghi chú A' });
+    expect(JSON.stringify(w.base!.rows)).toBe(before);
+    // Dòng giữ nguyên nội dung người dùng để họ hoàn tác, kèm ghi chú.
+    const ni = col(res.tables, 'Cha', TECH.note);
+    expect(res.tables['Cha'].rows.map((r) => String(r[ni]))).toEqual([
+      expect.stringMatching(/Mã không khớp/),
+      expect.stringMatching(/Mã không khớp/),
+    ]);
+  });
+
+  it('FR-DATA-03 sửa bình thường một dòng vẫn được nhận (không bị coi là Mã lạc nội dung)', () => {
+    const w = seeded();
+    const res = w.sync(
+      w.edit((t) => {
+        setCell(t, 'Cha', 'p_a', 'Tên', 'Dự án A mới');
+        setCell(t, 'Cha', 'p_b', 'Ghi chú', 'mới');
+      }),
+      T2,
+    );
+    expect(res.report.rejected).toHaveLength(0);
+    expect(res.report.fromSheet).toBe(2);
+    expect(w.get('parents', 'p_a')).toMatchObject({ name: 'Dự án A mới' });
+  });
 });

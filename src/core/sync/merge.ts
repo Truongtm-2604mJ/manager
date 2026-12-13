@@ -259,6 +259,13 @@ export function merge(input: MergeInput): MergeResult {
       return row.cells.map((c, j) => (missing.has(t.cols[j].header) ? pc[j] : c));
     };
 
+    /** Mã của các bản ghi theo nội dung đã ghi lên Sheet lần trước (để phát hiện Mã rời khỏi nội dung của nó). */
+    const baseOwners = new Map<string, string[]>();
+    for (const [bid, bv] of Object.entries(baseRows)) {
+      const k = JSON.stringify(bv);
+      baseOwners.set(k, [...(baseOwners.get(k) ?? []), bid]);
+    }
+
     const handleRow = (src: SheetRow): void => {
       if (handled.has(src)) return;
       const row = asNew.has(src) ? { ...src, id: '' } : src;
@@ -319,6 +326,21 @@ export function merge(input: MergeInput): MergeResult {
       const baseVec = baseRows[id] as string[] | undefined;
       const pv = phoneVector(t, rec, baseVec);
       if (same(sv, pv)) return;
+      // Nội dung dòng đã đổi và lại đúng bằng nội dung lần trước của bản ghi KHÁC: dấu hiệu sắp xếp một vùng
+      // không gồm cột Mã ẩn, hoặc cắt dán một phần dòng. Không nhận (giữ giá trị cũ), để người dùng hoàn tác.
+      if (
+        baseVec &&
+        !same(sv, baseVec) &&
+        (baseOwners.get(JSON.stringify(sv)) ?? []).some((o) => o !== id)
+      ) {
+        reject(
+          t,
+          src,
+          'Mã không khớp nội dung (có thể do sắp xếp hoặc cắt dán một phần dòng); hãy hoàn tác trên Sheet',
+          id,
+        );
+        return;
+      }
       const sheetCh = baseVec ? !same(sv, baseVec) : true;
       const phoneCh = baseVec ? !same(pv, baseVec) : false;
       let takeSheet = sheetCh && !phoneCh;

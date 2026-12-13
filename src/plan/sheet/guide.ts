@@ -70,6 +70,11 @@ export function planGuideRows(): Cell[][] {
       'Nhiệm vụ tuần cùng tên được phép; nhưng nếu Việc ngày cần chọn một trong số đó thì hãy đặt tên khác nhau, nếu không dòng Việc ngày bị từ chối vì tên trùng.',
     ],
     ['Cột Mã luôn được ẩn lại mỗi lần đồng bộ.'],
+    [],
+    ['Sắp xếp'],
+    [
+      'Chỉ sắp xếp cả dòng (Dữ liệu → Sắp xếp trang tính, hoặc chọn cả dòng rồi sắp xếp). Đừng cắt dán một phần của dòng và đừng sắp xếp riêng vài cột: cột Mã ẩn không đi theo, nội dung sẽ nằm cạnh Mã của bản ghi khác. Nếu lỡ làm, ứng dụng từ chối các dòng đó (ghi chú "Mã không khớp nội dung"); bấm hoàn tác (Ctrl+Z) trên Sheet.',
+    ],
     ['STT (trang Mốc) chỉ là số thứ tự hiển thị, không dùng để nhận diện dòng.'],
   ];
 }
