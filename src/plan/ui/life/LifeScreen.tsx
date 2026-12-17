@@ -16,12 +16,26 @@ function VisionField({ group, name }: { group: Group; name: string }) {
   const { ctx } = usePlan();
   const { notice, run, busy } = useRun();
   const saved = ctx.store.all<Vision>('visions').find((v) => v.group === group)?.text ?? '';
-  const [text, setText] = useState(saved);
+  // Chỉ giữ bản sửa chưa lưu; không có thì hiện đúng giá trị đang lưu (tự làm mới khi đồng bộ).
+  const [edit, setEdit] = useState<string | null>(null);
+  const text = edit ?? saved;
+  const save = (): void => {
+    if (edit === null || edit === saved) return;
+    void run(async () => {
+      await setVision(ctx, group, edit);
+      setEdit(null);
+      return t('plan.life.visionSaved');
+    });
+  };
   return (
     <div>
       <label class="field">
         {t('plan.life.visionOf', { name })}
-        <textarea value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+        <textarea
+          value={text}
+          onInput={(e) => setEdit((e.target as HTMLTextAreaElement).value)}
+          onBlur={save}
+        />
       </label>
       <button
         type="button"
@@ -30,6 +44,7 @@ function VisionField({ group, name }: { group: Group; name: string }) {
         onClick={() =>
           void run(async () => {
             await setVision(ctx, group, text);
+            setEdit(null);
             return t('plan.life.visionSaved');
           })
         }

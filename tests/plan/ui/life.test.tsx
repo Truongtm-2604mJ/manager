@@ -128,15 +128,18 @@ test('FR-LIFE-04 tạo mục tiêu dài hạn có cha ở mốc dài hơn; xóa 
     .map((o) => o.textContent);
   expect(parents).toContain('Mẫu: Trở thành trưởng nhóm');
   expect(parents).not.toContain('Mẫu: Duy trì thể lực tốt');
-  // cha ở mốc ngắn hơn bị từ chối
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '5 năm');
+  // mốc hiện tại 1 năm: cha 3 năm hợp lệ; đổi sang 5 năm thì cha không còn hợp lệ, bị gỡ kèm ghi chú
   await userEvent.selectOptions(
     screen.getByLabelText('Mục tiêu dài hạn cha'),
     'Mẫu: Trở thành trưởng nhóm',
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu dài hạn' }));
-  expect((await screen.findByRole('alert')).textContent).toContain('mốc dài hơn');
-  await userEvent.selectOptions(screen.getByLabelText('Mục tiêu dài hạn cha'), 'Không có');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '5 năm');
+  expect((screen.getByLabelText('Mục tiêu dài hạn cha') as HTMLSelectElement).value).toBe('');
+  expect(screen.getByText('Mục tiêu cha đã gỡ vì không còn ở mốc dài hơn.')).toBeTruthy();
+  const at5 = within(screen.getByLabelText('Mục tiêu dài hạn cha'))
+    .getAllByRole('option')
+    .map((o) => o.textContent);
+  expect(at5).not.toContain('Mẫu: Trở thành trưởng nhóm'); // 3 năm ngắn hơn 5 năm
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '10 năm');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu dài hạn' }));
   await screen.findByRole('heading', { name: 'Làm quản lý', level: 1 });
@@ -196,4 +199,72 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
     'Mốc',
     'Lĩnh vực',
   ]);
+});
+
+test('FR-LIFE-04 cha chỉ gồm mục tiêu ở mốc dài hơn hẳn, không gồm chính nó và con cháu', async () => {
+  const { ctx } = await open('/plan/life');
+  // con của "trưởng nhóm" (3 năm) ở mốc 1 năm
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu dài hạn' }));
+  await userEvent.type(screen.getByLabelText('Tên mục tiêu dài hạn'), 'Con nhỏ');
+  await userEvent.selectOptions(
+    screen.getByLabelText('Mục tiêu dài hạn cha'),
+    'Mẫu: Trở thành trưởng nhóm',
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu dài hạn' }));
+  await screen.findByRole('heading', { name: 'Con nhỏ', level: 1 });
+  // dữ liệu cũ lệch (con ở mốc dài hơn cha): vẫn không được chọn làm cha của tổ tiên
+  const kid = ctx.store.all<LongGoal>('longGoals').find((g) => g.name === 'Con nhỏ')!;
+  await ctx.store.put<LongGoal>('longGoals', { ...kid, milestoneId: 'demo-ms-3' });
+  navigate('/plan/longgoal/demo-lg-work');
+  await screen.findByRole('heading', { name: 'Mẫu: Trở thành trưởng nhóm', level: 1 });
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu dài hạn' }));
+  const options = () =>
+    within(screen.getByLabelText('Mục tiêu dài hạn cha'))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+  // mốc 3 năm: Con nhỏ (5 năm) dài hơn nhưng là con cháu nên bị loại; không có chính nó
+  expect(options()).toEqual(['Không có']);
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), 'Cả đời');
+  expect(options()).toEqual(['Không có']);
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '1 năm');
+  expect(options()).not.toContain('Mẫu: Trở thành trưởng nhóm');
+  expect(options()).not.toContain('Con nhỏ');
+});
+
+test('FR-LIFE-01 rời ô tầm nhìn thì lưu; ô theo giá trị đã lưu khi không sửa dở', async () => {
+  const { ctx } = await open('/plan/life', false);
+  const box = (await screen.findByLabelText('Tầm nhìn: Công việc')) as HTMLTextAreaElement;
+  await userEvent.type(box, 'Chưa bấm nút');
+  await userEvent.tab();
+  await screen.findByText('Đã lưu tầm nhìn.');
+  expect(live(ctx.store.all<Vision>('visions')).map((v) => v.text)).toEqual(['Chưa bấm nút']);
+  // thay đổi từ nơi khác (đồng bộ) khi không sửa dở thì ô cập nhật theo
+  const v = live(ctx.store.all<Vision>('visions'))[0];
+  await ctx.store.put<Vision>('visions', { ...v, text: 'Từ máy khác' });
+  await vi.waitFor(() => expect(box.value).toBe('Từ máy khác'));
+});
+
+test('FR-LIFE-02 đang lưu thứ tự thì chạm hàng khác bị bỏ qua', async () => {
+  const { ctx } = await open('/plan/life');
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa Mốc' }));
+  const real = ctx.store.batch.bind(ctx.store);
+  const spy = vi.spyOn(ctx.store, 'batch').mockImplementation(async (fn) => {
+    await new Promise((r) => setTimeout(r, 80));
+    return real(fn);
+  });
+  const up3 = screen.getByRole('button', { name: 'Chuyển mốc 3 năm lên' });
+  const up5 = screen.getByRole('button', { name: 'Chuyển mốc 5 năm lên' });
+  await userEvent.click(up3);
+  await userEvent.click(up5); // còn đang lưu: bỏ qua
+  await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() =>
+    expect(
+      ctx.store
+        .all<Milestone>('milestones')
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((m) => m.name),
+    ).toEqual(['3 năm', '1 năm', '5 năm', '10 năm', 'Cả đời']),
+  );
+  expect(spy).toHaveBeenCalledTimes(1);
+  spy.mockRestore();
 });

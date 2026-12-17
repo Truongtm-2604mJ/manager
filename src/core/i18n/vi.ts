@@ -248,6 +248,7 @@ export const vi = {
       cancel: 'Hủy',
       edit: 'Sửa mục tiêu dài hạn',
       needMilestone: 'Hãy thêm ít nhất một mốc trước khi tạo mục tiêu dài hạn.',
+      parentCleared: 'Mục tiêu cha đã gỡ vì không còn ở mốc dài hơn.',
       droppedLinks: 'Cha và lĩnh vực đã gỡ vì khác nhóm.',
       notFound: 'Không tìm thấy mục tiêu dài hạn này.',
       back: 'Về Cuộc sống',

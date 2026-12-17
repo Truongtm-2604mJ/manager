@@ -34,6 +34,35 @@ export function sortedMilestones(milestones: Milestone[]): Milestone[] {
   return [...milestones].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
+/** Số năm của mốc để so dài ngắn; `null` (cả đời) dài nhất, cùng quy tắc với service. */
+const span = (m: Milestone | undefined): number => (!m ? 0 : m.years === null ? Infinity : m.years);
+
+/** Cha hợp lệ: cùng nhóm, mốc dài hơn hẳn mốc đã chọn, không phải chính nó hay con cháu của nó. */
+function validParents(
+  ctx: ReturnType<typeof usePlan>['ctx'],
+  group: Group,
+  milestoneId: string,
+  selfId?: string,
+): LongGoal[] {
+  const all = ctx.store.all<LongGoal>('longGoals');
+  const banned = new Set<string>(selfId ? [selfId] : []);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const g of all)
+      if (g.parentId && banned.has(g.parentId) && !banned.has(g.id)) {
+        banned.add(g.id);
+        grew = true;
+      }
+  }
+  const mine = span(ctx.store.get<Milestone>('milestones', milestoneId));
+  return all.filter(
+    (l) =>
+      l.group === group &&
+      !banned.has(l.id) &&
+      span(ctx.store.get<Milestone>('milestones', l.milestoneId)) > mine,
+  );
+}
+
 /** Biểu mẫu mục tiêu dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại; cha và lĩnh vực chỉ liệt kê cùng nhóm. */
 export function LongGoalForm({
   longGoal,
@@ -65,14 +94,22 @@ export function LongGoalForm({
   const [due, setDue] = useState<string>(longGoal?.due ?? '');
   const [status, setStatus] = useState<LongGoalStatus>(longGoal?.status ?? 'active');
   const [dropped, setDropped] = useState(false);
+  const [parentCleared, setParentCleared] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
-  const parents = ctx.store
-    .all<LongGoal>('longGoals')
-    .filter((l) => l.group === group && l.id !== longGoal?.id);
+  const parents = validParents(ctx, group, milestone, longGoal?.id);
   const areas = ctx.store.all<Area>('areas').filter((a) => a.group === group);
   const names = settings(ctx).groupNames;
+
+  const changeMilestone = (id: string): void => {
+    setMilestone(id);
+    const ok = validParents(ctx, group, id, longGoal?.id).some((l) => l.id === parent);
+    if (parent && !ok) {
+      setParent('');
+      setParentCleared(true);
+    }
+  };
 
   const changeGroup = (g: Group): void => {
     setGroup(g);
@@ -81,6 +118,13 @@ export function LongGoalForm({
     if (lg && lg.group !== g) setParent('');
     if (ar && ar.group !== g) setArea('');
     setDropped(Boolean((lg && lg.group !== g) || (ar && ar.group !== g)));
+    // Cha còn cùng nhóm nhưng mốc hiện tại có thể không còn hợp lệ.
+    if (
+      lg &&
+      lg.group === g &&
+      !validParents(ctx, g, milestone, longGoal?.id).some((l) => l.id === parent)
+    )
+      setParent('');
   };
 
   const submit = async (e: Event): Promise<void> => {
@@ -111,6 +155,7 @@ export function LongGoalForm({
   return (
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {milestones.length === 0 ? <p role="note">{t('plan.longgoal.needMilestone')}</p> : null}
+      {parentCleared ? <p role="note">{t('plan.longgoal.parentCleared')}</p> : null}
       {dropped ? <p role="note">{t('plan.longgoal.droppedLinks')}</p> : null}
       <label class="field">
         {t('plan.longgoal.group')}
@@ -132,7 +177,7 @@ export function LongGoalForm({
       </label>
       <label class="field">
         {t('plan.longgoal.milestone')}
-        <select value={milestone} onChange={(e) => setMilestone(text(e))}>
+        <select value={milestone} onChange={(e) => changeMilestone(text(e))}>
           {milestones.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Milestone } from '../../model/types';
 import {
@@ -20,11 +20,16 @@ function Row({
   index,
   total,
   ids,
+  moving,
+  onMove,
 }: {
   m: Milestone;
   index: number;
   total: number;
   ids: string[];
+  /** Cờ bận dùng chung cho mọi hàng khi đang sắp xếp. */
+  moving: boolean;
+  onMove(ids: string[]): void;
 }) {
   const { ctx } = usePlan();
   const { notice, run, busy } = useRun();
@@ -32,7 +37,7 @@ function Row({
   const move = (by: -1 | 1): void => {
     const next = [...ids];
     [next[index], next[index + by]] = [next[index + by], next[index]];
-    void run(() => reorderMilestones(ctx, next));
+    onMove(next);
   };
   return (
     <li>
@@ -57,7 +62,7 @@ function Row({
       <div class="field-row">
         <button
           type="button"
-          disabled={busy || index === 0}
+          disabled={busy || moving || index === 0}
           aria-label={t('plan.life.up', { name: m.name })}
           onClick={() => move(-1)}
         >
@@ -65,7 +70,7 @@ function Row({
         </button>
         <button
           type="button"
-          disabled={busy || index === total - 1}
+          disabled={busy || moving || index === total - 1}
           aria-label={t('plan.life.down', { name: m.name })}
           onClick={() => move(1)}
         >
@@ -136,6 +141,15 @@ export function Milestones() {
   const [editing, setEditing] = useState(false);
   const list = sortedMilestones(ctx.store.all<Milestone>('milestones'));
   const ids = list.map((m) => m.id);
+  const moving = useRef(false);
+  // Một lượt sắp xếp tại một thời điểm: chạm hàng khác khi còn đang lưu thì bỏ qua.
+  const move = (next: string[]): void => {
+    if (moving.current) return;
+    moving.current = true;
+    void run(() => reorderMilestones(ctx, next)).finally(() => {
+      moving.current = false;
+    });
+  };
   return (
     <section aria-labelledby="life-milestones">
       <h2 id="life-milestones">{t('plan.life.milestones')}</h2>
@@ -158,7 +172,15 @@ export function Milestones() {
       ) : editing ? (
         <ul class="plain">
           {list.map((m, i) => (
-            <Row key={m.id} m={m} index={i} total={list.length} ids={ids} />
+            <Row
+              key={m.id}
+              m={m}
+              index={i}
+              total={list.length}
+              ids={ids}
+              moving={busy}
+              onMove={move}
+            />
           ))}
         </ul>
       ) : (

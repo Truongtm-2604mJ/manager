@@ -250,6 +250,7 @@ export const en: Messages = {
       cancel: 'Cancel',
       edit: 'Edit long-term goal',
       needMilestone: 'Add at least one milestone before creating a long-term goal.',
+      parentCleared: 'Parent cleared because it is no longer on a longer milestone.',
       droppedLinks: 'Parent and area were cleared because they belong to another group.',
       notFound: 'This long-term goal was not found.',
       back: 'Back to Life',
