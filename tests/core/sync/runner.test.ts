@@ -168,6 +168,63 @@ describe('sync runner', () => {
     expect(fk.calls.syncNow).toBe(1);
   });
 
+  it('FR-SET-06 đổi sang Bảng tính khác khi đang đồng bộ: không lượt nào chạy với kết nối cũ sau khi bắt đầu đổi', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let n = 0;
+    const fk = fakeSync(async () => {
+      n += 1;
+      if (n === 2) await gate;
+      return result();
+    });
+    const s = await setup({ sync: fk.sync });
+    await s.runner.connect(CODE);
+    const stop = s.runner.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fk.calls.syncNow).toBe(1);
+    const run = s.runner.syncNow();
+    await vi.advanceTimersByTimeAsync(0);
+    const before = fk.calls.syncNow;
+    const d = s.runner.connect(`https://script.google.com/macros/s/AKother/exec#${KEY}`);
+    await vi.advanceTimersByTimeAsync(0);
+    await edit(s.store);
+    await vi.advanceTimersByTimeAsync(10_000);
+    release();
+    await run;
+    await d;
+    const after = vi.mocked(fk.sync.syncNow).mock.calls.slice(before);
+    expect(after.every(([c]) => c.url !== URL_)).toBe(true);
+    stop();
+  });
+
+  it('FR-DATA-04 sửa trong lúc đồng bộ tay thì lượt sau chạy sau 4 giây', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let n = 0;
+    const fk = fakeSync(async () => {
+      n += 1;
+      if (n === 2) await gate;
+      return result();
+    });
+    const s = await setup({ sync: fk.sync });
+    await s.runner.connect(CODE);
+    const stop = s.runner.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fk.calls.syncNow).toBe(1);
+    const run = s.runner.syncNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fk.calls.syncNow).toBe(2);
+    await edit(s.store);
+    await vi.advanceTimersByTimeAsync(1000);
+    release();
+    await run;
+    await vi.advanceTimersByTimeAsync(3900);
+    expect(fk.calls.syncNow).toBe(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(fk.calls.syncNow).toBe(3);
+    stop();
+  });
+
   it('FR-DATA-04 sửa dữ liệu thì đồng bộ sau 4 giây kể từ lần sửa cuối, không đồng bộ nếu tắt tự động', async () => {
     const s = await setup();
     await s.runner.connect(CODE);

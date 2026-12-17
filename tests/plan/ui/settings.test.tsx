@@ -61,7 +61,7 @@ const settle = async (done: () => boolean) => {
 async function open(init: Partial<RunnerState> = {}) {
   const base = await memoryServices(now);
   const fake = fakeRunner(init);
-  const services = { ctx: base.ctx, runner: fake.as };
+  const services = { ctx: base.ctx, runner: fake.as, stop: () => undefined };
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { name: 'Cài đặt' });
   // Preact chạy hiệu ứng sau tối đa ~100 ms: đợi để PlanApp kịp đăng ký theo dõi kho dữ liệu.
@@ -357,6 +357,14 @@ test('4a-mẫu nạp rồi xóa dữ liệu mẫu (xóa hỏi xác nhận); đan
   await screen.findByRole('button', { name: 'Nạp dữ liệu mẫu' });
   expect(hasSampleData(services.ctx)).toBe(false);
   await clearSampleData(services.ctx);
+});
+
+test('4a-mẫu đang kết nối mà có dữ liệu mẫu (do nhập) thì vẫn có nút xóa, không có nút nạp', async () => {
+  const { ctx } = await open();
+  await loadSampleData(ctx);
+  expect(await screen.findByRole('button', { name: 'Xóa dữ liệu mẫu' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Nạp dữ liệu mẫu' })).toBeNull();
+  await clearSampleData(ctx);
 });
 
 test('4a-mẫu lỗi khi nạp thì hiện trong vùng cảnh báo', async () => {

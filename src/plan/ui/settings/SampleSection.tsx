@@ -3,12 +3,12 @@ import { clearSampleData, hasSampleData, loadSampleData } from '../../service/sa
 import { usePlan } from '../plan-context';
 import { ConfirmButton, NoticeView, useRun } from './common';
 
-/** Dữ liệu mẫu: chỉ hiện khi chưa kết nối Bảng tính (thiết kế 5.6). */
+/** Dữ liệu mẫu: nút nạp chỉ hiện khi chưa kết nối Bảng tính (thiết kế 5.6); nút xóa hiện khi còn mẫu, kể cả đã kết nối (mẫu có thể đến qua nhập). */
 export function SampleSection() {
   const { ctx, runner } = usePlan();
   const { notice, busy, run } = useRun();
-  if (runner.state.value.connected) return null;
   const has = hasSampleData(ctx);
+  if (runner.state.value.connected && !has) return null;
   return (
     <section aria-labelledby="set-sample">
       <h2 id="set-sample">{t('plan.settings.sample.title')}</h2>

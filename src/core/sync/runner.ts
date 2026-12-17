@@ -57,7 +57,7 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
 
   let conn: Connection | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
-  /** Có sửa khi lượt tự động đang chạy: chạy thêm một lượt sau khi nó xong. */
+  /** Có sửa khi một lượt (tay hoặc tự động) đang chạy: chạy thêm một lượt sau khi nó xong. */
   let again = false;
   let autoRunning = false;
   /** Lượt đang chạy (tay hoặc tự động): ngắt kết nối và đổi Bảng tính đợi nó xong trước khi quên mốc. */
@@ -165,9 +165,17 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
       const old = (await kv.get<Connection>(CONNECTION_KEY)) ?? conn;
       if (old && old.url !== c.url) {
         // Bảng tính khác: mốc cũ làm phép gộp coi dòng của Bảng mới là đã xóa.
+        // Bỏ kết nối cũ trước khi đợi để không lượt nào bắt đầu với nó.
+        const prevConn = conn;
+        conn = null;
         clearTimer();
-        await settled();
-        await sync.forgetSyncState();
+        try {
+          await settled();
+          await sync.forgetSyncState();
+        } catch (e) {
+          conn = prevConn;
+          throw e;
+        }
       }
       await kv.set(CONNECTION_KEY, c);
       conn = c;
@@ -187,7 +195,17 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
       await refreshStatus().catch(() => undefined);
     },
 
-    syncNow: () => runOnce(true),
+    async syncNow() {
+      try {
+        return await runOnce(true);
+      } finally {
+        // Có sửa trong lúc lượt tay chạy: lượt sau chạy sau khoảng chờ thường.
+        if (again && !autoRunning) {
+          again = false;
+          schedule();
+        }
+      }
+    },
 
     async setAuto(on) {
       await kv.set(AUTO_KEY, on);
@@ -198,7 +216,7 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
     start() {
       const unsub = store.subscribe(() => {
         void sync.markDirty().then(() => refreshStatus().catch(() => undefined));
-        if (autoRunning) again = true;
+        if (autoRunning || inFlight) again = true;
         schedule();
       });
       const iv = setInterval(() => void runAuto(), intervalMs);

@@ -36,6 +36,11 @@ function fakeLocks() {
   return { mgr, release: () => free() };
 }
 
+const booted: { stop(): void }[] = [];
+afterEach(() => {
+  for (const b of booted.splice(0)) b.stop();
+});
+
 test('4a-khóa tab: tab thứ hai chờ, tab đầu đóng thì tab hai mở với dữ liệu mới', async () => {
   const factory = new IDBFactory();
   const open = () => indexedDbAdapter('manager-plan', PLAN_DB_STORES, PLAN_SCHEMA_VERSION, factory);
@@ -48,6 +53,7 @@ test('4a-khóa tab: tab thứ hai chờ, tab đầu đóng thì tab hai mở v�
     fetch: async () => fail('net'),
   });
 
+  booted.push(a);
   let waiting = false;
   let second = false;
   const p2 = holdTabLock('manager.app', () => (waiting = true), mgr).then(() => (second = true));
@@ -65,6 +71,7 @@ test('4a-khóa tab: tab thứ hai chờ, tab đầu đóng thì tab hai mở v�
     kv: memoryKv(),
     fetch: async () => fail('net'),
   });
+  booted.push(b);
   expect(getSettings(b.ctx.store).theme).toBe('dark');
 });
 

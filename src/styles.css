@@ -5,6 +5,7 @@
   --border: #d4d4d4;
   --accent: #1d4ed8;
   --surface: #ffffff;
+  --danger: #b91c1c;
   color-scheme: light;
 }
 
@@ -16,6 +17,7 @@
     --border: #3a3a3a;
     --accent: #7aa2ff;
     --surface: #1c1c1c;
+    --danger: #ff8a80;
     color-scheme: dark;
   }
 }
@@ -27,6 +29,7 @@
   --border: #3a3a3a;
   --accent: #7aa2ff;
   --surface: #1c1c1c;
+  --danger: #ff8a80;
   color-scheme: dark;
 }
 
@@ -52,6 +55,18 @@ button,
   min-width: 44px;
   font: inherit;
   color: inherit;
+}
+
+button {
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .app {
@@ -287,7 +302,7 @@ button,
 }
 
 button.danger {
-  color: #b91c1c;
+  color: var(--danger);
 }
 
 .field-row .field {

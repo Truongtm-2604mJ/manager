@@ -103,3 +103,70 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
     expect(small, path).toEqual([]);
   }
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`NFR-USE-06 nút thường và nút xóa đạt tương phản AA ở chế độ sáng và tối (${scheme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+
+    const measure = (scope: string) =>
+      page.evaluate((root) => {
+        const parse = (c: string): [number, number, number, number] => {
+          const m = c.match(/[\d.]+/g)!.map(Number);
+          return [m[0], m[1], m[2], m[3] ?? 1];
+        };
+        const lum = ([r, g, b]: number[]) => {
+          const f = (v: number) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const backdrop = (el: Element | null): number[] => {
+          for (let e = el; e; e = e.parentElement) {
+            const c = parse(getComputedStyle(e).backgroundColor);
+            if (c[3] > 0.99) return c;
+          }
+          return parse(getComputedStyle(document.body).backgroundColor);
+        };
+        const bad: string[] = [];
+        let danger = 0;
+        let measured = 0;
+        const buttons = document.querySelectorAll<HTMLButtonElement>(`${root} button`);
+        for (const b of Array.from(buttons)) {
+          if (b.disabled || b.getBoundingClientRect().width === 0) continue;
+          const st = getComputedStyle(b);
+          const fg = parse(st.color);
+          const bg = parse(st.backgroundColor);
+          const base = bg[3] > 0.99 ? bg : backdrop(b.parentElement);
+          const l1 = lum(fg);
+          const l2 = lum(base);
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          measured++;
+          if (b.classList.contains('danger')) danger++;
+          if (ratio < 4.5)
+            bad.push(
+              `"${(b.textContent ?? '').trim()}" ${ratio.toFixed(2)} ${st.color} on ${st.backgroundColor}`,
+            );
+        }
+        return { bad, danger, measured };
+      }, scope);
+
+    await page.goto('/#/plan/settings');
+    await expect(page.getByRole('heading', { level: 1, name: /^Cài đặt$/ })).toBeVisible();
+    const settings = await measure('main, body');
+    expect(settings.measured).toBeGreaterThan(3);
+    expect(settings.danger).toBeGreaterThan(0);
+    expect(settings.bad).toEqual([]);
+
+    await page.goto('/#/plan/today');
+    await page.locator('button.task-name').first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const sheet = await measure('[role="dialog"]');
+    expect(sheet.measured).toBeGreaterThan(1);
+    expect(sheet.danger).toBeGreaterThan(0);
+    expect(sheet.bad).toEqual([]);
+  });
+}

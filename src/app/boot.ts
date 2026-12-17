@@ -52,6 +52,6 @@ export async function bootPlan(
     afterSync: () => afterSync(ctx),
   });
   await runner.init();
-  runner.start();
-  return { ctx, runner };
+  const stop = runner.start();
+  return { ctx, runner, stop };
 }
