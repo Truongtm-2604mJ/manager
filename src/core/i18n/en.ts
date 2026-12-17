@@ -251,6 +251,12 @@ export const en: Messages = {
         present:
           'Sample data is present, so you cannot connect or sync yet. Clear the sample data in Settings first.',
       },
+      week: {
+        end_before_start: 'The end time must be after the start time. Fix the times.',
+        time: 'The time is not valid. Use hours:minutes, for example 08:30.',
+        time_pair: 'Enter both the start and end time, or leave both empty.',
+        tactic_required: 'Choose a 12-week tactic.',
+      },
       day: {
         end_before_start: 'The end time must be after the start time. Fix the times.',
         move_done: 'A finished task cannot be moved. Unmark it as done first.',

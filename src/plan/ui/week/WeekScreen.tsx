@@ -169,14 +169,14 @@ function ListView({
 }
 
 /** Màn Tuần: đầu màn, vùng xem (danh sách; lịch ở tác vụ sau) và chỗ cho các bảng thêm (lên kế hoạch, khối giờ, tổng kết). */
-export function WeekScreen({ openPlan = false }: { openPlan?: boolean }) {
+export function WeekScreen() {
   const path = route.value;
   const ref_ = useWeekRef(path);
   const { ctx } = usePlan();
   const { notice, run, setNotice } = useRun();
   const [undo, setUndo] = useState<{ id: string; name: string; count: number } | null>(null);
 
-  const [planning, setPlanning] = useState(openPlan);
+  const [planning, setPlanning] = useState(false);
 
   // Đổi tuần / chu kỳ thì đóng bảng và bỏ gợi ý hoàn tác. Không chạy ở lần dựng đầu: hiệu ứng
   // đầu có thể đến muộn, sau khi người dùng đã mở bảng, và sẽ đóng nó oan.
@@ -194,6 +194,13 @@ export function WeekScreen({ openPlan = false }: { openPlan?: boolean }) {
       setPlanning(true);
     }
   }, [planWeekRequest.value]);
+  // Màn đóng thì bỏ yêu cầu chưa dùng, để nó không mở bảng ở lần vào sau.
+  useEffect(
+    () => () => {
+      planWeekRequest.value = false;
+    },
+    [],
+  );
 
   if (ref_.missing) {
     return (

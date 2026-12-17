@@ -133,7 +133,7 @@ export function PlanWeek({
   );
   const tactics = ctx.store
     .all<Tactic>('tactics')
-    .filter((x) => goalIds.has(x.goalId) && idx.cycleIdOf('tactics', x) === cycleId)
+    .filter((x) => x.active && goalIds.has(x.goalId) && idx.cycleIdOf('tactics', x) === cycleId)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const patch = (key: string, p: Partial<Row>): void =>

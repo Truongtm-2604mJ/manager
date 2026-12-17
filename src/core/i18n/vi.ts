@@ -248,6 +248,12 @@ export const vi = {
         present:
           'Đang có dữ liệu mẫu nên chưa kết nối hay đồng bộ được. Hãy xóa dữ liệu mẫu trong Cài đặt trước.',
       },
+      week: {
+        end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
+        time: 'Giờ không hợp lệ. Hãy nhập dạng giờ:phút, ví dụ 08:30.',
+        time_pair: 'Hãy nhập cả giờ bắt đầu và giờ kết thúc, hoặc bỏ trống cả hai.',
+        tactic_required: 'Hãy chọn một nhiệm vụ 12 tuần.',
+      },
       day: {
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
         move_done: 'Việc đã xong không dời được. Hãy bỏ dấu hoàn thành nếu muốn dời.',

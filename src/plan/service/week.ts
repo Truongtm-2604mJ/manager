@@ -2,7 +2,7 @@
 import { AppError } from '../../core/errors';
 import { newId } from '../../core/util/id';
 import type { Hm } from '../../core/util/time';
-import { isHm } from '../../core/util/time';
+import { isHm, toMinutes } from '../../core/util/time';
 import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
@@ -75,6 +75,10 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
     const start = d.start === undefined ? cur?.start : (d.start ?? undefined);
     const end = d.end === undefined ? cur?.end : (d.end ?? undefined);
     for (const h of [start, end]) if (h && !isHm(h)) throw new AppError('plan.week.time', h);
+    if (Boolean(start) !== Boolean(end)) throw new AppError('plan.week.time_pair');
+    if (start && end && toMinutes(end) <= toMinutes(start)) {
+      throw new AppError('plan.week.end_before_start');
+    }
     const rec: Omit<WeekTask, 'createdAt' | 'updatedAt'> = {
       id: cur?.id ?? d.id ?? newId('wt'),
       tacticId: d.tacticId,

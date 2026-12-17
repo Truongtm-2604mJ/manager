@@ -33,6 +33,27 @@ describe('week', () => {
     expect(suggestWeek(ctx, 'c1', 1)).toHaveLength(1);
   });
 
+  it('FR-WEEK-02 giờ phải đủ cặp và kết thúc sau bắt đầu, lô sai thì không ghi', async () => {
+    const { ctx } = await setup();
+    const t = await addTactic(ctx, 'work');
+    const bad = (start: string | null, end: string | null) =>
+      code(
+        saveWeekTasks(ctx, [
+          { tacticId: t.id, week: 1, name: 'ok' },
+          { tacticId: t.id, week: 2, name: 'x', start, end } as never,
+        ]),
+      );
+    expect((await bad('09:00', '08:00')).code).toBe('plan.week.end_before_start');
+    expect((await bad('09:00', '09:00')).code).toBe('plan.week.end_before_start');
+    expect((await bad('09:00', null)).code).toBe('plan.week.time_pair');
+    expect((await bad(null, '09:00')).code).toBe('plan.week.time_pair');
+    expect(ctx.store.all<WeekTask>('weekTasks')).toHaveLength(0);
+    const ok = await saveWeekTasks(ctx, [
+      { tacticId: t.id, week: 1, start: '08:00', end: '09:00' },
+    ]);
+    expect(ok[0]).toMatchObject({ start: '08:00', end: '09:00' });
+  });
+
   it('FR-WEEK-02 thêm tay phải có cha', async () => {
     const { ctx, store } = await setup();
     const t = await addTactic(ctx, 'work');
@@ -60,9 +81,11 @@ describe('week', () => {
       { id: a.id, tacticId: t.id, week: 1, start: '09:00', end: '10:00' },
     ]);
     expect(a2).toMatchObject({ name: 'một', desc: 'd', days: [2], start: '09:00' });
-    const [a3] = await saveWeekTasks(ctx, [{ id: a.id, tacticId: t.id, week: 1, start: null }]);
+    const [a3] = await saveWeekTasks(ctx, [
+      { id: a.id, tacticId: t.id, week: 1, start: null, end: null },
+    ]);
     expect(a3.start).toBeUndefined();
-    expect(a3.end).toBe('10:00');
+    expect(a3.end).toBeUndefined();
   });
 
   it('FR-WEEK-03 đánh dấu bước, trạng thái qua parseSteps', async () => {
