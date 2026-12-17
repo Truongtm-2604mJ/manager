@@ -1,16 +1,33 @@
 // Dữ liệu mẫu (thiết kế 4a). Mọi id bắt đầu `demo-`; đồng bộ và kết nối bị từ chối khi còn mẫu.
 import { AppError } from '../../core/errors';
 import type { BaseRecord } from '../../core/storage/types';
-import { addDays, startOfWeek } from '../../core/util/date';
+import { addDays, diffDays, startOfWeek } from '../../core/util/date';
 import { PLAN_STORES } from '../sheet/tables';
-import type { Cycle, DayTask, Goal, Tactic, Weekday, WeekTask } from '../model/types';
+import type {
+  Area,
+  Block,
+  Cycle,
+  DayTask,
+  DiaryEntry,
+  Goal,
+  LongGoal,
+  Milestone,
+  Tactic,
+  Vision,
+  Weekday,
+  WeekReview,
+  WeekTask,
+} from '../model/types';
 import { CHILDREN, collect } from './cascade';
 import type { PlanCtx } from './context';
 import { settings, today } from './context';
+import { SUGGESTED_MILESTONES } from '../model/settings';
 
 export const SAMPLE_PREFIX = 'demo-';
 
-const isDemo = (rec: BaseRecord): boolean => rec.id.startsWith(SAMPLE_PREFIX);
+// Bản ghi khóa theo ngày hoặc `<chu kỳ>:<tuần>` không mang được tiền tố id nên đánh dấu `demo: true`.
+const isDemo = (rec: BaseRecord): boolean =>
+  rec.id.startsWith(SAMPLE_PREFIX) || (rec as BaseRecord & { demo?: boolean }).demo === true;
 
 export function hasSampleData(ctx: PlanCtx): boolean {
   return PLAN_STORES.some((t) => ctx.store.all(t, { includeTrashed: true }).some(isDemo));
@@ -48,6 +65,7 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
   const todayY = today(ctx);
   const yesterday = addDays(todayY, -1);
   const start = addDays(startOfWeek(todayY, settings(ctx).firstDay), -14);
+  const yWeek = Math.floor(diffDays(start, yesterday) / 7) + 1;
 
   await ctx.store.batch((tx) => {
     tx.put<Cycle>('cycles', {
@@ -71,8 +89,42 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
         target: 12,
         unit: '',
         achieved: false,
+        ...(i < 2 ? { longGoalId: 'demo-lg-work' } : i === 2 ? { longGoalId: 'demo-lg-self' } : {}),
       }),
     );
+    tx.put<Vision>('visions', {
+      id: 'demo-vision-work',
+      group: 'work',
+      text: 'Mẫu: Làm việc có ý nghĩa, đúng hạn',
+    });
+    tx.put<Vision>('visions', {
+      id: 'demo-vision-self',
+      group: 'self',
+      text: 'Mẫu: Sống khỏe, nhiều thời gian cho gia đình',
+    });
+    for (const m of SUGGESTED_MILESTONES) {
+      tx.put<Milestone>('milestones', { id: `demo-ms-${m.order}`, ...m });
+    }
+    tx.put<Area>('areas', { id: 'demo-area-work', group: 'work', name: 'Mẫu: Sự nghiệp' });
+    tx.put<Area>('areas', { id: 'demo-area-self', group: 'self', name: 'Mẫu: Sức khỏe' });
+    tx.put<LongGoal>('longGoals', {
+      id: 'demo-lg-work',
+      group: 'work',
+      milestoneId: 'demo-ms-2',
+      areaId: 'demo-area-work',
+      name: 'Mẫu: Trở thành trưởng nhóm',
+      why: 'Dẫn dắt dự án lớn hơn',
+      status: 'active',
+    });
+    tx.put<LongGoal>('longGoals', {
+      id: 'demo-lg-self',
+      group: 'self',
+      milestoneId: 'demo-ms-1',
+      areaId: 'demo-area-self',
+      name: 'Mẫu: Duy trì thể lực tốt',
+      why: 'Đủ sức cho mọi việc khác',
+      status: 'active',
+    });
     for (const t of TACTICS) {
       tx.put<Tactic>('tactics', {
         id: `demo-tactic-${t.key}`,
@@ -94,10 +146,26 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
         name: t.name,
         desc: '',
         priority: t.group === 'work' ? 'high' : 'medium',
-        steps: [],
+        steps:
+          t.key === 'w1'
+            ? ['[x] Chọn việc quan trọng nhất', 'Làm không gián đoạn', 'Ghi lại kết quả']
+            : [],
         days: t.days,
       });
+      if (yWeek !== 3 && t.key.endsWith('1')) {
+        tx.put<WeekTask>('weekTasks', {
+          id: `demo-wt-${t.key}-y`,
+          tacticId: `demo-tactic-${t.key}`,
+          week: yWeek,
+          name: t.name,
+          desc: '',
+          priority: t.group === 'work' ? 'high' : 'medium',
+          steps: [],
+          days: t.days,
+        });
+      }
     }
+    const yId = (k: string): string => (yWeek === 3 ? k : `${k}-y`);
     const day = (
       id: string,
       wt: string,
@@ -122,8 +190,55 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
     };
     day('demo-dt-1', 'w1', todayY, '09:00', '10:30', null, '');
     day('demo-dt-2', 's1', todayY, '19:00', '19:30', null, '');
-    day('demo-dt-3', 'w1', yesterday, '09:00', '10:30', 100, 'Xong sớm');
-    day('demo-dt-4', 's1', yesterday, '19:00', '19:30', 50, 'Mới được một nửa');
+    day('demo-dt-3', yId('w1'), yesterday, '09:00', '10:30', 100, 'Xong sớm');
+    day('demo-dt-4', yId('s1'), yesterday, '19:00', '19:30', 50, 'Mới được một nửa');
+    tx.put<Block>('blocks', {
+      id: 'demo-block-1',
+      cycleId: 'demo-cycle',
+      week: 3,
+      name: 'Strategic',
+      color: 'purple',
+      days: [1, 3],
+      start: '14:00',
+      end: '16:00',
+      note: '',
+    });
+    tx.put<Block>('blocks', {
+      id: 'demo-block-2',
+      cycleId: 'demo-cycle',
+      week: 3,
+      name: 'Buffer',
+      color: 'gray',
+      days: [5],
+      start: '16:00',
+      end: '17:00',
+      note: '',
+    });
+    tx.put<WeekReview & { demo: boolean }>('weekReviews', {
+      id: 'demo-cycle:2',
+      cycleId: 'demo-cycle',
+      week: 2,
+      good: 'Giữ được nhịp làm việc sâu',
+      obstacles: 'Họp nhiều giữa tuần',
+      adjust: 'Chặn giờ làm việc sâu trong lịch',
+      commit: 'Tập thể dục ít nhất 4 buổi',
+      demo: true,
+    });
+    tx.put<DiaryEntry & { demo: boolean }>('diary', {
+      id: yesterday,
+      date: yesterday,
+      title: 'Mẫu: Một ngày tốt',
+      body: 'Làm xong phần việc chính sớm hơn dự kiến.',
+      demo: true,
+    });
+    const earlier = addDays(todayY, -3);
+    tx.put<DiaryEntry & { demo: boolean }>('diary', {
+      id: earlier,
+      date: earlier,
+      title: 'Mẫu: Ghi chú ngắn',
+      body: 'Nhớ nghỉ ngơi đủ giấc.',
+      demo: true,
+    });
   });
 }
 

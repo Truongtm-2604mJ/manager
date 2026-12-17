@@ -4,6 +4,7 @@ import { newId } from '../../core/util/id';
 import type { Hm } from '../../core/util/time';
 import { isHm } from '../../core/util/time';
 import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
+import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
 import { existing } from './context';
 import { planIndex } from './index';
@@ -109,4 +110,9 @@ export async function toggleStep(
   }
   steps[index] = { ...steps[index], done: !steps[index].done };
   return ctx.store.put<WeekTask>('weekTasks', { ...cur, steps: formatSteps(steps) });
+}
+
+/** Xóa việc tuần cùng việc ngày con vào thùng rác; trả số con theo bảng để hiện và hoàn tác (FR-WEEK-02). */
+export function deleteWeekTask(ctx: PlanCtx, id: string): Promise<Record<string, number>> {
+  return trashCascade(ctx, 'weekTasks', id);
 }

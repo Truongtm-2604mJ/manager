@@ -84,3 +84,9 @@ export async function copyBlocksFromPreviousWeek(
   });
   return fresh.length;
 }
+
+/** Đưa khối vào thùng rác (FR-WEEK-04). */
+export async function deleteBlock(ctx: PlanCtx, id: string): Promise<void> {
+  existing<Block>(ctx, 'blocks', id);
+  await ctx.store.trash('blocks', id);
+}
