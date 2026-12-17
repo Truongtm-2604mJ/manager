@@ -109,6 +109,7 @@ export function WeekTaskItem({
   const { ctx } = usePlan();
   const { notice, busy, run } = useRun();
   const [editing, setEditing] = useState(false);
+  const [stepsOpen, setStepsOpen] = useState(false);
   const [editStep, setEditStep] = useState<number | null>(null);
   const [stepDraft, setStepDraft] = useState('');
   const [newStep, setNewStep] = useState('');
@@ -176,62 +177,78 @@ export function WeekTaskItem({
                     />
                     {s.text}
                   </label>
-                  <button
-                    type="button"
-                    aria-label={t('plan.week.editStep', { text: s.text })}
-                    onClick={() => {
-                      setEditStep(i);
-                      setStepDraft(s.text);
-                    }}
-                  >
-                    {t('plan.week.edit')}
-                  </button>
-                  <button
-                    type="button"
-                    class="danger"
-                    aria-label={t('plan.week.removeStep', { text: s.text })}
-                    onClick={() =>
-                      act(async () => void (await saveSteps(steps.filter((_, j) => j !== i))))
-                    }
-                  >
-                    {t('plan.week.delete')}
-                  </button>
+                  {stepsOpen ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={t('plan.week.editStep', { text: s.text })}
+                        onClick={() => {
+                          setEditStep(i);
+                          setStepDraft(s.text);
+                        }}
+                      >
+                        {t('plan.week.edit')}
+                      </button>
+                      <button
+                        type="button"
+                        class="danger"
+                        aria-label={t('plan.week.removeStep', { text: s.text })}
+                        onClick={() =>
+                          act(async () => void (await saveSteps(steps.filter((_, j) => j !== i))))
+                        }
+                      >
+                        {t('plan.week.delete')}
+                      </button>
+                    </>
+                  ) : null}
                 </div>
               )}
             </li>
           ))}
         </ul>
       ) : null}
-      <form
-        class="field-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const text = newStep.trim();
-          if (!text) return;
-          act(async () => {
-            await saveSteps([...steps, { text, done: false }]);
-            setNewStep('');
-          });
-        }}
-      >
-        <label class="field">
-          {t('plan.week.newStep')}
-          <input
-            value={newStep}
-            aria-label={`${t('plan.week.newStep')}: ${wt.name}`}
-            onInput={(e) => setNewStep(e.currentTarget.value)}
-          />
-        </label>
-        <button type="submit" disabled={busy}>
-          {t('plan.week.addStep')}
-        </button>
-      </form>
+      {stepsOpen ? (
+        <form
+          class="field-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const text = newStep.trim();
+            if (!text) return;
+            act(async () => {
+              await saveSteps([...steps, { text, done: false }]);
+              setNewStep('');
+            });
+          }}
+        >
+          <label class="field">
+            {t('plan.week.newStep')}
+            <input
+              value={newStep}
+              aria-label={`${t('plan.week.newStep')}: ${wt.name}`}
+              onInput={(e) => setNewStep(e.currentTarget.value)}
+            />
+          </label>
+          <button type="submit" disabled={busy}>
+            {t('plan.week.addStep')}
+          </button>
+        </form>
+      ) : null}
       {editing ? (
         <EditForm wt={wt} onDone={() => setEditing(false)} />
       ) : (
         <div class="field-row">
           <button type="button" onClick={() => setEditing(true)}>
             {t('plan.week.edit')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={stepsOpen}
+            onClick={() => {
+              setStepsOpen(!stepsOpen);
+              setEditStep(null);
+            }}
+          >
+            {t('plan.week.editSteps')}
           </button>
           <ConfirmButton
             label={t('plan.week.delete')}

@@ -1,6 +1,6 @@
 import { t } from '../../core/i18n/i18n';
 import type { Group } from '../model/types';
-import type { Score } from '../service/score';
+import type { Score, WeekScore } from '../service/score';
 
 const GROUPS: Group[] = ['work', 'self'];
 
@@ -8,24 +8,40 @@ const GROUPS: Group[] = ['work', 'self'];
 export function ScoreBar({
   score,
   names,
+  week,
 }: {
-  score: Record<Group, Score>;
+  score: Record<Group, Score | WeekScore>;
   names: Record<Group, string>;
+  /** Điểm tuần: thêm ngưỡng và chữ Đạt / Chưa đạt. */
+  week?: boolean;
 }) {
   return (
-    <div class="score-bar" role="group" aria-label={t('plan.today.scoreLabel')}>
+    <div
+      class="score-bar"
+      role="group"
+      aria-label={week ? t('plan.week.scoreLabel') : t('plan.today.scoreLabel')}
+    >
       {GROUPS.map((g) => {
         const s = score[g];
         return (
           <span key={g} class={`score score-${g}`}>
             {s.value === null
               ? t('plan.today.scoreNone', { name: names[g] })
-              : t('plan.today.score', {
-                  name: names[g],
-                  done: s.done,
-                  planned: s.planned,
-                  percent: Math.round(s.value),
-                })}
+              : week && 'threshold' in s
+                ? t('plan.week.score', {
+                    name: names[g],
+                    done: s.done,
+                    planned: s.planned,
+                    percent: Math.round(s.value),
+                    threshold: Math.round(s.threshold),
+                    status: s.passed ? t('plan.week.passed') : t('plan.week.notYet'),
+                  })
+                : t('plan.today.score', {
+                    name: names[g],
+                    done: s.done,
+                    planned: s.planned,
+                    percent: Math.round(s.value),
+                  })}
           </span>
         );
       })}

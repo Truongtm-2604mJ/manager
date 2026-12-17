@@ -1,3 +1,6 @@
+import { useWeekRef } from '../../../src/plan/ui/week/use-week';
+import { PlanServicesContext } from '../../../src/plan/ui/plan-context';
+import { signal } from '@preact/signals';
 import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
@@ -51,6 +54,8 @@ test('FR-WEEK-03 đánh dấu bước xong, thêm và xóa bước', async () =>
       '[x] Làm không gián đoạn',
     ),
   );
+  expect(within(li).queryByRole('textbox', { name: /Bước mới/ })).toBeNull();
+  await user.click(within(li).getByRole('button', { name: 'Sửa bước' }));
   await user.type(within(li).getByRole('textbox', { name: /Bước mới/ }), 'Bước thêm');
   await user.click(within(li).getByRole('button', { name: 'Thêm bước' }));
   await waitFor(() =>
@@ -145,4 +150,62 @@ test('FR-WEEK-05 không có chu kỳ đang chạy hoặc chu kỳ lạ: giải t
   expect(screen.getByRole('link', { name: 'Đến Chu kỳ' })).toHaveAttribute('href', '#/plan/cycles');
   navigate('/plan/week/khong-co/4');
   expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy chu kỳ này.');
+});
+
+test('FR-CYC-05 chu kỳ bắt đầu giữa tuần vẫn hiện việc ngày và việc tuần của tuần chạm vào', async () => {
+  const services = await memoryServices(now);
+  const { ctx } = services;
+  await loadSampleData(ctx);
+  const demo = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  const goal = ctx.store.get<Goal>('goals', 'demo-goal-1')!;
+  const tactic = ctx.store.get<Tactic>('tactics', 'demo-tactic-w1')!;
+  const wt = ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!;
+  const dt = ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')!;
+  await ctx.store.put<Cycle>('cycles', {
+    ...demo,
+    id: 'cb',
+    name: 'Chu kỳ B',
+    start: '2026-06-17',
+  });
+  await ctx.store.put<Goal>('goals', { ...goal, id: 'cb-g', cycleId: 'cb' });
+  await ctx.store.put<Tactic>('tactics', { ...tactic, id: 'cb-t', goalId: 'cb-g' });
+  await ctx.store.put<WeekTask>('weekTasks', {
+    ...wt,
+    id: 'cb-wt',
+    tacticId: 'cb-t',
+    week: 1,
+    name: 'Việc tuần B',
+    steps: [],
+  });
+  await ctx.store.put<DayTask>('dayTasks', {
+    ...dt,
+    id: 'cb-dt',
+    weekTaskId: 'cb-wt',
+    date: '2026-06-19',
+    start: '16:00',
+    end: '17:00',
+  });
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  navigate('/plan/week/demo-cycle/3');
+  const li = await item('cb-wt');
+  expect(li).toHaveTextContent('Chu kỳ B');
+  expect(li).toHaveTextContent('Tuần 1/12');
+  expect(screen.getByText('16:00–17:00').closest('li')).toHaveTextContent('Chu kỳ B');
+  expect(screen.getByRole('combobox', { name: 'Chu kỳ' })).toHaveTextContent('Chu kỳ B');
+});
+
+test('FR-WEEK-05 tuần ngoài 1–12 là chu kỳ không tìm thấy, không lỗi', async () => {
+  const services = await memoryServices(now);
+  await loadSampleData(services.ctx);
+  function Probe() {
+    const r = useWeekRef('/plan/week/demo-cycle/13');
+    return <p>{r.missing ? 'missing' : 'ok'}</p>;
+  }
+  render(
+    <PlanServicesContext.Provider value={{ ...services, version: signal(0) }}>
+      <Probe />
+    </PlanServicesContext.Provider>,
+  );
+  expect(screen.getByText('missing')).toBeInTheDocument();
 });

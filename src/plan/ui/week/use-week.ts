@@ -16,6 +16,20 @@ export interface WeekRef {
   missing: boolean;
 }
 
+/** Các tuần của chu kỳ `c` chạm vào bảy ngày bắt đầu từ `from`. */
+export function weeksIn(c: Cycle, from: Ymd): number[] {
+  const out = new Set<number>();
+  for (let i = 0; i < 7; i++) {
+    const w = weekOf(c, addDays(from, i));
+    if (w !== null) out.add(w);
+  }
+  return [...out];
+}
+
+/** Tuần của chu kỳ `c` hiện trong bảy ngày từ `from` (ngày đầu tiên chu kỳ có mặt). */
+export const labelWeek = (c: Cycle, from: Ymd): number =>
+  weekOf(c, from < c.start ? c.start : from) ?? 1;
+
 const ROUTE = /^\/plan\/week\/([\w-]+)\/(\d+)(\/review)?$/;
 
 /** `#/plan/week` → chu kỳ đang chạy đầu tiên và tuần hiện tại; `#/plan/week/<id>/<n>` → đúng chu kỳ và tuần đó. */
@@ -29,7 +43,8 @@ export function useWeekRef(path: string): WeekRef {
   if (m) {
     selected = ctx.store.get<Cycle>('cycles', m[1]);
     week = Number(m[2]);
-    if (!selected) return { cycles: running, cycleId: m[1], week, start: null, missing: true };
+    if (!selected || week < 1 || week > 12)
+      return { cycles: running, cycleId: m[1], week, start: null, missing: true };
   } else {
     selected = running[0];
     if (!selected) return { cycles: [], cycleId: '', week: 0, start: null, missing: false };
@@ -38,6 +53,6 @@ export function useWeekRef(path: string): WeekRef {
   const start = addDays(selected.start, 7 * (week - 1));
   const others = ctx.store
     .all<Cycle>('cycles')
-    .filter((c) => c.id !== selected.id && weekOf(c, start) !== null);
+    .filter((c) => c.id !== selected.id && weeksIn(c, start).length > 0);
   return { cycles: [selected, ...others], cycleId: selected.id, week, start, missing: false };
 }

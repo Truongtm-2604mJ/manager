@@ -48,6 +48,7 @@ export const en: Messages = {
       stepsLabel: 'Steps of {name}',
       stepsDone: '{done}/{total} steps',
       newStep: 'New step',
+      editSteps: 'Edit steps',
       addStep: 'Add step',
       editStep: 'Edit step {text}',
       removeStep: 'Remove step {text}',

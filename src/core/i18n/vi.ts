@@ -46,6 +46,7 @@ export const vi = {
       stepsLabel: 'Các bước của {name}',
       stepsDone: '{done}/{total} bước',
       newStep: 'Bước mới',
+      editSteps: 'Sửa bước',
       addStep: 'Thêm bước',
       editStep: 'Sửa bước {text}',
       removeStep: 'Xóa bước {text}',

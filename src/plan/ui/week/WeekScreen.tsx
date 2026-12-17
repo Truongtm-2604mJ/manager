@@ -1,21 +1,19 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import { navigate, route } from '../../../core/ui/router';
 import { addDays, type Ymd } from '../../../core/util/date';
-import type { Cycle, Group, WeekTask } from '../../model/types';
+import type { WeekTask } from '../../model/types';
 import { settings } from '../../service/context';
-import { weekOf } from '../../service/cycle';
 import { dayAgenda } from '../../service/day';
 import { restoreCascade } from '../../service/cascade';
 import { planIndex } from '../../service/index';
 import { weekScore } from '../../service/score';
 import { NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
+import { ScoreBar } from '../ScoreBar';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
-import { useWeekRef, type WeekRef } from './use-week';
+import { labelWeek, useWeekRef, weeksIn, type WeekRef } from './use-week';
 import { WeekTaskItem } from './WeekTaskItem';
-
-const GROUPS: Group[] = ['work', 'self'];
 
 function Link({ to, children }: { to: string; children: string }) {
   return (
@@ -40,13 +38,13 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
   const { ctx } = usePlan();
   const names = settings(ctx).groupNames;
   const { cycles, cycleId, week, start } = ref_;
-  const cycle = cycles[0] as Cycle;
+  const cycle = cycles[0];
   const from = start as Ymd;
   const score = weekScore(ctx, cycleId, week);
   const go = (w: number): void => navigate(`/plan/week/${cycleId}/${w}`);
   const pick = (id: string): void => {
     const c = cycles.find((x) => x.id === id);
-    if (c) navigate(`/plan/week/${id}/${weekOf(c, from) ?? 1}`);
+    if (c) navigate(`/plan/week/${id}/${labelWeek(c, from)}`);
   };
   return (
     <header class="week-header">
@@ -81,25 +79,7 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
           {t('plan.week.next')}
         </button>
       </div>
-      <div class="score-bar" role="group" aria-label={t('plan.week.scoreLabel')}>
-        {GROUPS.map((g) => {
-          const s = score[g];
-          return (
-            <span key={g} class={`score score-${g}`}>
-              {s.value === null
-                ? t('plan.week.scoreNone', { name: names[g] })
-                : t('plan.week.score', {
-                    name: names[g],
-                    done: s.done,
-                    planned: s.planned,
-                    percent: Math.round(s.value),
-                    threshold: Math.round(s.threshold),
-                    status: s.passed ? t('plan.week.passed') : t('plan.week.notYet'),
-                  })}
-            </span>
-          );
-        })}
-      </div>
+      <ScoreBar score={score} names={names} week />
     </header>
   );
 }
@@ -123,18 +103,19 @@ function ListView({
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
-    .map((wt) => ({ wt, cycle: cycles.find((c) => c.id === idx.cycleIdOf('weekTasks', wt)) }))
-    .filter(({ wt, cycle }) => cycle && weekOf(cycle, from) === wt.week)
+    .flatMap((wt) => {
+      const cycle = cycles.find((c) => c.id === idx.cycleIdOf('weekTasks', wt));
+      return cycle && weeksIn(cycle, from).includes(wt.week) ? [{ wt, cycle }] : [];
+    })
     .sort(
       (a, b) =>
-        cycles.indexOf(a.cycle as Cycle) - cycles.indexOf(b.cycle as Cycle) ||
-        a.wt.name.localeCompare(b.wt.name),
+        cycles.indexOf(a.cycle) - cycles.indexOf(b.cycle) || a.wt.name.localeCompare(b.wt.name),
     );
 
   return (
     <div class="week-view">
       <h2>{t('plan.week.byDay')}</h2>
-      <ul class="week-days">
+      <ul class="week-days plain">
         {days.map((d) => {
           const items = dayAgenda(ctx, d).filter((a) => !a.cycle || shown.has(a.cycle.id));
           return (
@@ -168,12 +149,14 @@ function ListView({
       {weekTasks.length === 0 ? (
         <p>{t('plan.week.noWeekTasks')}</p>
       ) : (
-        <ul class="week-tasks">
+        <ul class="week-tasks plain">
           {weekTasks.map(({ wt, cycle }) => (
             <WeekTaskItem
               key={wt.id}
               wt={wt}
-              cycleName={several ? cycle?.name : undefined}
+              cycleName={
+                several ? `${cycle.name} · ${t('plan.week.weekOf', { week: wt.week })}` : undefined
+              }
               onDeleted={onDeleted}
             />
           ))}
@@ -186,10 +169,13 @@ function ListView({
 
 /** Màn Tuần: đầu màn, vùng xem (danh sách; lịch ở tác vụ sau) và chỗ cho các bảng thêm (lên kế hoạch, khối giờ, tổng kết). */
 export function WeekScreen() {
-  const ref_ = useWeekRef(route.value);
+  const path = route.value;
+  const ref_ = useWeekRef(path);
   const { ctx } = usePlan();
   const { notice, run, setNotice } = useRun();
   const [undo, setUndo] = useState<{ id: string; name: string; count: number } | null>(null);
+
+  useEffect(() => setUndo(null), [path]);
 
   if (ref_.missing) {
     return (
@@ -200,7 +186,7 @@ export function WeekScreen() {
       </section>
     );
   }
-  if (ref_.cycles.length === 0 || !ref_.cycleId) {
+  if (ref_.cycles.length === 0) {
     return (
       <section class="week">
         <h1>{t('plan.week.title')}</h1>
