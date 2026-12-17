@@ -112,12 +112,7 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
       </label>
       {bodyOver ? <p role="alert">{t('plan.diary.bodyTooLong', { max: DIARY_BODY_MAX })}</p> : null}
       <div class="field-row">
-        <button
-          type="button"
-          class="primary"
-          disabled={blocked || busy}
-          onClick={() => void save()}
-        >
+        <button type="button" class="primary" disabled={blocked} onClick={() => void save()}>
           {t('plan.diary.save')}
         </button>
         {rec && !trashed ? (

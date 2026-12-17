@@ -192,3 +192,24 @@ test('FR-DIARY-02 tìm "duong" ra "đường"', async () => {
   const results = await screen.findByRole('region', { name: 'Kết quả tìm kiếm' });
   expect(results.textContent).toContain('Đi trên đường');
 });
+
+test('FR-DIARY-01 Lưu không bị khóa khi lưu-khi-rời-ô đang chạy, để cú bấm không mất', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  const put = ctx.store.put.bind(ctx.store);
+  let release = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  ctx.store.put = (async (...args: Parameters<typeof put>) => {
+    await gate;
+    return put(...args);
+  }) as typeof ctx.store.put;
+  const title = screen.getByLabelText(/^Tiêu đề/) as HTMLInputElement;
+  paste(title, 'Nhật ký thử');
+  fireEvent.blur(title);
+  // Trình duyệt: nhấn chuột làm ô mất tiêu điểm (bắt đầu lưu), nhả chuột mới sinh cú bấm. Nút bị
+  // khóa giữa hai lúc đó thì cú bấm bị nuốt.
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled();
+  release();
+  await waitFor(() => expect(entry(ctx, '2026-06-10')?.title).toBe('Nhật ký thử'));
+});
