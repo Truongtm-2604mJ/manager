@@ -1,6 +1,7 @@
 import { t } from '../../core/i18n/i18n';
 import { DataSection } from './settings/DataSection';
 import { PrefsSection } from './settings/PrefsSection';
+import { RemindersSection } from './settings/RemindersSection';
 import { SampleSection } from './settings/SampleSection';
 import { SheetSection } from './settings/SheetSection';
 
@@ -11,6 +12,7 @@ export function SettingsScreen() {
       <SheetSection />
       <DataSection />
       <PrefsSection />
+      <RemindersSection />
       <SampleSection />
     </div>
   );

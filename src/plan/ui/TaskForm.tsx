@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { t, type MessageKey } from '../../core/i18n/i18n';
 import type { Ymd } from '../../core/util/date';
 import type { Hm } from '../../core/util/time';
-import type { DayTask, Goal, Priority, Tactic, WeekTask } from '../model/types';
+import type { DayTask, Goal, Notify, Priority, Tactic, WeekTask } from '../model/types';
 import { runningCycles } from '../service/cycle';
 import { deleteDayTask, saveDayTask, type DayTaskInput } from '../service/day';
 import { errorText } from './errors';
@@ -30,6 +30,7 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
   const [end, setEnd] = useState<string>(task?.end ?? '10:00');
   const [priority, setPriority] = useState<string>(task?.priority ?? '');
   const [name, setName] = useState(task?.name ?? '');
+  const [notify, setNotify] = useState<Notify>(task?.notify ?? '');
   const [desc, setDesc] = useState(task?.desc ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
@@ -73,6 +74,7 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
       end: end as Hm,
       name,
       desc,
+      notify,
       ...(priority ? { priority: priority as Priority } : {}),
     };
     try {
@@ -165,6 +167,17 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
           </select>
         </label>
       </div>
+      <label class="field">
+        {t('plan.tactic.notify')}
+        <select
+          value={notify}
+          onChange={(e) => setNotify((e.target as HTMLSelectElement).value as Notify)}
+        >
+          <option value="">{t('plan.tactic.notifyDefault')}</option>
+          <option value="on">{t('plan.tactic.notifyOn')}</option>
+          <option value="off">{t('plan.tactic.notifyOff')}</option>
+        </select>
+      </label>
       <label class="field">
         {t('plan.task.desc')}
         <textarea value={desc} onInput={(e) => setDesc((e.target as HTMLTextAreaElement).value)} />

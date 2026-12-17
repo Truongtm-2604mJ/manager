@@ -23,6 +23,8 @@ export interface Settings {
     weekReview: ReminderAt & { day: number };
     cycleReview: ReminderAt;
     groups: Record<Group, boolean>;
+    /** Sáng màn hình khi nhắc (FR-NOTI-03): chỉ là lựa chọn, kèm hướng dẫn bật trong cài đặt điện thoại. */
+    wake: boolean;
   };
 }
 
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
     weekReview: { on: true, day: 7, at: '20:00' },
     cycleReview: { on: true, at: '20:00' },
     groups: { work: true, self: true },
+    wake: false,
   },
 };
 

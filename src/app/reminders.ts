@@ -91,6 +91,7 @@ export function startReminders(opts: {
   refreshQuietly();
 
   return {
+    notifier,
     status,
     refresh,
     stop() {

@@ -1,6 +1,7 @@
 import { createContext } from 'preact';
 import type { ReadonlySignal, Signal } from '@preact/signals';
 import { useContext } from 'preact/hooks';
+import type { Notifier } from '../../core/notify/types';
 import type { SyncRunner } from '../../core/sync/runner';
 import type { PlanCtx } from '../service/context';
 
@@ -12,6 +13,8 @@ export interface ReminderStatus {
 }
 
 export interface ReminderHandle {
+  /** Bộ gửi thông báo, để khối Kiểm tra trong Cài đặt hỏi quyền và gửi thử. */
+  notifier: Notifier;
   status: ReadonlySignal<ReminderStatus>;
   refresh(): Promise<void>;
   stop(): void;

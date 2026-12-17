@@ -32,6 +32,7 @@ describe('settings', () => {
       weekReview: { on: true, day: 7, at: '20:00' },
       cycleReview: { on: true, at: '20:00' },
       groups: { work: true, self: true },
+      wake: false,
     });
     expect(s).toEqual(DEFAULT_SETTINGS);
   });
