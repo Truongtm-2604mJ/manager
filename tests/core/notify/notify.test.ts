@@ -162,6 +162,7 @@ test('FR-NOTI-01 bản Capacitor tạo kênh, hẹn đúng tham số, chỉ hủ
         body: 'b11',
         schedule: { at, allowWhileIdle: true },
         channelId: 'manager-reminders',
+        isExactNotification: false,
         extra: { route: '/plan/today' },
       },
       {
@@ -170,6 +171,7 @@ test('FR-NOTI-01 bản Capacitor tạo kênh, hẹn đúng tham số, chỉ hủ
         body: 'b12',
         schedule: { at, allowWhileIdle: true },
         channelId: 'manager-reminders',
+        isExactNotification: false,
         extra: { route: '/plan/week' },
       },
     ],
@@ -184,8 +186,9 @@ test('FR-NOTI-01 bản Capacitor tạo kênh, hẹn đúng tham số, chỉ hủ
 
   expect(await n.status()).toEqual({ permission: 'prompt', exact: 'denied' });
   expect(await n.request()).toBe(true);
+  expect(plugin.changeExactNotificationSetting).not.toHaveBeenCalled();
   await n.openExactAlarmSettings?.();
-  expect(plugin.changeExactNotificationSetting).toHaveBeenCalled();
+  expect(plugin.changeExactNotificationSetting).toHaveBeenCalledTimes(1);
 
   const opened: string[] = [];
   const off = n.onOpen((r) => opened.push(r));
@@ -214,4 +217,35 @@ test('FR-NOTI-07 createNotifier chọn bản web khi không phải native', asyn
   vi.stubGlobal('Notification', FakeNotification);
   const { createNotifier } = await import('../../../src/core/notify');
   expect(createNotifier().support()).toBe('web');
+});
+
+test('FR-NOTI-01 hẹn nền chỉ chính xác khi đã cấp quyền, không mở cài đặt', async () => {
+  const mk = (exact: string) => ({
+    createChannel: vi.fn(async () => {}),
+    getPending: vi.fn(async () => ({ notifications: [] })),
+    cancel: vi.fn(async () => {}),
+    schedule: vi.fn(async () => ({ notifications: [] })),
+    checkExactNotificationSetting: vi.fn(async () => ({ exact_alarm: exact })),
+    changeExactNotificationSetting: vi.fn(async () => ({ exact_alarm: 'granted' })),
+  });
+  const flags = (p: ReturnType<typeof mk>) =>
+    (
+      p.schedule.mock.calls as unknown as [{ notifications: { isExactNotification: boolean }[] }][]
+    )[0]![0].notifications.map((x) => x.isExactNotification);
+  for (const [setting, want] of [
+    ['denied', false],
+    ['granted', true],
+  ] as const) {
+    vi.resetModules();
+    const plugin = mk(setting);
+    vi.doMock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }));
+    const { createCapacitorNotifier } = await import('../../../src/core/notify/capacitor');
+    const n = createCapacitorNotifier();
+    await n.replaceAll([item(1, new Date())]);
+    expect(flags(plugin)).toEqual([want]);
+    plugin.schedule.mockClear();
+    await n.test('a', 'b');
+    expect(flags(plugin)).toEqual([want]);
+    expect(plugin.changeExactNotificationSetting).not.toHaveBeenCalled();
+  }
 });

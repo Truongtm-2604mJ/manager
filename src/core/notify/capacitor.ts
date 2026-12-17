@@ -22,6 +22,15 @@ function saveIds(ids: number[]): void {
   }
 }
 
+/** Hẹn nền không bao giờ được mở màn hình cài đặt: chỉ hẹn chính xác khi đã được cấp quyền. */
+async function exactGranted(p: Plugin): Promise<boolean> {
+  try {
+    return (await p.checkExactNotificationSetting()).exact_alarm === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 function fail(e: unknown): Error {
   return e instanceof Error ? e : new Error(String(e));
 }
@@ -77,6 +86,7 @@ export function createCapacitorNotifier(): Notifier {
     replaceAll: (list: readonly NotifyItem[]) =>
       run(async (p) => {
         await ensureChannel(p);
+        const exact = await exactGranted(p);
         const mine = new Set(loadIds());
         const pending = (await p.getPending()).notifications;
         const stale = pending.filter((n) => mine.has(n.id)).map((n) => ({ id: n.id }));
@@ -90,6 +100,7 @@ export function createCapacitorNotifier(): Notifier {
             body: it.body,
             schedule: { at: it.at, allowWhileIdle: true },
             channelId: CHANNEL_ID,
+            isExactNotification: exact,
             extra: { route: it.route },
           })),
         });
@@ -98,6 +109,7 @@ export function createCapacitorNotifier(): Notifier {
     test: (title, body) =>
       run(async (p) => {
         await ensureChannel(p);
+        const exact = await exactGranted(p);
         await p.schedule({
           notifications: [
             {
@@ -106,6 +118,7 @@ export function createCapacitorNotifier(): Notifier {
               body,
               schedule: { at: new Date(Date.now() + 1000), allowWhileIdle: true },
               channelId: CHANNEL_ID,
+              isExactNotification: exact,
             },
           ],
         });
