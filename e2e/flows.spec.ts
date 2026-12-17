@@ -1,4 +1,20 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
+
+// Mọi test đều hỏng nếu trình duyệt ghi console.error hoặc ném pageerror (kể cả ở trang mở thêm).
+// Cảnh báo khóa trùng của Preact chỉ lộ ở trình duyệt thật, nên kiểm ở đây thay vì ở test đơn vị.
+const test = base.extend({
+  context: async ({ context }, use) => {
+    const problems: string[] = [];
+    context.on('page', (p) => {
+      p.on('console', (m) => {
+        if (m.type() === 'error') problems.push(`console.error: ${m.text()}`);
+      });
+      p.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+    });
+    await use(context);
+    expect(problems).toEqual([]);
+  },
+});
 
 // Thứ tư 2026-12-16 08:00: ngày mai (thứ năm) có đề xuất, việc hôm nay chưa quá giờ.
 const NOW = new Date('2026-12-16T08:00:00');
@@ -10,6 +26,20 @@ async function openWithSample(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Xóa dữ liệu mẫu' })).toBeVisible();
   await page.goto('/#/plan/today');
   await expect(page.getByRole('heading', { name: 'Hôm nay' })).toBeVisible();
+}
+
+async function openCalendar(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Lịch', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Lịch', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+}
+
+async function openFirstGoal(page: Page): Promise<void> {
+  await page.locator('a[href^="#/plan/goal/"]').first().click();
+  await expect(page).toHaveURL(/#\/plan\/goal\//);
+  await expect(page.getByRole('heading', { level: 1, name: /^Mẫu: / })).toBeVisible();
 }
 
 test('NFR-USE-02 đánh giá việc từ Hôm nay', async ({ page }) => {
@@ -65,15 +95,29 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
   page,
 }) => {
   await openWithSample(page);
-  const routes: { path: string; ready: RegExp; min: number; open?: string }[] = [
+  const routes: {
+    path: string;
+    ready: RegExp;
+    min: number;
+    open?: string;
+    go?: (page: Page) => Promise<void>;
+  }[] = [
     { path: '#/plan/today', ready: /^Hôm nay$/, min: 6 },
     { path: '#/plan/day/2026-12-17/plan', ready: /^Lên kế hoạch/, min: 6, open: 'Thêm việc' },
     { path: '#/plan/day/2026-12-16/review', ready: /^Tổng kết ngày$/, min: 5 },
     { path: '#/plan/settings', ready: /^Cài đặt$/, min: 6 },
+    { path: '#/plan/week', ready: /^Tuần$/, min: 8 },
+    { path: '#/plan/week', ready: /^Tuần$/, min: 8, go: openCalendar },
+    { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 6 },
+    { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 8 },
+    { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 5, go: openFirstGoal },
+    { path: '#/plan/life', ready: /^Cuộc sống$/, min: 8 },
+    { path: '#/plan/diary', ready: /^Nhật ký$/, min: 6 },
   ];
-  for (const { path, ready, min, open } of routes) {
+  for (const { path, ready, min, open, go } of routes) {
     await page.goto('/' + path);
     await expect(page.getByRole('heading', { level: 1, name: ready })).toBeVisible();
+    if (go) await go(page);
     if (open) {
       await page.getByRole('button', { name: open, exact: true }).click();
       await expect(page.getByRole('combobox', { name: /^Việc tuần/ })).toBeVisible();
@@ -83,6 +127,9 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
       let measured = 0;
       const sel = 'button, a[href], input, textarea, select, [role="button"]';
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+        // Ngoại lệ có chủ ý (Tác vụ 5): ô việc ngắn trong lịch tuần (.cal-task) có thể thấp hơn
+        // 44 px vì kích thước theo độ dài giờ; cùng việc đó mở TaskSheet đủ cỡ ở dạng danh sách.
+        if (el.closest('.cal-task')) continue;
         const type = (el as HTMLInputElement).type;
         const wrapped = ['checkbox', 'radio', 'file'].includes(type) ? el.closest('label') : null;
         const target = wrapped ?? el;
@@ -99,8 +146,8 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
       }
       return { small: out, measured };
     });
-    expect(measured, path).toBeGreaterThanOrEqual(min);
-    expect(small, path).toEqual([]);
+    expect(measured, `${path} ${go?.name ?? ''}`).toBeGreaterThanOrEqual(min);
+    expect(small, `${path} ${go?.name ?? ''}`).toEqual([]);
   }
 });
 
@@ -161,6 +208,24 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(settings.danger).toBeGreaterThan(0);
     expect(settings.bad).toEqual([]);
 
+    const pages: { path: string; ready: RegExp; min: number; go?: (p: Page) => Promise<void> }[] = [
+      { path: '#/plan/week', ready: /^Tuần$/, min: 5 },
+      { path: '#/plan/week', ready: /^Tuần$/, min: 5, go: openCalendar },
+      { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 1 },
+      { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 3 },
+      { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 2, go: openFirstGoal },
+      { path: '#/plan/life', ready: /^Cuộc sống$/, min: 2 },
+      { path: '#/plan/diary', ready: /^Nhật ký$/, min: 2 },
+    ];
+    for (const { path, ready, min, go } of pages) {
+      await page.goto('/' + path);
+      await expect(page.getByRole('heading', { level: 1, name: ready })).toBeVisible();
+      if (go) await go(page);
+      const m = await measure('main, body');
+      expect(m.measured, path).toBeGreaterThanOrEqual(min);
+      expect(m.bad, path).toEqual([]);
+    }
+
     await page.goto('/#/plan/today');
     await page.locator('button.task-name').first().click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -170,3 +235,90 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(sheet.bad).toEqual([]);
   });
 }
+
+test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) => {
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tuần' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tuần sau', exact: true }).click();
+  await expect(page.getByText('Tuần 4/12')).toBeVisible();
+  await expect(page.getByText('Tuần này chưa có việc tuần.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lên kế hoạch tuần', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Lên kế hoạch tuần 4' });
+  await expect(panel).toBeVisible();
+  const boxes = panel.getByRole('checkbox', { name: /^Giữ «/ });
+  await expect(boxes.first()).toBeVisible();
+  const count = await boxes.count();
+  expect(count).toBeGreaterThan(0);
+  await panel.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText(`Đã lưu ${count} việc tuần.`);
+  await expect(page.getByText('Tuần này chưa có việc tuần.')).toHaveCount(0);
+  await expect(page.locator('ul.week-tasks > li')).toHaveCount(count);
+});
+
+test('FR-REV-03 tổng kết tuần dẫn sang kế hoạch tuần sau', async ({ page }) => {
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  await expect(page.getByRole('heading', { level: 1, name: 'Tuần' })).toBeVisible();
+  await page.getByRole('link', { name: 'Tổng kết tuần', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/week\/demo-cycle\/3\/review$/);
+  await page.getByLabel('Điều làm tốt').fill('Giữ nhịp tốt');
+  await page.getByRole('button', { name: 'Hoàn tất' }).click();
+  await expect(page).toHaveURL(/#\/plan\/week\/demo-cycle\/4$/);
+  await expect(page.getByRole('region', { name: 'Lên kế hoạch tuần 4' })).toBeVisible();
+});
+
+test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await page.goto('/#/plan/cycles');
+  await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm chu kỳ', exact: true }).click();
+  await page.getByLabel('Tên chu kỳ').fill('Chu kỳ thử');
+  await page.getByRole('button', { name: 'Tạo chu kỳ', exact: true }).click();
+  // Hôm nay là thứ tư, không phải đầu tuần: màn hỏi giữ hay lùi về đầu tuần.
+  await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycle\//);
+  await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ thử' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm mục tiêu', exact: true }).first().click();
+  await page.getByLabel('Tên mục tiêu').fill('Mục tiêu thử');
+  await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/goal\//);
+  await expect(page.getByRole('heading', { level: 1, name: 'Mục tiêu thử' })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm nhiệm vụ', exact: true }).click();
+  await page.getByLabel('Tên nhiệm vụ').fill('Nhiệm vụ thử');
+  await page.getByRole('button', { name: 'Tạo nhiệm vụ', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/tactic\//);
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhiệm vụ thử' })).toBeVisible();
+});
+
+test('FR-DIARY-02 viết rồi tìm nhật ký không dấu', async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await page.goto('/#/plan/diary');
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
+  await page.getByRole('link', { name: 'Viết hôm nay', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/diary\/2026-12-16$/);
+  await page.getByLabel('Tiêu đề').fill('Nhật ký thử');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Đã lưu nhật ký.');
+  await page.getByRole('link', { name: 'Về danh sách', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
+  await page.getByLabel('Tìm trong nhật ký').fill('nhat ky thu');
+  await expect(
+    page.getByRole('region', { name: 'Kết quả tìm kiếm' }).getByText('Nhật ký thử'),
+  ).toBeVisible();
+});
+
+test('FR-NAV-01 từ việc ngày đi lên mục tiêu dài hạn', async ({ page }) => {
+  await openWithSample(page);
+  await page.locator('button.task-name').first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog
+    .getByRole('navigation', { name: 'Thuộc về' })
+    .getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' })
+    .click();
+  await expect(page).toHaveURL(/#\/plan\/longgoal\/demo-lg-work$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Mẫu: Trở thành trưởng nhóm' }),
+  ).toBeVisible();
+});
