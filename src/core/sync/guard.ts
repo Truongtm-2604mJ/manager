@@ -1,3 +1,5 @@
+// An toàn giữa các tab nay do khóa một tab của app (`manager.app`); khóa ở đây chỉ xếp hàng đồng bộ,
+// nhập và hoàn tác trong cùng tab.
 import type { Sync, SyncResult } from './engine';
 
 /** Phần của `navigator.locks` mà app dùng. */
