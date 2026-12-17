@@ -61,9 +61,9 @@ export function CycleReviewScreen({ id }: { id: string }) {
   }
 
   const done = review?.doneAt != null;
-  const readOnly = isReadOnly(cycle) || done;
+  const readOnly = isReadOnly(cycle);
   const end = cycleEnd(cycle);
-  const early = !readOnly && today < end;
+  const early = !readOnly && !done && today < end;
 
   const run = async (fn: () => Promise<unknown>): Promise<boolean> => {
     try {
@@ -129,7 +129,9 @@ export function CycleReviewScreen({ id }: { id: string }) {
           {error.code ? <small> ({error.code})</small> : null}
         </p>
       ) : null}
-      {done ? <p role="status">{t('plan.cycle.reviewEnded')}</p> : null}
+      {done ? (
+        <p role="status">{readOnly ? t('plan.cycle.reviewEnded') : t('plan.review.done')}</p>
+      ) : null}
       {readOnly && !done ? <p role="status">{t('plan.cycle.reviewClosedNote')}</p> : null}
 
       <h2>{t('plan.cycle.reviewScore')}</h2>
@@ -186,7 +188,7 @@ export function CycleReviewScreen({ id }: { id: string }) {
         </label>
       ))}
 
-      {readOnly ? null : (
+      {readOnly || done ? null : (
         <button
           type="button"
           class="primary"
@@ -196,7 +198,7 @@ export function CycleReviewScreen({ id }: { id: string }) {
           {t('plan.review.complete')}
         </button>
       )}
-      {done ? (
+      {done && readOnly ? (
         <button type="button" class="primary" onClick={createNew}>
           {t('plan.cycle.reviewCreateNew')}
         </button>

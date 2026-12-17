@@ -32,7 +32,10 @@ export function CyclesScreen() {
       {adding ? (
         <CycleForm
           initialStart={requested ?? undefined}
-          onCancel={() => setAdding(false)}
+          onCancel={() => {
+            newCycleRequest.value = null;
+            setAdding(false);
+          }}
           onSaved={(c) => {
             setAdding(false);
             navigate(`/plan/cycle/${c.id}`);
