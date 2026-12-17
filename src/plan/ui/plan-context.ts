@@ -1,12 +1,26 @@
 import { createContext } from 'preact';
-import type { Signal } from '@preact/signals';
+import type { ReadonlySignal, Signal } from '@preact/signals';
 import { useContext } from 'preact/hooks';
 import type { SyncRunner } from '../../core/sync/runner';
 import type { PlanCtx } from '../service/context';
 
+export interface ReminderStatus {
+  scheduled: number;
+  next: Date | null;
+  /** Mã lỗi của lần hẹn gần nhất, hoặc null nếu thành công. */
+  error: string | null;
+}
+
+export interface ReminderHandle {
+  status: ReadonlySignal<ReminderStatus>;
+  refresh(): Promise<void>;
+  stop(): void;
+}
+
 export interface PlanServices {
   ctx: PlanCtx;
   runner: SyncRunner;
+  reminders: ReminderHandle;
   /** Dừng bộ đồng bộ nền do `bootPlan` khởi động. */
   stop(): void;
 }
@@ -21,5 +35,11 @@ export const PlanServicesContext = createContext<PlanContextValue | null>(null);
 export function usePlan(): PlanServices & { version: number } {
   const v = useContext(PlanServicesContext);
   if (!v) throw new Error('usePlan ngoài PlanApp');
-  return { ctx: v.ctx, runner: v.runner, stop: v.stop, version: v.version.value };
+  return {
+    ctx: v.ctx,
+    runner: v.runner,
+    reminders: v.reminders,
+    stop: v.stop,
+    version: v.version.value,
+  };
 }

@@ -61,7 +61,12 @@ const settle = async (done: () => boolean) => {
 async function open(init: Partial<RunnerState> = {}) {
   const base = await memoryServices(now);
   const fake = fakeRunner(init);
-  const services = { ctx: base.ctx, runner: fake.as, stop: () => undefined };
+  const services = {
+    ctx: base.ctx,
+    runner: fake.as,
+    reminders: base.reminders,
+    stop: () => undefined,
+  };
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { name: 'Cài đặt' });
   // Preact chạy hiệu ứng sau tối đa ~100 ms: đợi để PlanApp kịp đăng ký theo dõi kho dữ liệu.

@@ -249,3 +249,31 @@ test('FR-NOTI-01 hẹn nền chỉ chính xác khi đã cấp quyền, không m�
     expect(plugin.changeExactNotificationSetting).not.toHaveBeenCalled();
   }
 });
+
+test('FR-NOTI-01 hẹn lỗi giữa chừng vẫn nhớ mã mới để lần sau hủy được', async () => {
+  localStorage.clear();
+  let pending: { id: number }[] = [];
+  let failNext = true;
+  const plugin = {
+    createChannel: vi.fn(async () => {}),
+    getPending: vi.fn(async () => ({ notifications: pending })),
+    cancel: vi.fn(async () => {}),
+    schedule: vi.fn(async () => {
+      if (failNext) {
+        failNext = false;
+        pending = [{ id: 21 }];
+        throw new Error('schedule lỗi');
+      }
+      return { notifications: [] };
+    }),
+    checkExactNotificationSetting: vi.fn(async () => ({ exact_alarm: 'denied' })),
+  };
+  vi.doMock('@capacitor/local-notifications', () => ({ LocalNotifications: plugin }));
+  const { createCapacitorNotifier } = await import('../../../src/core/notify/capacitor');
+  const n = createCapacitorNotifier();
+  await expect(n.replaceAll([item(21, new Date()), item(22, new Date())])).rejects.toThrow(
+    'schedule lỗi',
+  );
+  await n.replaceAll([]);
+  expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 21 }] });
+});

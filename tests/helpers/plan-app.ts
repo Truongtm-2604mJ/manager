@@ -1,3 +1,4 @@
+import { createMemoryNotifier } from '../../src/core/notify';
 import { memoryKv } from '../../src/core/storage/kv';
 import { memoryAdapter } from '../../src/core/storage/memory';
 import { bootPlan } from '../../src/app/boot';
@@ -12,5 +13,6 @@ export function memoryServices(now: () => Date = () => new Date()) {
       throw new Error('không được gọi mạng');
     },
     now,
+    notifier: createMemoryNotifier(),
   });
 }

@@ -1,3 +1,4 @@
+import { createNotifier, type Notifier } from '../core/notify';
 import { createSync } from '../core/sync/engine';
 import { guardSync } from '../core/sync/guard';
 import { createSyncRunner } from '../core/sync/runner';
@@ -11,6 +12,7 @@ import { hasSampleData } from '../plan/service/sample';
 import { PLAN_TABLES } from '../plan/sheet/tables';
 import { planGuideRows } from '../plan/sheet/guide';
 import { PLAN_BACKUP, PLAN_DB_STORES, PLAN_SCHEMA_VERSION, openPlanStore } from '../plan/store';
+import { startReminders } from './reminders';
 import type { PlanServices } from '../plan/ui/plan-context';
 
 export type { PlanServices };
@@ -19,7 +21,13 @@ const realFetch: FetchFn = (url, init) => globalThis.fetch(url, init);
 
 /** Mở dữ liệu Kế hoạch, dựng đồng bộ và bộ chạy; gọi sau khi giữ khóa tab. */
 export async function bootPlan(
-  opts: { adapter?: StorageAdapter; kv?: KeyValue; fetch?: FetchFn; now?: () => Date } = {},
+  opts: {
+    adapter?: StorageAdapter;
+    kv?: KeyValue;
+    fetch?: FetchFn;
+    now?: () => Date;
+    notifier?: Notifier;
+  } = {},
 ): Promise<PlanServices> {
   const now = opts.now ?? (() => new Date());
   const adapter =
@@ -52,6 +60,11 @@ export async function bootPlan(
     afterSync: () => afterSync(ctx),
   });
   await runner.init();
-  const stop = runner.start();
-  return { ctx, runner, stop };
+  const stopRunner = runner.start();
+  const reminders = startReminders({ ctx, notifier: opts.notifier ?? createNotifier(), now });
+  const stop = (): void => {
+    stopRunner();
+    reminders.stop();
+  };
+  return { ctx, runner, reminders, stop };
 }

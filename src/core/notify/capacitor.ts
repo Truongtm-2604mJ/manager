@@ -91,7 +91,8 @@ export function createCapacitorNotifier(): Notifier {
         const pending = (await p.getPending()).notifications;
         const stale = pending.filter((n) => mine.has(n.id)).map((n) => ({ id: n.id }));
         if (stale.length > 0) await p.cancel({ notifications: stale });
-        saveIds([]);
+        // Lưu id mới trước khi hẹn: nếu hẹn lỗi giữa chừng thì lần sau vẫn hủy được.
+        saveIds(list.map((it) => it.id));
         if (list.length === 0) return;
         await p.schedule({
           notifications: list.map((it) => ({
@@ -104,7 +105,6 @@ export function createCapacitorNotifier(): Notifier {
             extra: { route: it.route },
           })),
         });
-        saveIds(list.map((it) => it.id));
       }),
     test: (title, body) =>
       run(async (p) => {
