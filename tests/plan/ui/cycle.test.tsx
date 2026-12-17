@@ -33,12 +33,12 @@ test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () =
   await screen.findByRole('heading', { name: 'Đang chạy' });
   await userEvent.click(screen.getByRole('button', { name: 'Thêm chu kỳ' }));
   const start = screen.getByLabelText('Ngày bắt đầu') as HTMLInputElement;
-  expect(start.value).toBe('2026-08-24'); // ngay sau chu kỳ mẫu, đúng đầu tuần
+  expect(start.value).toBe('2026-08-31'); // ngay sau chu kỳ mẫu, đúng đầu tuần
   await userEvent.type(screen.getByLabelText('Tên chu kỳ'), 'Quý 4');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo chu kỳ' }));
   await screen.findByRole('heading', { name: 'Quý 4', level: 1 });
   const made = cycles(ctx).find((c) => c.name === 'Quý 4');
-  expect(made).toMatchObject({ start: '2026-08-24', thresholdWork: null });
+  expect(made).toMatchObject({ start: '2026-08-31', thresholdWork: null });
   expect(location.hash).toBe(`#/plan/cycle/${made!.id}`);
 
   // sửa tên, tầm nhìn, ngưỡng

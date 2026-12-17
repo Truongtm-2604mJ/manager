@@ -2,8 +2,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 1.0 (đã duyệt 12/12/2026) |
-| Ngày | 12/12/2026 |
+| Phiên bản tài liệu | 1.1 (17/12/2026) |
+| Ngày | 17/12/2026 |
 | Phạm vi lần này | Yêu cầu chung của ứng dụng + phân hệ **Kế hoạch** |
 | Ngoài phạm vi lần này | Phân hệ **Chi tiêu** (sẽ có đặc tả riêng; tạm thời giữ nguyên như hiện có) |
 | Người duyệt | Chủ sở hữu ứng dụng (người dùng duy nhất) |
@@ -67,7 +67,8 @@ Mỗi yêu cầu mức dưới ghi rõ nó phục vụ yêu cầu mức trên n�
 | Mốc | Khoảng thời gian của mục tiêu dài hạn (ví dụ 1 năm, 3 năm, 5 năm, cả đời) do người dùng tự định nghĩa |
 | Tầm nhìn | Đoạn mô tả cuộc sống mong muốn, viết cho từng nhóm |
 | Mục tiêu dài hạn | Mục tiêu gắn với một mốc |
-| Chu kỳ | Khoảng 12 tuần liên tiếp để thực hiện kế hoạch. Tuần 12 kết thúc bằng tổng kết chu kỳ |
+| Chu kỳ | Khoảng 13 tuần liên tiếp: 12 tuần thực hiện kế hoạch và tuần 13 tổng kết. Tuần 13 kết thúc chu kỳ |
+| Tuần tổng kết | Tuần 13 của chu kỳ: dành để nhìn lại và tổng kết chu kỳ; vẫn thêm được việc tuần và việc ngày để dọn nốt, nhưng các việc này không tính vào điểm chu kỳ |
 | Mục tiêu 12 tuần | Mục tiêu đạt được trong một chu kỳ, thường kế thừa từ một mục tiêu dài hạn (gắn sau cũng được) |
 | Chỉ số kết quả | Con số cho biết mục tiêu đã đạt tới đâu (ví dụ: số kg, số tiền) — *lag indicator* |
 | Chỉ số hành động | Con số cho biết đã làm bao nhiêu việc dẫn tới kết quả (ví dụ: số buổi tập) — *lead indicator* |
@@ -164,12 +165,12 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-CYC-01 | Tạo chu kỳ | Hệ thống phải cho tạo chu kỳ với tên và ngày bắt đầu do người dùng chọn; chu kỳ dài đúng 12 tuần | Gợi ý ngày bắt đầu = ngày sau khi chu kỳ gần nhất kết thúc; đổi được · Chu kỳ mới không tự sao chép gì từ chu kỳ trước | M | T, D | UR-02 |
+| FR-CYC-01 | Tạo chu kỳ | Hệ thống phải cho tạo chu kỳ với tên và ngày bắt đầu do người dùng chọn; chu kỳ dài đúng 13 tuần: 12 tuần thực hiện và 1 tuần tổng kết (tuần 13) | Gợi ý ngày bắt đầu = ngày sau tuần 13 của chu kỳ gần nhất; đổi được · Chu kỳ mới không tự sao chép gì từ chu kỳ trước | M | T, D | UR-02 |
 | FR-CYC-02 | Căn đầu tuần | Hệ thống phải căn tuần của chu kỳ theo ngày bắt đầu tuần trong Cài đặt (mặc định Thứ Hai) | Ngày chọn không phải đầu tuần: hệ thống hỏi dùng nguyên ngày đó hay lùi về đầu tuần | S | T | UR-02 |
 | FR-CYC-03 | Sửa chu kỳ | Hệ thống phải cho sửa tên, tầm nhìn chu kỳ, ngưỡng đạt, ngày bắt đầu | Đổi ngày bắt đầu: báo số việc ngày bị ảnh hưởng, hỏi xác nhận, dời việc ngày theo cùng khoảng lệch | M | T, D | UR-02 |
 | FR-CYC-04 | Xóa chu kỳ | Hệ thống phải cho xóa chu kỳ cùng mọi mục tiêu 12 tuần, nhiệm vụ, việc ngày, khối thời gian, tổng kết thuộc chu kỳ | Xác nhận hai bước, hiện số mục sẽ bị xóa · Khôi phục được từ thùng rác trong ít nhất 30 ngày | M | T, D | UR-02 |
 | FR-CYC-05 | Chu kỳ chạy song song | Hệ thống phải cho nhiều chu kỳ có ngày trùng nhau; người dùng tự quyết định | Hôm nay, Tuần, nhắc việc gộp việc của mọi chu kỳ đang chạy, ghi rõ việc thuộc chu kỳ nào · Điểm thực hiện tính riêng từng chu kỳ | M | T, D | UR-02 |
-| FR-CYC-06 | Trạng thái chu kỳ | Chu kỳ có trạng thái: Sắp tới, Đang chạy, Chờ tổng kết (đã qua tuần 12, chưa tổng kết), Đã kết thúc | Chu kỳ đã kết thúc chỉ xem; mở lại được để sửa | M | T | UR-02, UR-09 |
+| FR-CYC-06 | Trạng thái chu kỳ | Chu kỳ có trạng thái: Sắp tới, Đang chạy, Chờ tổng kết (từ đầu tuần 13 đến khi tổng kết xong, kể cả khi đã qua tuần 13), Đã kết thúc | Trong tuần 13 chu kỳ vẫn được coi là đang có mặt (FR-CYC-05) · Chu kỳ đã kết thúc chỉ xem; mở lại được để sửa | M | T | UR-02, UR-09 |
 
 ### 5.3 Mục tiêu 12 tuần (`FR-GOAL`)
 
@@ -216,14 +217,14 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 |---|---|---|---|---|---|---|
 | FR-REV-01 | Đánh giá việc ngày | Hệ thống phải cho đánh giá mỗi việc ngày theo mức 0 / 25 / 50 / 75 / 100% kèm nhận xét ngắn | Chỉ việc đạt 100% được tính là hoàn thành | M | T, D | UR-07 |
 | FR-REV-02 | Tổng kết ngày | Hệ thống phải có màn hình tổng kết ngày: việc chưa đánh giá (đánh giá ngay tại chỗ), điểm ngày, điều biết ơn, một câu về hôm nay, ghi chú | Có lối tắt sang viết nhật ký và lên kế hoạch ngày mai | M | T, D | UR-07 |
-| FR-REV-03 | Tổng kết tuần | Hệ thống phải có tổng kết tuần theo khuôn họp tuần với chính mình: điểm tuần theo nhóm và kết luận đạt / chưa đạt, điều làm tốt, điều cản trở, điều chỉnh, cam kết tuần sau | Hoàn tất thì dẫn thẳng sang lập kế hoạch tuần sau (FR-WEEK-01) | M | T, D | UR-08 |
-| FR-REV-04 | Tổng kết chu kỳ | Từ ngày cuối tuần 12, hệ thống phải mời tổng kết chu kỳ: điểm trung bình và số tuần đạt theo nhóm, kết quả từng mục tiêu, bài học, điều mang sang chu kỳ sau | Hoàn tất thì chu kỳ chuyển sang Đã kết thúc và hệ thống gợi ý tạo chu kỳ mới | M | T, D | UR-09 |
+| FR-REV-03 | Tổng kết tuần | Hệ thống phải có tổng kết tuần theo khuôn họp tuần với chính mình: điểm tuần theo nhóm và kết luận đạt / chưa đạt, điều làm tốt, điều cản trở, điều chỉnh, cam kết tuần sau | Hoàn tất thì dẫn thẳng sang lập kế hoạch tuần sau (FR-WEEK-01); hoàn tất tổng kết tuần 12 thì dẫn sang tổng kết chu kỳ · Tuần 13 không có tổng kết tuần, tổng kết chu kỳ thay cho nó | M | T, D | UR-08 |
+| FR-REV-04 | Tổng kết chu kỳ | Từ ngày cuối tuần 12 và suốt tuần 13, hệ thống phải mời tổng kết chu kỳ: điểm trung bình và số tuần đạt theo nhóm, kết quả từng mục tiêu, bài học, điều mang sang chu kỳ sau | Hoàn tất thì chu kỳ chuyển sang Đã kết thúc và hệ thống gợi ý tạo chu kỳ mới | M | T, D | UR-09 |
 
 ### 5.8 Điểm thực hiện và thống kê (`FR-STAT`)
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
+| FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Điểm chu kỳ (trung bình, số tuần đạt, bảng điểm) chỉ tính tuần 1–12; việc ngày của tuần 13 vẫn có điểm ngày và điểm tuần 13 nhưng không vào điểm chu kỳ · Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
 | FR-STAT-02 | Bảng điểm các tuần | Hệ thống phải hiển thị bảng 12 tuần của chu kỳ, mỗi tuần một dòng: điểm từng nhóm, đạt / chưa đạt | Mỗi ô điểm có thanh tiến độ (dạng thanh dung lượng) thể hiện phần trăm, có vạch ngưỡng | M | D | UR-10 |
 | FR-STAT-03 | So sánh chu kỳ | *Đã bỏ (phiên bản 0.2): người dùng không cần so sánh giữa các chu kỳ* | — | W | — | — |
 | FR-STAT-04 | Thống kê giờ | Thống kê số giờ đã lên kế hoạch và đã hoàn thành theo nhóm, lĩnh vực | — | W | — | UR-10 |
@@ -361,3 +362,4 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 0.1 | 12/12/2026 | Bản nháp đầu tiên: yêu cầu chung + Kế hoạch |
 | 0.2 | 12/12/2026 | Yêu cầu chức năng chuyển sang dạng bảng · Chốt Q-02, Q-03, Q-05 · Thêm FR-GOAL-06, FR-NOTI-02/03/06 · Bỏ FR-STAT-03, hạ FR-STAT-04/05 xuống W |
 | 1.0 | 12/12/2026 | Người dùng duyệt; Q-01 và một phần Q-04 còn mở |
+| 1.1 | 17/12/2026 | Thêm tuần 13 là tuần tổng kết: sửa FR-CYC-01, FR-CYC-06, FR-REV-03, FR-REV-04, FR-STAT-01; thêm thuật ngữ "Tuần tổng kết" |

@@ -16,6 +16,10 @@ import {
   suggestStart,
   updateCycle,
   weekOf,
+  workEnd,
+  CYCLE_DAYS,
+  PLAN_WEEKS,
+  REVIEW_WEEK,
 } from '../../../src/plan/service/cycle';
 import { openPlanStore, PLAN_DB_STORES } from '../../../src/plan/store';
 
@@ -33,9 +37,10 @@ describe('cycle', () => {
     expect(suggestStart(ctx)).toBe('2026-03-10');
     const a = await createCycle(ctx, { name: 'Q1', start: '2026-01-05', vision: 'v' });
     await store.put<never>('goals', { id: 'g1', cycleId: a.id } as never);
-    expect(cycleEnd(a)).toBe('2026-03-29');
-    expect(diffDays(a.start, cycleEnd(a))).toBe(83);
-    expect(suggestStart(ctx)).toBe('2026-03-30');
+    expect(workEnd(a)).toBe('2026-03-29');
+    expect(cycleEnd(a)).toBe('2026-04-05');
+    expect(diffDays(a.start, cycleEnd(a))).toBe(90);
+    expect(suggestStart(ctx)).toBe('2026-04-06');
     const b = await createCycle(ctx, { name: 'Q2', start: suggestStart(ctx) });
     expect(b.vision).toBe('');
     expect(b.thresholdWork).toBeNull();
@@ -57,14 +62,14 @@ describe('cycle', () => {
       const c = fake(start);
       expect(weekday(start)).toBe(firstDay);
       expect(start < '2026-12-31' && cycleEnd(c) > '2027-01-10').toBe(true);
-      for (let i = 0; i < 84; i++) {
+      for (let i = 0; i < CYCLE_DAYS; i++) {
         const d = addDays(start, i);
         const w = weekOf(c, d);
         expect(w).toBe(Math.floor(i / 7) + 1);
         expect(dateOfWeek(c, w as number, weekday(d))).toBe(d);
       }
       expect(weekOf(c, addDays(start, -1))).toBeNull();
-      expect(weekOf(c, addDays(start, 84))).toBeNull();
+      expect(weekOf(c, addDays(start, CYCLE_DAYS))).toBeNull();
     }
   });
 
@@ -148,5 +153,45 @@ describe('cycle', () => {
     expect(store.get<Cycle>('cycles', made.id)?.closedAt).toBeTruthy();
     await reopenCycle(ctx, made.id);
     expect(store.get<Cycle>('cycles', made.id)?.closedAt).toBeUndefined();
+  });
+
+  it('FR-CYC-01 hằng số: 12 tuần thực hiện, tuần 13 tổng kết, 91 ngày', () => {
+    expect([PLAN_WEEKS, REVIEW_WEEK, CYCLE_DAYS]).toEqual([12, 13, 91]);
+  });
+
+  it('FR-CYC-06 ranh giới tuần 12, tuần 13 và sau tuần 13', async () => {
+    const { ctx } = await setup('2026-03-10T10:00:00.000Z');
+    const c = await createCycle(ctx, { name: 'A', start: '2026-01-05' });
+    const wk12 = '2026-03-29';
+    const wk13 = '2026-03-30';
+    const last = '2026-04-05';
+    const after = '2026-04-06';
+    expect(workEnd(c)).toBe(wk12);
+    expect(cycleEnd(c)).toBe(last);
+    expect(weekOf(c, wk12)).toBe(12);
+    expect(weekOf(c, wk13)).toBe(13);
+    expect(weekOf(c, last)).toBe(13);
+    expect(weekOf(c, after)).toBeNull();
+    expect(cycleStatus(c, wk12, false)).toBe('running');
+    expect(cycleStatus(c, wk13, false)).toBe('review');
+    expect(cycleStatus(c, after, false)).toBe('review');
+    expect(cycleStatus(fake('2026-01-05', 'x'), wk13, false)).toBe('closed');
+    expect(runningCycles(ctx, wk12)).toHaveLength(1);
+    expect(runningCycles(ctx, wk13)).toHaveLength(1);
+    expect(runningCycles(ctx, last)).toHaveLength(1);
+    expect(runningCycles(ctx, after)).toEqual([]);
+    expect(suggestStart(ctx)).toBe(after);
+  });
+
+  it('FR-CYC-03 đổi ngày bắt đầu dời cả việc tuần 13', async () => {
+    const { ctx, store } = await setup();
+    const c = await createCycle(ctx, { name: 'A', start: '2026-01-05' });
+    await store.put<never>('goals', { id: 'g', cycleId: c.id } as never);
+    await store.put<never>('tactics', { id: 't', goalId: 'g' } as never);
+    await store.put<never>('weekTasks', { id: 'w', tacticId: 't', week: 13 } as never);
+    await store.put<never>('dayTasks', { id: 'd', weekTaskId: 'w', date: '2026-03-31' } as never);
+    expect(previewStartChange(ctx, c.id, '2026-01-12')).toEqual({ dayTasks: 1 });
+    await updateCycle(ctx, c.id, { start: '2026-01-12' });
+    expect(store.get<DayTask>('dayTasks', 'd')?.date).toBe('2026-04-07');
   });
 });

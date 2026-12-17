@@ -665,7 +665,7 @@ export const en: Messages = {
       },
       block: {
         cycle_required: 'The cycle of this block was not found. Go back and pick the week again.',
-        week: 'The week is not valid. Blocks belong to weeks 1 to 12, and copying starts from week 2.',
+        week: 'The week is not valid. Blocks belong to weeks 1 to 13, and copying starts from week 2.',
         name_required: 'Enter a block name.',
         time: 'The time is not valid. Use hours:minutes, for example 08:30.',
         end_before_start: 'The end time must be after the start time. Fix the times.',
@@ -674,6 +674,11 @@ export const en: Messages = {
         end_before_start: 'The end time must be after the start time. Fix the times.',
         time: 'The time is not valid. Use hours:minutes, for example 08:30.',
         tactic_required: 'Choose a 12-week tactic.',
+        week: 'The week is not valid. Week tasks belong to weeks 1 to 13.',
+      },
+      review: {
+        bad_week:
+          'The week is not valid. Week reviews exist for weeks 1 to 12; week 13 uses the cycle review.',
       },
       day: {
         end_before_start: 'The end time must be after the start time. Fix the times.',

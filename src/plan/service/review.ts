@@ -13,9 +13,9 @@ import type {
 } from '../model/types';
 import type { PlanCtx } from './context';
 import { existingByKey, settings } from './context';
-import { cycleEnd, suggestStart } from './cycle';
+import { PLAN_WEEKS, suggestStart, workEnd } from './cycle';
 import { goalProgress } from './goal';
-import { cycleScore, dayScore, WEEKS, type CycleScore, type Score } from './score';
+import { cycleScore, dayScore, type CycleScore, type Score } from './score';
 
 type Rec<T> = Partial<Omit<T, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>>;
 
@@ -25,8 +25,9 @@ function getCycle(ctx: PlanCtx, id: string): Cycle {
   return c;
 }
 
+/** Tuần 13 không có tổng kết tuần: tổng kết chu kỳ thay cho nó. */
 function checkWeek(week: number): void {
-  if (!Number.isInteger(week) || week < 1 || week > WEEKS) {
+  if (!Number.isInteger(week) || week < 1 || week > PLAN_WEEKS) {
     throw new AppError('plan.review.bad_week', String(week));
   }
 }
@@ -102,18 +103,19 @@ export async function completeWeekReview(
   ctx: PlanCtx,
   cycleId: string,
   week: number,
-): Promise<{ next: { cycleId: string; week: number } | null }> {
+): Promise<{ next: { cycleId: string; week: number } | null; cycleReview?: string }> {
   const cur = await saveWeekReview(ctx, cycleId, week, {});
   if (!cur.doneAt)
     await ctx.store.put<WeekReview>('weekReviews', { ...cur, doneAt: nowIso(ctx.now()) });
-  return { next: week < WEEKS ? { cycleId, week: week + 1 } : null };
+  if (week < PLAN_WEEKS) return { next: { cycleId, week: week + 1 } };
+  return { next: null, cycleReview: cycleId };
 }
 
 /** Mời tổng kết chu kỳ từ ngày cuối của tuần 12, trừ khi đã đóng hoặc đã tổng kết xong (FR-REV-04). */
 export function cycleReviewAvailable(ctx: PlanCtx, cycleId: string, today: Ymd): boolean {
   const c = getCycle(ctx, cycleId);
   if (c.closedAt || ctx.store.get<CycleReview>('cycleReviews', cycleId)?.doneAt) return false;
-  return today >= cycleEnd(c);
+  return today >= workEnd(c);
 }
 
 export function cycleReviewView(

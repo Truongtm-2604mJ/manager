@@ -1,5 +1,5 @@
 import type { DayTask } from '../../../src/plan/model/types';
-import { cycleEnd } from '../../../src/plan/service/cycle';
+import { cycleEnd, workEnd } from '../../../src/plan/service/cycle';
 import { saveDayTask } from '../../../src/plan/service/day';
 import {
   LEAD_CHOICES,
@@ -140,14 +140,15 @@ describe('reminders', () => {
     expect(keys()).toEqual([]);
   });
 
-  it('FR-NOTI-04 tổng kết chu kỳ chỉ vào ngày cuối tuần 12, chưa tổng kết', async () => {
+  it('FR-NOTI-04 tuần 13 không nhắc tổng kết tuần, nhắc tổng kết chu kỳ ngày đầu tuần 13', async () => {
     const env = await setup(() => new Date(2026, 2, 25, 10, 0));
     const { ctx, store } = env;
     const now = env.ctx.now();
-    expect(cycleEnd({ start: '2026-01-05' })).toBe('2026-03-29');
+    expect(workEnd({ start: '2026-01-05' })).toBe('2026-03-29');
+    expect(cycleEnd({ start: '2026-01-05' })).toBe('2026-04-05');
     const cyc = () => planReminders(ctx, now).filter((r) => r.key === 'cycle:c1');
     expect(cyc()).toHaveLength(1);
-    expect(cyc()[0].at).toEqual(new Date(2026, 2, 29, 20, 0));
+    expect(cyc()[0].at).toEqual(new Date(2026, 2, 30, 20, 0));
     expect(cyc()[0].route).toBe('/plan/cycle/c1/review');
     await store.put<never>('cycleReviews', { id: 'c1', cycleId: 'c1', doneAt: 'x' } as never);
     expect(cyc()).toEqual([]);
@@ -160,8 +161,21 @@ describe('reminders', () => {
       closedAt: '2026-03-26T00:00:00.000Z',
     } as never);
     expect(cyc()).toEqual([]);
-    // chưa đến cửa sổ: không có ngày cuối trong 14 ngày
+    // chưa đến cửa sổ: ngày đầu tuần 13 chưa nằm trong 14 ngày
     expect(planReminders(ctx, NOW).some((r) => r.key === 'cycle:c1')).toBe(false);
+  });
+
+  it('FR-NOTI-04 chu kỳ A ở tuần 13 chồng chu kỳ B ở tuần 1: tổng kết tuần chỉ cho B', async () => {
+    const env = await setup(() => new Date(2026, 2, 25, 10, 0));
+    const { ctx, store } = env;
+    await store.put<never>('cycles', { id: 'c2', name: 'C2', start: '2026-03-30' } as never);
+    const keys = planReminders(ctx, env.ctx.now()).map((r) => r.key);
+    // CN 2026-03-29 là tuần 12 của c1; CN 2026-04-05 là tuần 13 của c1 và tuần 1 của c2.
+    expect(keys).toContain('week:c1:12');
+    expect(keys).toContain('week:c2:1');
+    expect(keys.some((k) => k.startsWith('week:c1:13'))).toBe(false);
+    expect(keys).toContain('cycle:c1');
+    expect(keys).not.toContain('cycle:c2');
   });
 
   it('4c-giới hạn cửa sổ 14 ngày và tối đa 150, giữ các mốc sớm nhất', async () => {

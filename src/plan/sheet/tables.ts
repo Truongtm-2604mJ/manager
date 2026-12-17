@@ -4,6 +4,7 @@
 // phải khớp ô cùng tiêu đề của cha. Phạm vi nằm ở cột thật của con (Nhóm, Chu kỳ) hoặc ở cột ảo (`virtual`): script ghi từ
 // chuỗi cha, app chỉ đọc để thu hẹp việc tìm, không lưu. Chỗ nào cần tên duy nhất trong phạm vi thì `validate` kiểm.
 import type { ColumnDef, RefLookup, TableDef } from '../../core/sheet/types';
+import { PLAN_WEEKS, REVIEW_WEEK } from '../model/weeks';
 
 type Rec = Record<string, unknown>;
 type Check = (rec: Rec, ctx: RefLookup) => string | null;
@@ -43,13 +44,13 @@ const NOTIFY: ColumnDef = {
   ],
 };
 
-const WEEK = (header: string, field: string): ColumnDef => ({
+const WEEK = (header: string, field: string, max: number): ColumnDef => ({
   header,
   field,
   type: 'int',
   required: true,
   min: 1,
-  max: 12,
+  max,
 });
 
 const CYCLE_REF: ColumnDef = {
@@ -314,8 +315,8 @@ export const TACTICS: TableDef = {
     { header: 'Tên nhiệm vụ', field: 'name', type: 'text', required: true },
     { header: 'Mô tả', field: 'desc', type: 'longtext' },
     PRIORITY,
-    WEEK('Từ tuần', 'fromWeek'),
-    WEEK('Đến tuần', 'toWeek'),
+    WEEK('Từ tuần', 'fromWeek', PLAN_WEEKS),
+    WEEK('Đến tuần', 'toWeek', PLAN_WEEKS),
     { header: 'Các ngày', field: 'days', type: 'weekdays' },
     { header: 'Buổi/tuần', field: 'sessions', type: 'int', min: 1, max: 7 },
     { header: 'Bắt đầu', field: 'start', type: 'time' },
@@ -349,7 +350,7 @@ export const WEEK_TASKS: TableDef = {
     ),
     SCOPE('Mục tiêu', 'tacticId', [{ table: 'tactics', field: 'goalId' }], 'goals'),
     PARENT('Nhiệm vụ 12 tuần', 'tacticId', 'tactics', ['Chu kỳ', 'Mục tiêu'], true),
-    WEEK('Tuần', 'week'),
+    WEEK('Tuần', 'week', REVIEW_WEEK),
     { header: 'Tên nhiệm vụ', field: 'name', type: 'text', required: true },
     { header: 'Mô tả', field: 'desc', type: 'longtext' },
     PRIORITY,
@@ -426,7 +427,7 @@ export const BLOCKS: TableDef = {
   nameField: 'name',
   cols: [
     CYCLE_REF,
-    WEEK('Tuần', 'week'),
+    WEEK('Tuần', 'week', REVIEW_WEEK),
     { header: 'Tên khối', field: 'name', type: 'text', required: true, maxLength: 60 },
     {
       header: 'Màu',
@@ -480,7 +481,7 @@ export const WEEK_REVIEWS: TableDef = {
   prefix: 'wr',
   cols: [
     CYCLE_REF,
-    WEEK('Tuần', 'week'),
+    WEEK('Tuần', 'week', PLAN_WEEKS),
     { header: 'Làm tốt', field: 'good', type: 'longtext' },
     { header: 'Cản trở', field: 'obstacles', type: 'longtext' },
     { header: 'Điều chỉnh', field: 'adjust', type: 'longtext' },

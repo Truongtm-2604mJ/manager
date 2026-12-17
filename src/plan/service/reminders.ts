@@ -5,7 +5,7 @@ import { toMinutes, type Hm } from '../../core/util/time';
 import type { Cycle, CycleReview, DayTask, Tactic, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
 import { settings } from './context';
-import { cycleEnd, runningCycles, weekOf } from './cycle';
+import { PLAN_WEEKS, runningCycles, weekOf, workEnd } from './cycle';
 import { planIndex } from './index';
 import { hasSampleData } from './sample';
 
@@ -106,7 +106,7 @@ export function planReminders(ctx: PlanCtx, now: Date): Reminder[] {
     if (s.weekReview.on && weekday(date) === s.weekReview.day) {
       for (const c of running) {
         const week = weekOf(c, date);
-        if (week === null) continue;
+        if (week === null || week > PLAN_WEEKS) continue;
         add(
           `week:${c.id}:${week}`,
           localAt(date, s.weekReview.at),
@@ -118,7 +118,7 @@ export function planReminders(ctx: PlanCtx, now: Date): Reminder[] {
     }
     if (s.cycleReview.on) {
       for (const c of running) {
-        if (cycleEnd(c) !== date || c.closedAt) continue;
+        if (addDays(workEnd(c), 1) !== date || c.closedAt) continue;
         if (ctx.store.get<CycleReview>('cycleReviews', c.id)?.doneAt) continue;
         add(
           `cycle:${c.id}`,

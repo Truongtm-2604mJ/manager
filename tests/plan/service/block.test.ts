@@ -37,4 +37,21 @@ describe('block', () => {
       ).code,
     ).toBe('plan.block.end_before_start');
   });
+
+  it('FR-WEEK-04 chép khối tuần 12 sang tuần 13', async () => {
+    const { ctx, store } = await setup();
+    await saveBlock(ctx, { cycleId: 'c1', week: 12, name: 'Buffer', start: '16:00', end: '17:00' });
+    expect(await copyBlocksFromPreviousWeek(ctx, 'c1', 13)).toBe(1);
+    expect(store.all<Block>('blocks').filter((b) => b.week === 13)).toHaveLength(1);
+    await saveBlock(ctx, { cycleId: 'c1', week: 13, name: 'X', start: '10:00', end: '11:00' });
+    expect((await code(copyBlocksFromPreviousWeek(ctx, 'c1', 14))).code).toBe('plan.block.week');
+    const bad = saveBlock(ctx, {
+      cycleId: 'c1',
+      week: 14,
+      name: 'x',
+      start: '10:00',
+      end: '11:00',
+    });
+    expect((await code(bad)).code).toBe('plan.block.week');
+  });
 });

@@ -138,4 +138,15 @@ describe('week', () => {
     expect(store.get<WeekTask>('weekTasks', w.id)!.steps).toEqual(['[x] một', 'hai']);
     expect((await code(toggleStep(ctx, w.id, 2))).code).toBe('plan.week.step_index');
   });
+
+  it('FR-WEEK-01 tuần 13 không có đề xuất, thêm tay được', async () => {
+    const { ctx } = await setup();
+    const t = await addTactic(ctx, 'work', { fromWeek: 1, toWeek: 12 });
+    expect(suggestWeek(ctx, 'c1', 13)).toEqual([]);
+    const [w] = await saveWeekTasks(ctx, [{ tacticId: t.id, week: 13, name: 'Dọn nốt' }]);
+    expect(w.week).toBe(13);
+    expect((await code(saveWeekTasks(ctx, [{ tacticId: t.id, week: 14 }]))).code).toBe(
+      'plan.week.week',
+    );
+  });
 });

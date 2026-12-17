@@ -1,4 +1,4 @@
-// Chu kỳ 12 tuần (FR-CYC-01..06). Trạng thái không lưu: tính từ ngày bắt đầu và `closedAt`.
+// Chu kỳ 13 tuần: 12 tuần thực hiện + tuần 13 tổng kết (FR-CYC-01..06). Trạng thái không lưu: tính từ ngày bắt đầu và `closedAt`.
 import { AppError } from '../../core/errors';
 import {
   addDays,
@@ -12,14 +12,20 @@ import {
 } from '../../core/util/date';
 import { newId } from '../../core/util/id';
 import type { Cycle, DayTask, Weekday } from '../model/types';
+import { CYCLE_DAYS, PLAN_WEEKS, REVIEW_WEEK } from '../model/weeks';
 import { collect, trashCascade } from './cascade';
 import type { PlanCtx } from './context';
 import { existing, today } from './context';
 
 export type CycleStatus = 'upcoming' | 'running' | 'review' | 'closed';
 
-export const CYCLE_DAYS = 84;
+/** 12 tuần thực hiện, rồi tuần 13 là tuần tổng kết. */
+export { CYCLE_DAYS, PLAN_WEEKS, REVIEW_WEEK };
 
+/** Ngày cuối tuần 12 (hết phần thực hiện). */
+export const workEnd = (c: Pick<Cycle, 'start'>): Ymd => addDays(c.start, PLAN_WEEKS * 7 - 1);
+
+/** Ngày cuối tuần 13 (hết cả chu kỳ). */
 export const cycleEnd = (c: Pick<Cycle, 'start'>): Ymd => addDays(c.start, CYCLE_DAYS - 1);
 
 export function cycleStatus(
@@ -30,11 +36,11 @@ export function cycleStatus(
   void hasReview; // trạng thái 'review' chỉ phụ thuộc ngày; tổng kết xong thì người dùng đóng chu kỳ
   if (c.closedAt) return 'closed';
   if (today < c.start) return 'upcoming';
-  if (today <= cycleEnd(c)) return 'running';
+  if (today <= workEnd(c)) return 'running';
   return 'review';
 }
 
-/** Tuần 1–12 của ngày trong chu kỳ; ngoài chu kỳ → null. Tuần bắt đầu đúng thứ của `start`. */
+/** Tuần 1–13 của ngày trong chu kỳ; ngoài chu kỳ → null. Tuần bắt đầu đúng thứ của `start`. */
 export function weekOf(c: Pick<Cycle, 'start'>, date: Ymd): number | null {
   const d = diffDays(c.start, date);
   return d < 0 || d >= CYCLE_DAYS ? null : Math.floor(d / 7) + 1;

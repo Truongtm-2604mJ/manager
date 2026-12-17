@@ -449,12 +449,12 @@ describe('FR-SET-03 và FR-REV lỗi nhỏ', () => {
     expect(cycleReviewAvailable(ctx, 'c1', '2026-03-29')).toBe(false);
   });
 
-  it('FR-STAT-01 weekScore tuần ngoài 1..12 ném plan.review.bad_week', async () => {
+  it('FR-STAT-01 weekScore tuần ngoài 1..13 ném plan.review.bad_week', async () => {
     const { ctx } = await setup();
     expect(() => weekScore(ctx, 'c1', 0)).toThrow(
       expect.objectContaining({ code: 'plan.review.bad_week' }),
     );
-    expect(() => weekScore(ctx, 'c1', 13)).toThrow(
+    expect(() => weekScore(ctx, 'c1', 14)).toThrow(
       expect.objectContaining({ code: 'plan.review.bad_week' }),
     );
   });

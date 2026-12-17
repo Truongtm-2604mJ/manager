@@ -1,10 +1,11 @@
 import { gasSpec } from '../../../scripts/build-gas';
-import { headersOf, recordToRow, rowVector } from '../../../src/core/sheet/cells';
+import { fromCell, headersOf, recordToRow, rowVector } from '../../../src/core/sheet/cells';
 import type { RefLookup, TableDef } from '../../../src/core/sheet/types';
 import { TECH } from '../../../src/core/sheet/types';
 import { planGuideRows } from '../../../src/plan/sheet/guide';
 import {
   AREAS,
+  BLOCKS,
   CYCLE_REVIEWS,
   CYCLES,
   DAY_REVIEWS,
@@ -18,6 +19,7 @@ import {
   TACTICS,
   VISIONS,
   WEEK_REVIEWS,
+  WEEK_TASKS,
 } from '../../../src/plan/sheet/tables';
 
 const SHEETS = [
@@ -247,5 +249,18 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(text).toContain('Nhiệm vụ tuần: chọn tên ở trang Nhiệm vụ tuần');
     expect(text).not.toContain('ghi Mã');
     expect(text).toContain('YYYY-MM-DD');
+  });
+
+  it('FR-DATA-03 cột Tuần nhận 13 cho việc tuần và khối, nhiệm vụ 12 tuần vẫn 1–12', () => {
+    expect(col(WEEK_TASKS, 'week').max).toBe(13);
+    expect(col(BLOCKS, 'week').max).toBe(13);
+    expect(col(TACTICS, 'fromWeek').max).toBe(12);
+    expect(col(TACTICS, 'toWeek').max).toBe(12);
+    expect(col(WEEK_REVIEWS, 'week').max).toBe(12);
+    const ctx = lookup({});
+    expect(fromCell(col(WEEK_TASKS, 'week'), '13', ctx)).toBe(13);
+    expect(() => fromCell(col(WEEK_TASKS, 'week'), '14', ctx)).toThrow();
+    expect(fromCell(col(BLOCKS, 'week'), '13', ctx)).toBe(13);
+    expect(() => fromCell(col(TACTICS, 'toWeek'), '13', ctx)).toThrow();
   });
 });

@@ -50,7 +50,7 @@ describe('review', () => {
     const rec = store.get<WeekReview>('weekReviews', 'c1:1');
     expect(rec?.good).toBe('g');
     expect(rec?.doneAt).toBeTruthy();
-    expect(await completeWeekReview(ctx, 'c1', 12)).toEqual({ next: null });
+    expect(await completeWeekReview(ctx, 'c1', 12)).toEqual({ next: null, cycleReview: 'c1' });
   });
 
   it('FR-REV-03 hoàn tất lần hai giữ nguyên doneAt', async () => {
@@ -78,9 +78,32 @@ describe('review', () => {
     expect(view.goals[0].progress).toBe(0.5);
     expect(view.score.work).toEqual({ average: null, weeksPassed: 0 });
     const out = await completeCycleReview(ctx, 'c1');
-    expect(out.suggestStart).toBe('2026-03-30');
+    expect(out.suggestStart).toBe('2026-04-06');
     expect(store.get<Cycle>('cycles', 'c1')?.closedAt).toBeTruthy();
     expect(cycleReviewAvailable(ctx, 'c1', '2026-03-29')).toBe(false);
     expect(store.get<CycleReview>('cycleReviews', 'c1')?.doneAt).toBeTruthy();
+  });
+
+  it('FR-REV-03 xong tổng kết tuần 12 dẫn sang tổng kết chu kỳ; tuần 13 không có tổng kết tuần', async () => {
+    const { ctx, store } = await setup();
+    expect(await completeWeekReview(ctx, 'c1', 12)).toEqual({ next: null, cycleReview: 'c1' });
+    expect(store.get<WeekReview>('weekReviews', 'c1:12')?.doneAt).toBeTruthy();
+    expect(await completeWeekReview(ctx, 'c1', 11)).toEqual({ next: { cycleId: 'c1', week: 12 } });
+    await expect(saveWeekReview(ctx, 'c1', 13, {})).rejects.toMatchObject({
+      code: 'plan.review.bad_week',
+    });
+    await expect(completeWeekReview(ctx, 'c1', 13)).rejects.toMatchObject({
+      code: 'plan.review.bad_week',
+    });
+    expect(store.get('weekReviews', 'c1:13')).toBeUndefined();
+  });
+
+  it('FR-REV-04 vẫn mời tổng kết chu kỳ suốt tuần 13 và sau đó', async () => {
+    const { ctx } = await setup();
+    expect(cycleReviewAvailable(ctx, 'c1', '2026-03-29')).toBe(true);
+    expect(cycleReviewAvailable(ctx, 'c1', '2026-03-30')).toBe(true);
+    expect(cycleReviewAvailable(ctx, 'c1', '2026-04-05')).toBe(true);
+    expect(cycleReviewAvailable(ctx, 'c1', '2026-04-20')).toBe(true);
+    expect((await completeCycleReview(ctx, 'c1')).suggestStart).toBe('2026-04-06');
   });
 });

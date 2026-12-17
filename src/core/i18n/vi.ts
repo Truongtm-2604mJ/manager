@@ -660,7 +660,7 @@ export const vi = {
       },
       block: {
         cycle_required: 'Không tìm thấy chu kỳ của khối. Hãy quay lại và chọn lại tuần.',
-        week: 'Tuần không hợp lệ. Khối chỉ thuộc tuần 1 đến 12, và chỉ chép được từ tuần 2.',
+        week: 'Tuần không hợp lệ. Khối chỉ thuộc tuần 1 đến 13, và chỉ chép được từ tuần 2.',
         name_required: 'Hãy nhập tên khối.',
         time: 'Giờ không hợp lệ. Hãy nhập dạng giờ:phút, ví dụ 08:30.',
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
@@ -669,6 +669,11 @@ export const vi = {
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
         time: 'Giờ không hợp lệ. Hãy nhập dạng giờ:phút, ví dụ 08:30.',
         tactic_required: 'Hãy chọn một nhiệm vụ 12 tuần.',
+        week: 'Tuần không hợp lệ. Việc tuần chỉ thuộc tuần 1 đến 13.',
+      },
+      review: {
+        bad_week:
+          'Tuần không hợp lệ. Tổng kết tuần chỉ có cho tuần 1 đến 12; tuần 13 dùng tổng kết chu kỳ.',
       },
       day: {
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',

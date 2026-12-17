@@ -3,7 +3,7 @@ import { t } from '../../../core/i18n/i18n';
 import { navigate } from '../../../core/ui/router';
 import type { Cycle, Group } from '../../model/types';
 import { settings } from '../../service/context';
-import { cycleEnd, suggestStart } from '../../service/cycle';
+import { suggestStart, workEnd } from '../../service/cycle';
 import { completeCycleReview, cycleReviewView, saveCycleReview } from '../../service/review';
 import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
@@ -62,7 +62,7 @@ export function CycleReviewScreen({ id }: { id: string }) {
 
   const done = review?.doneAt != null;
   const readOnly = isReadOnly(cycle);
-  const end = cycleEnd(cycle);
+  const end = workEnd(cycle);
   const early = !readOnly && !done && today < end;
 
   const run = async (fn: () => Promise<unknown>): Promise<boolean> => {

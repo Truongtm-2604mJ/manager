@@ -5,7 +5,7 @@ import type { Ymd } from '../../core/util/date';
 import type { Cycle, DayTask, Group } from '../model/types';
 import type { PlanCtx } from './context';
 import { settings } from './context';
-import { weekOf } from './cycle';
+import { PLAN_WEEKS, REVIEW_WEEK, weekOf } from './cycle';
 import { planIndex } from './index';
 
 export type Score = { planned: number; done: number; value: number | null };
@@ -13,7 +13,6 @@ export type WeekScore = Score & { threshold: number; passed: boolean | null };
 export type CycleScore = { average: number | null; weeksPassed: number };
 
 export const GROUPS: Group[] = ['work', 'self'];
-export const WEEKS = 12;
 
 const score = (planned: number, done: number): Score => ({
   planned,
@@ -62,7 +61,7 @@ const threshold = (ctx: PlanCtx, c: Cycle, g: Group): number =>
 
 function weekScores(ctx: PlanCtx, c: Cycle): Record<Group, WeekScore>[] {
   const rows = rowsOf(ctx).filter((r) => r.cycleId === c.id);
-  return Array.from({ length: WEEKS }, (_, i) => {
+  return Array.from({ length: REVIEW_WEEK }, (_, i) => {
     const s = tally(rows.filter((r) => weekOf(c, r.task.date) === i + 1));
     const one = (g: Group): WeekScore => {
       const t = threshold(ctx, c, g);
@@ -83,11 +82,14 @@ export function weekTable(
   ctx: PlanCtx,
   cycleId: string,
 ): { week: number; work: WeekScore; self: WeekScore }[] {
-  return weekScores(ctx, getCycle(ctx, cycleId)).map((s, i) => ({ week: i + 1, ...s }));
+  return weekScores(ctx, getCycle(ctx, cycleId))
+    .slice(0, PLAN_WEEKS)
+    .map((s, i) => ({ week: i + 1, ...s }));
 }
 
 export function cycleScore(ctx: PlanCtx, cycleId: string): Record<Group, CycleScore> {
-  const weeks = weekScores(ctx, getCycle(ctx, cycleId));
+  // Tuần 13 (tổng kết) không vào điểm chu kỳ.
+  const weeks = weekScores(ctx, getCycle(ctx, cycleId)).slice(0, PLAN_WEEKS);
   const one = (g: Group): CycleScore => {
     const vals = weeks.map((w) => w[g].value).filter((v): v is number => v !== null);
     return {

@@ -30,7 +30,7 @@ test('FR-REV-04 từ ngày cuối tuần 12 mới mời tổng kết', async () 
   // 2026-06-17 nằm trong tuần 3 của chu kỳ bắt đầu 2026-06-01: chưa đến lúc.
   await open('2026-06-01');
   expect(screen.getByText(/Chưa đến lúc tổng kết/)).toBeTruthy();
-  // Chu kỳ 2026-06-01 + 84 ngày: ngày cuối là 2026-08-23.
+  // Chu kỳ 2026-06-01: ngày cuối tuần 12 là 2026-08-23.
   expect(screen.getByText(/23/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Hoàn tất' })).toBeNull();
 });

@@ -107,4 +107,18 @@ describe('score', () => {
     await store.trash('cycles', 'c1');
     expect(dayScore(ctx, '2026-01-05').work).toEqual({ planned: 1, done: 1, value: 100 });
   });
+
+  it('FR-STAT-01 việc tuần 13 tính vào điểm ngày, không vào điểm chu kỳ', async () => {
+    const { ctx } = await setup();
+    const tw = await addTactic(ctx, 'work');
+    const ww = await addWeekTask(ctx, tw.id);
+    await task(ctx, ww.id, '2026-03-23', '08:00', 100); // tuần 12
+    await task(ctx, ww.id, '2026-03-30', '08:00', 0); // tuần 13
+    expect(dayScore(ctx, '2026-03-30').work).toEqual({ planned: 1, done: 0, value: 0 });
+    expect(weekScore(ctx, 'c1', 13).work).toMatchObject({ planned: 1, done: 0, value: 0 });
+    expect(weekScore(ctx, 'c1', 12).work.value).toBe(100);
+    expect(weekTable(ctx, 'c1')).toHaveLength(12);
+    expect(weekTable(ctx, 'c1').at(-1)?.week).toBe(12);
+    expect(cycleScore(ctx, 'c1').work).toEqual({ average: 100, weeksPassed: 1 });
+  });
 });

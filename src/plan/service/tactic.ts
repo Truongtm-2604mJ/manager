@@ -5,6 +5,7 @@ import type { Hm } from '../../core/util/time';
 import type { Goal, Notify, Priority, Tactic, TacticKind, Weekday } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
+import { PLAN_WEEKS } from './cycle';
 import { existing } from './context';
 
 export interface TacticInput {
@@ -25,7 +26,7 @@ export interface TacticInput {
   notify?: Notify;
 }
 
-const isWeek = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 12;
+const isWeek = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= PLAN_WEEKS;
 
 function getTactic(ctx: PlanCtx, id: string): Tactic {
   const t = ctx.store.get<Tactic>('tactics', id);

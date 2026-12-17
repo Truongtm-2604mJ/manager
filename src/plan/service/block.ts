@@ -6,6 +6,7 @@ import { isHm, toMinutes } from '../../core/util/time';
 import type { Block, BlockColor, Cycle, Weekday } from '../model/types';
 import type { PlanCtx } from './context';
 import { existing } from './context';
+import { REVIEW_WEEK } from './cycle';
 
 export const BLOCK_PRESETS: { name: string; color: BlockColor }[] = [
   { name: 'Strategic', color: 'purple' },
@@ -31,7 +32,7 @@ export async function saveBlock(ctx: PlanCtx, input: BlockInput): Promise<Block>
   if (!input.cycleId || !store.get<Cycle>('cycles', input.cycleId)) {
     throw new AppError('plan.block.cycle_required', input.cycleId);
   }
-  if (!Number.isInteger(input.week) || input.week < 1 || input.week > 12) {
+  if (!Number.isInteger(input.week) || input.week < 1 || input.week > REVIEW_WEEK) {
     throw new AppError('plan.block.week', String(input.week));
   }
   const name = input.name.trim();
@@ -61,7 +62,7 @@ export async function copyBlocksFromPreviousWeek(
   cycleId: string,
   week: number,
 ): Promise<number> {
-  if (!Number.isInteger(week) || week < 2 || week > 12) {
+  if (!Number.isInteger(week) || week < 2 || week > REVIEW_WEEK) {
     throw new AppError('plan.block.week', String(week));
   }
   const all = ctx.store.all<Block>('blocks').filter((b) => b.cycleId === cycleId);

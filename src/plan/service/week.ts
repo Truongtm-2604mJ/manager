@@ -7,6 +7,7 @@ import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
 import { existing } from './context';
+import { REVIEW_WEEK } from './cycle';
 import { planIndex } from './index';
 import { formatSteps, parseSteps } from './steps';
 
@@ -66,7 +67,7 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
   const recs: Omit<WeekTask, 'createdAt' | 'updatedAt'>[] = drafts.map((d) => {
     const tactic = d.tacticId ? store.get<Tactic>('tactics', d.tacticId) : undefined;
     if (!tactic) throw new AppError('plan.week.tactic_required', d.tacticId);
-    if (!Number.isInteger(d.week) || d.week < 1 || d.week > 12) {
+    if (!Number.isInteger(d.week) || d.week < 1 || d.week > REVIEW_WEEK) {
       throw new AppError('plan.week.week', String(d.week));
     }
     const cur = existing<WeekTask>(ctx, 'weekTasks', d.id);
