@@ -20,7 +20,7 @@ import { GoalForm } from './GoalForm';
 import { TacticForm } from './TacticForm';
 
 /** Thanh tiến độ: chữ phần trăm (hoặc —) đi kèm, không dựa vào màu. */
-function ProgressBar({ goal }: { goal: Goal }) {
+export function ProgressBar({ goal }: { goal: Goal }) {
   const p = goalProgress(goal);
   const percent = p === null ? null : Math.round(p * 100);
   const text =

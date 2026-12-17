@@ -28,3 +28,10 @@ test('FR-SET-05 applyTheme đặt data-theme và cỡ chữ', () => {
   expect(document.documentElement.dataset.theme).toBe('system');
   expect(document.documentElement.style.fontSize).toBe('100%');
 });
+
+test('FR-LIFE-02 errorText điền số mục tiêu vào câu, cả vi và en', () => {
+  const e = new AppError('plan.milestone.in_use', 'ms1', { count: 3 });
+  expect(errorText(e).message).toContain('3 mục tiêu dài hạn');
+  lang.value = 'en';
+  expect(errorText(e).message).toContain('3 long-term goals');
+});

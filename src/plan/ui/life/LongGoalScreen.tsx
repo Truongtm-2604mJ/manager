@@ -1,0 +1,341 @@
+import { useRef, useState } from 'preact/hooks';
+import { t } from '../../../core/i18n/i18n';
+import type { Ymd } from '../../../core/util/date';
+import type {
+  Area,
+  Cycle,
+  Goal,
+  Group,
+  LongGoal,
+  LongGoalStatus,
+  Milestone,
+} from '../../model/types';
+import { settings } from '../../service/context';
+import { deleteLongGoal, saveLongGoal } from '../../service/life';
+import { GROUPS } from '../../service/score';
+import { ChainNav } from '../ChainNav';
+import { Link, NoticeView, useRun } from '../common';
+import { ProgressBar } from '../cycle/GoalScreen';
+import { errorText } from '../errors';
+import { usePlan } from '../plan-context';
+
+const text = (e: Event): string =>
+  (e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
+
+const STATUSES: LongGoalStatus[] = ['active', 'achieved', 'dropped'];
+const STATUS_KEY = {
+  active: 'plan.longgoal.statusActive',
+  achieved: 'plan.longgoal.statusAchieved',
+  dropped: 'plan.longgoal.statusDropped',
+} as const;
+
+/** Mốc theo thứ tự đã sắp (order), để chọn trong biểu mẫu. */
+export function sortedMilestones(milestones: Milestone[]): Milestone[] {
+  return [...milestones].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+/** Biểu mẫu mục tiêu dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại; cha và lĩnh vực chỉ liệt kê cùng nhóm. */
+export function LongGoalForm({
+  longGoal,
+  onSaved,
+  onCancel,
+}: {
+  longGoal?: LongGoal;
+  onSaved(g: LongGoal): void;
+  onCancel(): void;
+}) {
+  const { ctx } = usePlan();
+  const milestones = sortedMilestones(ctx.store.all<Milestone>('milestones'));
+  const [name, setName] = useState(longGoal?.name ?? '');
+  const [why, setWhy] = useState(longGoal?.why ?? '');
+  const [group, setGroup] = useState<Group>(longGoal?.group ?? 'work');
+  const [milestone, setMilestone] = useState(
+    longGoal && milestones.some((m) => m.id === longGoal.milestoneId)
+      ? longGoal.milestoneId
+      : (milestones[0]?.id ?? ''),
+  );
+  const [parent, setParent] = useState(
+    longGoal?.parentId && ctx.store.get<LongGoal>('longGoals', longGoal.parentId)
+      ? longGoal.parentId
+      : '',
+  );
+  const [area, setArea] = useState(
+    longGoal?.areaId && ctx.store.get<Area>('areas', longGoal.areaId) ? longGoal.areaId : '',
+  );
+  const [due, setDue] = useState<string>(longGoal?.due ?? '');
+  const [status, setStatus] = useState<LongGoalStatus>(longGoal?.status ?? 'active');
+  const [dropped, setDropped] = useState(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const busy = useRef(false);
+
+  const parents = ctx.store
+    .all<LongGoal>('longGoals')
+    .filter((l) => l.group === group && l.id !== longGoal?.id);
+  const areas = ctx.store.all<Area>('areas').filter((a) => a.group === group);
+  const names = settings(ctx).groupNames;
+
+  const changeGroup = (g: Group): void => {
+    setGroup(g);
+    const lg = parent ? ctx.store.get<LongGoal>('longGoals', parent) : undefined;
+    const ar = area ? ctx.store.get<Area>('areas', area) : undefined;
+    if (lg && lg.group !== g) setParent('');
+    if (ar && ar.group !== g) setArea('');
+    setDropped(Boolean((lg && lg.group !== g) || (ar && ar.group !== g)));
+  };
+
+  const submit = async (e: Event): Promise<void> => {
+    e.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      const saved = await saveLongGoal(ctx, {
+        id: longGoal?.id,
+        group,
+        milestoneId: milestone,
+        areaId: area || null,
+        parentId: parent || null,
+        name,
+        why,
+        due: (due || null) as Ymd | null,
+        status,
+      });
+      setError(null);
+      onSaved(saved);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  return (
+    <form class="goal-form" onSubmit={(e) => void submit(e)}>
+      {milestones.length === 0 ? <p role="note">{t('plan.longgoal.needMilestone')}</p> : null}
+      {dropped ? <p role="note">{t('plan.longgoal.droppedLinks')}</p> : null}
+      <label class="field">
+        {t('plan.longgoal.group')}
+        <select value={group} onChange={(e) => changeGroup(text(e) as Group)}>
+          {GROUPS.map((g) => (
+            <option key={g} value={g}>
+              {names[g]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="field">
+        {t('plan.longgoal.name')}
+        <input value={name} onInput={(e) => setName(text(e))} />
+      </label>
+      <label class="field">
+        {t('plan.longgoal.why')}
+        <textarea value={why} onInput={(e) => setWhy(text(e))} />
+      </label>
+      <label class="field">
+        {t('plan.longgoal.milestone')}
+        <select value={milestone} onChange={(e) => setMilestone(text(e))}>
+          {milestones.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="field">
+        {t('plan.longgoal.parent')}
+        <select value={parent} onChange={(e) => setParent(text(e))}>
+          <option value="">{t('plan.longgoal.parentNone')}</option>
+          {parents.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="field">
+        {t('plan.longgoal.area')}
+        <select value={area} onChange={(e) => setArea(text(e))}>
+          <option value="">{t('plan.longgoal.areaNone')}</option>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label class="field">
+        {t('plan.longgoal.due')}
+        <input type="date" value={due} onInput={(e) => setDue(text(e))} />
+      </label>
+      <label class="field">
+        {t('plan.longgoal.status')}
+        <select value={status} onChange={(e) => setStatus(text(e) as LongGoalStatus)}>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {t(STATUS_KEY[s])}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error ? (
+        <p role="alert">
+          {error.message}
+          {error.code ? <small> ({error.code})</small> : null}
+        </p>
+      ) : null}
+      <div class="field-row">
+        <button type="submit" class="primary" disabled={milestones.length === 0}>
+          {longGoal ? t('plan.longgoal.save') : t('plan.longgoal.create')}
+        </button>
+        <button type="button" onClick={onCancel}>
+          {t('plan.longgoal.cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Xóa hai bước: báo trước số mục con được giữ nhưng mất liên kết (FR-LIFE-04). */
+function DeleteLongGoal({
+  lg,
+  onDeleted,
+}: {
+  lg: LongGoal;
+  onDeleted(unlinkedChildren: number): void;
+}) {
+  const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button type="button" class="danger" onClick={() => setAsking(true)}>
+        {t('plan.longgoal.delete')}
+      </button>
+    );
+  }
+  const children = ctx.store.all<LongGoal>('longGoals').filter((g) => g.parentId === lg.id).length;
+  const goals = ctx.store.all<Goal>('goals').filter((g) => g.longGoalId === lg.id).length;
+  return (
+    <div role="group" class="confirm" aria-label={t('plan.longgoal.delete')}>
+      <p>{t('plan.longgoal.deleteAsk', { children, goals })}</p>
+      <div class="field-row">
+        <button
+          type="button"
+          class="danger"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              onDeleted((await deleteLongGoal(ctx, lg.id)).unlinkedChildren);
+            })
+          }
+        >
+          {t('plan.longgoal.confirmDelete')}
+        </button>
+        <button type="button" onClick={() => setAsking(false)}>
+          {t('plan.longgoal.cancel')}
+        </button>
+      </div>
+      <NoticeView notice={notice} />
+    </div>
+  );
+}
+
+/** Màn mục tiêu dài hạn: sửa, con, mục tiêu 12 tuần kèm tiến độ, xóa (FR-LIFE-04, FR-LIFE-05). */
+export function LongGoalScreen({ id }: { id: string }) {
+  const { ctx } = usePlan();
+  const { notice, setNotice } = useRun();
+  const [editing, setEditing] = useState(false);
+  const [deleted, setDeleted] = useState<{ name: string; n: number } | null>(null);
+  const lg = ctx.store.get<LongGoal>('longGoals', id);
+
+  if (!lg) {
+    return (
+      <section class="longgoal">
+        <h1>{t('plan.longgoal.title')}</h1>
+        {deleted ? (
+          <p role="status">{t('plan.longgoal.deleted', { name: deleted.name, n: deleted.n })}</p>
+        ) : (
+          <p role="alert">{t('plan.longgoal.notFound')}</p>
+        )}
+        <Link to="/plan/life">{t('plan.longgoal.back')}</Link>
+      </section>
+    );
+  }
+
+  const names = settings(ctx).groupNames;
+  const ms = ctx.store.get<Milestone>('milestones', lg.milestoneId);
+  const area = lg.areaId ? ctx.store.get<Area>('areas', lg.areaId) : undefined;
+  const parent = lg.parentId ? ctx.store.get<LongGoal>('longGoals', lg.parentId) : undefined;
+  const kids = ctx.store.all<LongGoal>('longGoals').filter((g) => g.parentId === id);
+  const goals = ctx.store.all<Goal>('goals').filter((g) => g.longGoalId === id);
+
+  return (
+    <section class="longgoal">
+      <h1>{lg.name}</h1>
+      <p class="task-time">
+        {[names[lg.group], ms?.name, area?.name, t(STATUS_KEY[lg.status])]
+          .filter(Boolean)
+          .join(' · ')}
+        {lg.due ? ` · ${lg.due}` : ''}
+      </p>
+      <NoticeView notice={notice} />
+      {editing ? (
+        <LongGoalForm
+          key={lg.updatedAt}
+          longGoal={lg}
+          onSaved={() => {
+            setEditing(false);
+            setNotice({ text: t('plan.longgoal.saved'), ok: true });
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div>
+          {lg.why ? <p>{lg.why}</p> : null}
+          {parent ? (
+            <p>
+              {t('plan.longgoal.parent')}:{' '}
+              <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+            </p>
+          ) : null}
+          <button type="button" onClick={() => setEditing(true)}>
+            {t('plan.longgoal.edit')}
+          </button>
+        </div>
+      )}
+
+      <h2>{t('plan.longgoal.children')}</h2>
+      {kids.length === 0 ? (
+        <p class="task-time">{t('plan.longgoal.noChildren')}</p>
+      ) : (
+        <ul class="plain">
+          {kids.map((k) => (
+            <li key={k.id}>
+              <Link to={`/plan/longgoal/${k.id}`}>{k.name}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2>{t('plan.longgoal.goals')}</h2>
+      {goals.length === 0 ? (
+        <p class="task-time">{t('plan.longgoal.noGoals')}</p>
+      ) : (
+        <ul class="plain">
+          {goals.map((g) => {
+            const cycle = ctx.store.get<Cycle>('cycles', g.cycleId);
+            return (
+              <li key={g.id}>
+                <Link to={`/plan/goal/${g.id}`}>{g.name}</Link>
+                {cycle ? <small class="task-time"> · {cycle.name}</small> : null}
+                <ProgressBar goal={g} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ChainNav table="longGoals" id={id} />
+      <DeleteLongGoal lg={lg} onDeleted={(n) => setDeleted({ name: lg.name, n })} />
+    </section>
+  );
+}

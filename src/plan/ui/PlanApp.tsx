@@ -15,6 +15,8 @@ import { CycleReviewScreen } from './cycle/CycleReviewScreen';
 import { CyclesScreen } from './cycle/CyclesScreen';
 import { GoalScreen } from './cycle/GoalScreen';
 import { TacticScreen } from './cycle/TacticScreen';
+import { LifeScreen } from './life/LifeScreen';
+import { LongGoalScreen } from './life/LongGoalScreen';
 import { useWeekRef } from './week/use-week';
 import { WeekReviewScreen } from './week/WeekReviewScreen';
 import { WeekScreen } from './week/WeekScreen';
@@ -104,6 +106,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const cycleMatch = /^\/plan\/cycle\/([\w-]+)$/.exec(path);
   const goalMatch = /^\/plan\/goal\/([\w-]+)$/.exec(path);
   const tacticMatch = /^\/plan\/tactic\/([\w-]+)$/.exec(path);
+  const longGoalMatch = /^\/plan\/longgoal\/([\w-]+)$/.exec(path);
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
   return (
@@ -130,6 +133,10 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <GoalScreen key={goalMatch[1]} id={goalMatch[1]} />
         ) : tacticMatch ? (
           <TacticScreen key={tacticMatch[1]} id={tacticMatch[1]} />
+        ) : path === '/plan/life' ? (
+          <LifeScreen />
+        ) : longGoalMatch ? (
+          <LongGoalScreen key={longGoalMatch[1]} id={longGoalMatch[1]} />
         ) : tab !== 'today' ? (
           // Màn thật thay chỗ giữ này ở các tác vụ sau.
           <h1>{t(`plan.nav.${tab}`)}</h1>
