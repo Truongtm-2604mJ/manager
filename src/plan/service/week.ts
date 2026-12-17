@@ -75,7 +75,12 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
     const start = d.start === undefined ? cur?.start : (d.start ?? undefined);
     const end = d.end === undefined ? cur?.end : (d.end ?? undefined);
     for (const h of [start, end]) if (h && !isHm(h)) throw new AppError('plan.week.time', h);
-    if (start && end && toMinutes(end) <= toMinutes(start)) {
+    if (
+      (d.start !== undefined || d.end !== undefined) &&
+      start &&
+      end &&
+      toMinutes(end) <= toMinutes(start)
+    ) {
       throw new AppError('plan.week.end_before_start');
     }
     const rec: Omit<WeekTask, 'createdAt' | 'updatedAt'> = {

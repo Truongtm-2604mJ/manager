@@ -592,6 +592,7 @@ export const en: Messages = {
         name_required: 'Enter a goal name.',
         name_taken: 'This cycle already has a goal with this name. Pick another name.',
         group_mismatch: 'The long-term goal must be in the same group as this goal. Pick another.',
+        area_group_mismatch: 'The area must be in the same group as this goal. Pick another.',
       },
       tactic: {
         goal_required: 'The goal of this tactic was not found. Go back and pick it again.',

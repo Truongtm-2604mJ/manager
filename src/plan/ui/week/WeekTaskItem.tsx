@@ -143,7 +143,7 @@ export function WeekTaskItem({
         <p class="task-time">{t('plan.week.stepsDone', { done, total: steps.length })}</p>
       ) : null}
       {steps.length > 0 ? (
-        <ul class="steps" aria-label={t('plan.week.stepsLabel', { name: wt.name })}>
+        <ul class="plain steps" aria-label={t('plan.week.stepsLabel', { name: wt.name })}>
           {steps.map((s, i) => (
             <li key={i} class="step">
               {editStep === i ? (

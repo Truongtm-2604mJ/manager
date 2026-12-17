@@ -647,7 +647,8 @@ button.primary:disabled {
   vertical-align: middle;
 }
 .score-table th:first-child {
-  width: 44px;
+  width: 52px;
+  white-space: nowrap;
 }
 .score-table tr[aria-current='true'] th,
 .score-table tr[aria-current='true'] td {

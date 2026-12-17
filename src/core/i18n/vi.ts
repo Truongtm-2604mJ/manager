@@ -588,6 +588,7 @@ export const vi = {
         name_required: 'Hãy nhập tên mục tiêu.',
         name_taken: 'Chu kỳ này đã có mục tiêu trùng tên. Hãy đặt tên khác.',
         group_mismatch: 'Mục tiêu dài hạn phải cùng nhóm với mục tiêu này. Hãy chọn mục khác.',
+        area_group_mismatch: 'Lĩnh vực phải cùng nhóm với mục tiêu này. Hãy chọn lĩnh vực khác.',
       },
       tactic: {
         goal_required: 'Không tìm thấy mục tiêu của nhiệm vụ. Hãy quay lại và chọn lại.',

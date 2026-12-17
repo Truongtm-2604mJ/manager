@@ -67,6 +67,32 @@ describe('week', () => {
     expect(w3.end).toBe('10:00');
   });
 
+  it('FR-WEEK-02 việc cũ có giờ sai vẫn sửa và đánh dấu bước được; đặt giờ mới sai thì bị chặn', async () => {
+    const { ctx, store } = await setup();
+    const t = await addTactic(ctx, 'work');
+    await store.put<never>('weekTasks', {
+      id: 'wbad',
+      tacticId: t.id,
+      week: 1,
+      name: 'Cũ',
+      desc: '',
+      priority: 'medium',
+      steps: ['một'],
+      days: [1],
+      start: '10:00',
+      end: '09:00',
+    } as never);
+    const [w] = await saveWeekTasks(ctx, [
+      { id: 'wbad', tacticId: t.id, week: 1, steps: ['một', 'hai'] },
+    ]);
+    expect(w.steps).toEqual(['một', 'hai']);
+    expect((await toggleStep(ctx, 'wbad', 0)).steps[0]).toBe('[x] một');
+    const bad = await code(
+      saveWeekTasks(ctx, [{ id: 'wbad', tacticId: t.id, week: 1, start: '10:00', end: '10:00' }]),
+    );
+    expect(bad.code).toBe('plan.week.end_before_start');
+  });
+
   it('FR-WEEK-02 thêm tay phải có cha', async () => {
     const { ctx, store } = await setup();
     const t = await addTactic(ctx, 'work');

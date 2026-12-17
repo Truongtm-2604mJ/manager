@@ -44,6 +44,13 @@ Còn chưa thử:
 - **Đã chốt (người dùng xác nhận 2026-12-17): hướng (a), chỉ một tab hoạt động.** Lý do: dùng chính là APK (một WebView) và một tab trên máy tính; máy khác nhau đã có đồng bộ qua Sheet. Việc đầu tiên của phase 4 là dựng khóa suốt đời tab và màn hình "Manager đang mở ở tab khác", rồi sửa chú thích đầu `guard.ts`.
 - **Đã xong ở phase 4a** (`src/app/tab-lock.ts`, `src/core/sync/guard.ts`): khóa một tab suốt đời tab và màn hình "Manager đang mở ở tab khác"; chú thích đầu `guard.ts` đã cập nhật. Lý do chọn hướng (a): kho dữ liệu nằm trong bộ nhớ của từng tab và các lần ghi thường không lấy khóa, nên hai tab cùng mở có thể đè hoặc làm mất bản sửa của nhau. Hướng (b) (nạp lại kho trong khóa bằng `RecordStore.reload()` và báo kênh sau mỗi lần ghi) đã không chọn.
 
+## Sau phase 4b (rà cuối phase, 2026-12-17)
+
+- **Thùng rác không bao giờ được dọn.** `RecordStore.purgeTrash()` (giữ 30 ngày, `TRASH_DAYS`) chỉ được gọi trong test, không ở đâu trong `src`. Cần quyết định dọn ở tầng app (lúc khởi động hay sau đồng bộ) và kiểm tra tác động lên bản ghi xóa đã gửi lên Sheet trước khi gọi. Tạm thời Nhật ký liệt kê mọi bài đã xóa để không ngày nào bị kẹt.
+- **Màn hình đọc chữ một lần lúc mở.** Tổng kết tuần, tổng kết chu kỳ và bài nhật ký lấy nội dung lúc mở. Một lượt đồng bộ kéo bản sửa từ máy khác về trong lúc đang mở thì không hiện ra, và lần rời ô sau có thể ghi đè. Cách sửa: theo `updatedAt` của bản ghi, nạp lại khi không có bản sửa cục bộ chưa lưu.
+- Giao diện: trang mục tiêu 12 tuần lặp lại mục tiêu dài hạn ở đầu trang và ở dải chuỗi; trang chi tiết chu kỳ luôn mở sẵn biểu mẫu sửa. Gộp vào đợt cập nhật giao diện theo v1 (`2026-12-17-giao-dien-tu-v1.md`).
+- Không có Hoàn tác khi xóa mục tiêu dài hạn (xóa chỉ gỡ liên kết của con, con vẫn còn).
+
 ## Phase 6 (chuyển dữ liệu)
 
 - Tên phải duy nhất trong phạm vi: lĩnh vực và mục tiêu dài hạn theo nhóm, mục tiêu 12 tuần theo chu kỳ, nhiệm vụ 12 tuần theo mục tiêu. Script chuyển dữ liệu phải gộp hoặc đổi tên các tên trùng trong cùng phạm vi.

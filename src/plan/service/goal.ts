@@ -1,7 +1,7 @@
 // Mục tiêu 12 tuần (FR-GOAL-01..06).
 import { AppError } from '../../core/errors';
 import { newId } from '../../core/util/id';
-import type { Cycle, Goal, Group, LongGoal } from '../model/types';
+import type { Area, Cycle, Goal, Group, LongGoal } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
 import { existing } from './context';
@@ -64,6 +64,11 @@ export async function saveGoal(
   }
   const areaId = input.areaId === undefined ? cur?.areaId : input.areaId;
   if (longGoalId) checkParent(ctx, input.group, longGoalId);
+  // Lĩnh vực đã mất (xóa từ máy khác) thì bỏ qua; chỉ chặn khi còn và khác nhóm.
+  const area = areaId ? store.get<Area>('areas', areaId) : undefined;
+  if (area && area.group !== input.group) {
+    throw new AppError('plan.goal.area_group_mismatch', areaId ?? undefined);
+  }
   const next: Omit<Goal, 'createdAt' | 'updatedAt'> = {
     id: cur?.id ?? input.id ?? newId('go'),
     cycleId: input.cycleId,

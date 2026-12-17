@@ -34,6 +34,18 @@ const code = async (p: Promise<unknown>) => {
 };
 
 describe('goal', () => {
+  it('FR-GOAL-01 lĩnh vực phải cùng nhóm với mục tiêu', async () => {
+    const { ctx, put } = await setup();
+    await put('areas', { id: 'aw', group: 'work', name: 'AW' });
+    await put('areas', { id: 'as', group: 'self', name: 'AS' });
+    const ok = await saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'A', areaId: 'aw' });
+    expect(ok.goal.areaId).toBe('aw');
+    const bad = await code(
+      saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'B', areaId: 'as' }),
+    );
+    expect(bad.code).toBe('plan.goal.area_group_mismatch');
+  });
+
   it('FR-GOAL-01 cha tùy chọn; nhóm phải trùng nhóm cha', async () => {
     const { ctx } = await setup();
     const free = await saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'A' });
