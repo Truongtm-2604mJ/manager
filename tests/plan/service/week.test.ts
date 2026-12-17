@@ -33,7 +33,7 @@ describe('week', () => {
     expect(suggestWeek(ctx, 'c1', 1)).toHaveLength(1);
   });
 
-  it('FR-WEEK-02 giờ phải đủ cặp và kết thúc sau bắt đầu, lô sai thì không ghi', async () => {
+  it('FR-WEEK-02 kết thúc phải sau bắt đầu khi có đủ hai giờ, lô sai thì không ghi', async () => {
     const { ctx } = await setup();
     const t = await addTactic(ctx, 'work');
     const bad = (start: string | null, end: string | null) =>
@@ -45,13 +45,26 @@ describe('week', () => {
       );
     expect((await bad('09:00', '08:00')).code).toBe('plan.week.end_before_start');
     expect((await bad('09:00', '09:00')).code).toBe('plan.week.end_before_start');
-    expect((await bad('09:00', null)).code).toBe('plan.week.time_pair');
-    expect((await bad(null, '09:00')).code).toBe('plan.week.time_pair');
     expect(ctx.store.all<WeekTask>('weekTasks')).toHaveLength(0);
     const ok = await saveWeekTasks(ctx, [
       { tacticId: t.id, week: 1, start: '08:00', end: '09:00' },
     ]);
     expect(ok[0]).toMatchObject({ start: '08:00', end: '09:00' });
+  });
+
+  it('FR-WEEK-02 chỉ có giờ bắt đầu vẫn lưu được; sửa bước trên việc đó không bị chặn', async () => {
+    const { ctx } = await setup();
+    const t = await addTactic(ctx, 'work', { start: '19:00' });
+    const [d] = suggestWeek(ctx, 'c1', 1);
+    expect(d).toMatchObject({ start: '19:00' });
+    expect(d.end).toBeUndefined();
+    const [w] = await saveWeekTasks(ctx, [d]);
+    expect(w.start).toBe('19:00');
+    expect(w.end).toBeUndefined();
+    const [w2] = await saveWeekTasks(ctx, [{ id: w.id, tacticId: t.id, week: 1, steps: ['một'] }]);
+    expect(w2).toMatchObject({ start: '19:00', steps: ['một'] });
+    const [w3] = await saveWeekTasks(ctx, [{ tacticId: t.id, week: 2, start: null, end: '10:00' }]);
+    expect(w3.end).toBe('10:00');
   });
 
   it('FR-WEEK-02 thêm tay phải có cha', async () => {

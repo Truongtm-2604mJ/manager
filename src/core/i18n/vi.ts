@@ -251,7 +251,6 @@ export const vi = {
       week: {
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
         time: 'Giờ không hợp lệ. Hãy nhập dạng giờ:phút, ví dụ 08:30.',
-        time_pair: 'Hãy nhập cả giờ bắt đầu và giờ kết thúc, hoặc bỏ trống cả hai.',
         tactic_required: 'Hãy chọn một nhiệm vụ 12 tuần.',
       },
       day: {
