@@ -277,3 +277,46 @@ test('FR-NOTI-01 hẹn lỗi giữa chừng vẫn nhớ mã mới để lần sa
   await n.replaceAll([]);
   expect(plugin.cancel).toHaveBeenCalledWith({ notifications: [{ id: 21 }] });
 });
+
+test('FR-NOTI-07 web: xin quyền không bao giờ trả lời thì hết giờ và trả về false', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission: vi.fn(() => new Promise<string>(() => {})),
+  });
+  const n = createWebNotifier({ requestTimeoutMs: 500 });
+  let result: boolean | undefined;
+  void n.request().then((v) => (result = v));
+  await vi.advanceTimersByTimeAsync(499);
+  expect(result).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(result).toBe(false);
+});
+
+test('FR-NOTI-07 web: mặc định hết giờ sau 10 giây', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission: vi.fn(() => new Promise<string>(() => {})),
+  });
+  const n = createWebNotifier();
+  let result: boolean | undefined;
+  void n.request().then((v) => (result = v));
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(result).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(result).toBe(false);
+});
+
+test('FR-NOTI-07 Android: xin quyền không trả lời thì hết giờ và trả về false', async () => {
+  vi.useFakeTimers();
+  vi.doMock('@capacitor/local-notifications', () => ({
+    LocalNotifications: { requestPermissions: vi.fn(() => new Promise(() => {})) },
+  }));
+  const { createCapacitorNotifier } = await import('../../../src/core/notify/capacitor');
+  const n = createCapacitorNotifier({ requestTimeoutMs: 500 });
+  let result: boolean | undefined;
+  void n.request().then((v) => (result = v));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(result).toBe(false);
+});

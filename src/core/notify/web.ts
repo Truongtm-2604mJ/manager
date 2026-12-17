@@ -1,3 +1,4 @@
+import { REQUEST_TIMEOUT_MS, withTimeout, type NotifierOptions } from './timeout';
 import type { Notifier, NotifyItem, NotifyStatus } from './types';
 
 const WINDOW_MS = 24 * 3600_000;
@@ -7,7 +8,8 @@ function api(): typeof Notification | undefined {
 }
 
 /** Bản trình duyệt: Notification API và bộ hẹn giờ khi trang còn mở. Chỉ để thử trên máy tính. */
-export function createWebNotifier(): Notifier {
+export function createWebNotifier(opts: NotifierOptions = {}): Notifier {
+  const requestTimeoutMs = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   let timers: ReturnType<typeof setTimeout>[] = [];
   const listeners = new Set<(route: string) => void>();
 
@@ -37,7 +39,8 @@ export function createWebNotifier(): Notifier {
     async request() {
       const N = api();
       if (!N) return false;
-      return (await N.requestPermission()) === 'granted';
+      const answer = await withTimeout(N.requestPermission(), requestTimeoutMs, 'default');
+      return answer === 'granted';
     },
     async replaceAll(list: readonly NotifyItem[]) {
       for (const t of timers) clearTimeout(t);

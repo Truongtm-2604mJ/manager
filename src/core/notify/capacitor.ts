@@ -1,4 +1,5 @@
 import { t } from '../i18n/i18n';
+import { REQUEST_TIMEOUT_MS, withTimeout, type NotifierOptions } from './timeout';
 import { CHANNEL_ID, type Notifier, type NotifyItem, type NotifyStatus } from './types';
 
 type Plugin = (typeof import('@capacitor/local-notifications'))['LocalNotifications'];
@@ -36,7 +37,8 @@ function fail(e: unknown): Error {
 }
 
 /** Bản Android: `@capacitor/local-notifications`, nạp khi dùng lần đầu. */
-export function createCapacitorNotifier(): Notifier {
+export function createCapacitorNotifier(opts: NotifierOptions = {}): Notifier {
+  const requestTimeoutMs = opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
   let plugin: Promise<Plugin> | undefined;
   let channel: Promise<void> | undefined;
 
@@ -82,7 +84,14 @@ export function createCapacitorNotifier(): Notifier {
         }
         return { permission, exact };
       }),
-    request: () => run(async (p) => (await p.requestPermissions()).display === 'granted'),
+    request: () =>
+      run(async (p) =>
+        withTimeout(
+          p.requestPermissions().then((r) => r.display === 'granted'),
+          requestTimeoutMs,
+          false,
+        ),
+      ),
     replaceAll: (list: readonly NotifyItem[]) =>
       run(async (p) => {
         await ensureChannel(p);
