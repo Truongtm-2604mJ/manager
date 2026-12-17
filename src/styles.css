@@ -319,3 +319,62 @@ button.danger {
   gap: 8px;
   align-items: flex-end;
 }
+
+html {
+  scroll-padding-bottom: 72px;
+}
+
+button.primary {
+  color: var(--surface);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  padding: 0 16px;
+}
+
+button.primary:disabled {
+  opacity: 0.6;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.check-row input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.settings section {
+  margin: 24px 0;
+}
+
+.settings fieldset {
+  border: 1px solid var(--border);
+  margin: 8px 0;
+}
+
+.settings .field input[type='text'],
+.settings .field input[type='number'],
+.settings .field input[type='time'],
+.settings .field select {
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  padding: 0 8px;
+}
+
+.sync-indicator {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sync-error {
+  color: var(--fg);
+  font-weight: 600;
+}

@@ -9,17 +9,18 @@ import { applyTheme } from './theme';
 import { DayReviewScreen } from './DayReviewScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
-import { hasSampleData, loadSampleData } from '../service/sample';
+import { SettingsScreen } from './SettingsScreen';
 
-/** Tạm thời, chỉ khi phát triển (bỏ ở Task 7): nạp dữ liệu mẫu rồi về Hôm nay. */
-function DevSample({ services }: { services: PlanServices }) {
-  useEffect(() => {
-    void (async () => {
-      if (!hasSampleData(services.ctx)) await loadSampleData(services.ctx);
-      navigate('/plan/today');
-    })();
-  }, [services]);
-  return <p role="status">{t('plan.today.loadingSample')}</p>;
+/** Chỉ báo đồng bộ: chữ, không chỉ màu. Ẩn khi chưa kết nối. */
+function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
+  const st = runner.state.value;
+  if (!st.connected) return null;
+  const kind = st.running ? 'running' : st.status?.lastError ? 'error' : 'idle';
+  return (
+    <p class={`sync-indicator sync-${kind}`} data-testid="sync-indicator" role="status">
+      {t(`plan.settings.status.indicator.${kind}`)}
+    </p>
+  );
 }
 
 export function PlanApp({ services }: { services: PlanServices }) {
@@ -44,10 +45,9 @@ export function PlanApp({ services }: { services: PlanServices }) {
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
       <section class="plan">
+        <SyncIndicator runner={services.runner} />
         {onSettings ? (
-          <h1>{t('plan.nav.settings')}</h1>
-        ) : path === '/plan/dev/sample' ? (
-          <DevSample services={services} />
+          <SettingsScreen />
         ) : planDate ? (
           <PlanDayScreen key={planDate} date={planDate} />
         ) : reviewDate ? (

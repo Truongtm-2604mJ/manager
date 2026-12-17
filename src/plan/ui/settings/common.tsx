@@ -1,0 +1,77 @@
+import { useState } from 'preact/hooks';
+import { t } from '../../../core/i18n/i18n';
+import { errorText } from '../errors';
+
+export interface Notice {
+  text: string;
+  code?: string;
+  ok?: boolean;
+}
+
+/** Chạy một thao tác bất đồng bộ; lỗi nào cũng thành câu dễ hiểu trong vùng cảnh báo. */
+export function useRun() {
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (action: () => Promise<string | void>): Promise<void> => {
+    setBusy(true);
+    try {
+      const ok = await action();
+      setNotice(ok ? { text: ok, ok: true } : null);
+    } catch (e) {
+      const { message, code } = errorText(e);
+      setNotice({ text: message, code });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { notice, busy, run, setNotice };
+}
+
+export function NoticeView({ notice }: { notice: Notice | null }) {
+  if (!notice) return null;
+  return (
+    <p role={notice.ok ? 'status' : 'alert'}>
+      {notice.text}
+      {notice.code ? <small> ({notice.code})</small> : null}
+    </p>
+  );
+}
+
+/** Nút hai bước: bấm lần một hiện câu xác nhận, lần hai mới làm (cùng kiểu với xóa việc). */
+export function ConfirmButton({
+  label,
+  confirmLabel,
+  onConfirm,
+  disabled,
+}: {
+  label: string;
+  confirmLabel: string;
+  onConfirm(): void;
+  disabled?: boolean;
+}) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button type="button" class="danger" disabled={disabled} onClick={() => setAsking(true)}>
+        {label}
+      </button>
+    );
+  }
+  return (
+    <div class="field-row">
+      <button
+        type="button"
+        class="danger"
+        onClick={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+      >
+        {confirmLabel}
+      </button>
+      <button type="button" onClick={() => setAsking(false)}>
+        {t('plan.settings.cancel')}
+      </button>
+    </div>
+  );
+}

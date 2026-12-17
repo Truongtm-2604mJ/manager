@@ -32,10 +32,11 @@ async function open(now = at(9, 30), sample = true) {
 }
 
 test('FR-DAY-05 Hôm nay liệt kê việc theo giờ, làm nổi bật việc đang đến giờ, hiện điểm ngày theo nhóm bằng tên trong Cài đặt', async () => {
-  const { ctx } = await memoryServices(at(9, 30));
+  const services = await memoryServices(at(9, 30));
+  const { ctx } = services;
   await loadSampleData(ctx);
   await saveSettings(ctx.store, { groupNames: { work: 'Nghề', self: 'Mình' } });
-  render(<App services={Promise.resolve({ ctx, runner: {} as never })} />);
+  render(<App services={Promise.resolve(services)} />);
   const items = await screen.findAllByRole('listitem');
   const rows = items.filter((i) => i.classList.contains('task-row'));
   expect(rows).toHaveLength(2);
@@ -185,14 +186,6 @@ test('FR-DAY-05 việc ngày mất cha vẫn hiện, không lỗi', async () => 
   await userEvent.click(await screen.findByRole('button', { name: 'Việc mồ côi' }));
   expect(within(screen.getByRole('dialog')).getByText('Việc mồ côi')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).toBeNull();
-});
-
-test('4a-dev-route #/plan/dev/sample nạp dữ liệu mẫu rồi về Hôm nay', async () => {
-  const services = await memoryServices(at(9, 30));
-  navigate('/plan/dev/sample');
-  render(<App services={Promise.resolve(services)} />);
-  expect(await screen.findByRole('button', { name: 'Mẫu: Làm việc sâu' })).toBeInTheDocument();
-  expect(location.hash).toBe('#/plan/today');
 });
 
 test('NFR-USE-02 đánh giá lỗi thì hiện thông báo trong vùng cảnh báo, không lỗi chưa xử lý', async () => {

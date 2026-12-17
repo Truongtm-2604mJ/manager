@@ -49,15 +49,6 @@ test('4a-khóa tab: tab chờ hiện "Manager đang mở ở tab khác"', async 
   render(<App services={new Promise(() => undefined)} waiting={signal(true)} />);
   expect(screen.getByText('Manager đang mở ở tab khác')).toBeInTheDocument();
 });
-test('FR-SET-04 đổi ngôn ngữ cập nhật giao diện ngay, không tải lại', async () => {
-  render(<App services={services()} />);
-  await userEvent.click(await screen.findByRole('button', { name: 'English' }));
-  expect(screen.getByRole('tab', { name: 'Plan' })).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: 'Finance' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('lang', 'vi');
-  expect(localStorage.getItem('manager.lang')).toBe('en');
-});
 test('4a-định tuyến chuyển route thì khung đổi theo', async () => {
   render(<App services={services()} />);
   await screen.findByRole('heading', { name: 'Hôm nay' });

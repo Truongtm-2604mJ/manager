@@ -8,8 +8,6 @@ const ROUTES = [
   /^\/plan\/day\/\d{4}-\d{2}-\d{2}\/(plan|review)$/,
   /^\/plan\/settings$/,
   /^\/finance$/,
-  // Tạm thời, chỉ khi phát triển (bỏ ở Task 7): nạp dữ liệu mẫu rồi về Hôm nay.
-  ...(import.meta.env.DEV ? [/^\/plan\/dev\/sample$/] : []),
 ];
 
 const normalize = (path: string): string =>

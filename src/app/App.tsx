@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
-import { lang, setLang, t } from '../core/i18n/i18n';
+import { t } from '../core/i18n/i18n';
 import { navigate, route } from '../core/ui/router';
 import { FinanceHome } from '../finance/FinanceHome';
 import { errorText } from '../plan/ui/errors';
@@ -72,16 +72,7 @@ export function App({
         ))}
       </div>
       <main class="content">{body}</main>
-      <footer class="version">
-        <button
-          type="button"
-          lang={lang.value === 'vi' ? 'en' : 'vi'}
-          onClick={() => setLang(lang.value === 'vi' ? 'en' : 'vi')}
-        >
-          {t('app.lang.switch')}
-        </button>{' '}
-        {versionLabel()}
-      </footer>
+      <footer class="version">{versionLabel()}</footer>
     </div>
   );
 }
