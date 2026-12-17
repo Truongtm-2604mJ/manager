@@ -7,7 +7,8 @@ import type { WeekReview } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { memoryServices } from '../../helpers/plan-app';
 
-const now = () => new Date(2026, 5, 17, 9, 30);
+let tick = 0;
+const now = () => new Date(2026, 5, 17, 9, 30, 0, tick++ % 900);
 
 beforeEach(() => {
   lang.value = 'vi';
@@ -60,4 +61,48 @@ test('FR-REV-03 tuần 12 hoàn tất dẫn về chu kỳ', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
   await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle'));
   expect(review(ctx, 12)?.doneAt).toBeTruthy();
+});
+
+test('FR-REV-03 chữ gõ chưa rời ô vẫn được Hoàn tất lưu', async () => {
+  const { ctx } = await open(3);
+  await userEvent.type(screen.getByLabelText('Cam kết tuần sau'), 'Chưa blur');
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
+  await waitFor(() => expect(review(ctx, 3)?.commit).toBe('Chưa blur'));
+});
+
+test('FR-REV-03 mở lại tổng kết đã xong: hiện đã tổng kết, sửa được, hoàn tất lại giữ doneAt', async () => {
+  const { ctx } = await open(3);
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
+  await waitFor(() => expect(location.hash).toBe('#/plan/week/demo-cycle/4'));
+  const first = review(ctx, 3)!.doneAt;
+  navigate('/plan/week/demo-cycle/3/review');
+  await screen.findByRole('heading', { name: 'Tổng kết tuần', level: 1 });
+  expect(screen.getByRole('status')).toHaveTextContent('Đã tổng kết');
+  await userEvent.type(screen.getByLabelText('Trở ngại'), 'Sửa lại');
+  await userEvent.tab();
+  expect(review(ctx, 3)).toMatchObject({ obstacles: 'Sửa lại', doneAt: first });
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
+  await waitFor(() => expect(location.hash).toBe('#/plan/week/demo-cycle/4'));
+  expect(review(ctx, 3)?.doneAt).toBe(first);
+});
+
+test('FR-REV-03 tuần 12 hoàn tất không mở bảng lập kế hoạch', async () => {
+  await open(12);
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
+  await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle'));
+  navigate('/plan/week/demo-cycle/12');
+  await screen.findByRole('button', { name: 'Lên kế hoạch tuần' });
+});
+
+test('FR-REV-03 màn Tuần mở bảng kế hoạch ở kiểu lịch không trùng khóa', async () => {
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    await open(3);
+    await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
+    await waitFor(() => expect(location.hash).toBe('#/plan/week/demo-cycle/4'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Lịch' }));
+    expect(spy).not.toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
 });

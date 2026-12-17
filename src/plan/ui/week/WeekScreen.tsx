@@ -251,7 +251,7 @@ export function WeekScreen() {
       <NoticeView notice={notice} />
       {planning ? (
         <PlanWeek
-          key={`${ref_.cycleId}/${ref_.week}`}
+          key={`plan:${ref_.cycleId}/${ref_.week}`}
           cycleId={ref_.cycleId}
           week={ref_.week}
           onClose={() => setPlanning(false)}
@@ -280,9 +280,13 @@ export function WeekScreen() {
       {view === 'list' ? (
         <ListView ref_={ref_} onDeleted={onDeleted} />
       ) : (
-        <WeekCalendar key={`${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
+        <WeekCalendar key={`cal:${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
       )}
-      <BlocksSection key={`${ref_.cycleId}/${ref_.week}`} cycleId={ref_.cycleId} week={ref_.week} />
+      <BlocksSection
+        key={`blocks:${ref_.cycleId}/${ref_.week}`}
+        cycleId={ref_.cycleId}
+        week={ref_.week}
+      />
     </section>
   );
 }

@@ -53,6 +53,15 @@ describe('review', () => {
     expect(await completeWeekReview(ctx, 'c1', 12)).toEqual({ next: null });
   });
 
+  it('FR-REV-03 hoàn tất lần hai giữ nguyên doneAt', async () => {
+    let tick = 0;
+    const { ctx, store } = await setup(() => new Date(2026, 0, 5, 10, 0, 0, tick++));
+    await completeWeekReview(ctx, 'c1', 1);
+    const first = store.get<WeekReview>('weekReviews', 'c1:1')?.doneAt;
+    await completeWeekReview(ctx, 'c1', 1);
+    expect(store.get<WeekReview>('weekReviews', 'c1:1')?.doneAt).toBe(first);
+  });
+
   it('FR-REV-04 mời từ ngày cuối tuần 12; xong thì đóng chu kỳ và gợi ý ngày mới', async () => {
     const { ctx, store } = await setup();
     await saveGoal(ctx, {

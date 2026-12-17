@@ -104,7 +104,8 @@ export async function completeWeekReview(
   week: number,
 ): Promise<{ next: { cycleId: string; week: number } | null }> {
   const cur = await saveWeekReview(ctx, cycleId, week, {});
-  await ctx.store.put<WeekReview>('weekReviews', { ...cur, doneAt: nowIso(ctx.now()) });
+  if (!cur.doneAt)
+    await ctx.store.put<WeekReview>('weekReviews', { ...cur, doneAt: nowIso(ctx.now()) });
   return { next: week < WEEKS ? { cycleId, week: week + 1 } : null };
 }
 
