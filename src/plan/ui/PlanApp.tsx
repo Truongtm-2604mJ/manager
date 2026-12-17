@@ -5,6 +5,19 @@ import { navigate, route } from '../../core/ui/router';
 import { settings } from '../service/context';
 import { PlanServicesContext, type PlanServices } from './plan-context';
 import { applyTheme } from './theme';
+import { TodayScreen } from './TodayScreen';
+import { hasSampleData, loadSampleData } from '../service/sample';
+
+/** Tạm thời, chỉ khi phát triển (bỏ ở Task 7): nạp dữ liệu mẫu rồi về Hôm nay. */
+function DevSample({ services }: { services: PlanServices }) {
+  useEffect(() => {
+    void (async () => {
+      if (!hasSampleData(services.ctx)) await loadSampleData(services.ctx);
+      navigate('/plan/today');
+    })();
+  }, [services]);
+  return <p role="status">{t('plan.today.loadingSample')}</p>;
+}
 
 export function PlanApp({ services }: { services: PlanServices }) {
   const version = useMemo(() => signal(0), []);
@@ -24,7 +37,17 @@ export function PlanApp({ services }: { services: PlanServices }) {
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
       <section class="plan">
-        {onSettings ? <h1>{t('plan.nav.settings')}</h1> : <h1>{t('plan.nav.today')}</h1>}
+        {onSettings ? (
+          <h1>{t('plan.nav.settings')}</h1>
+        ) : path === '/plan/dev/sample' ? (
+          <DevSample services={services} />
+        ) : path.startsWith('/plan/day/') ? (
+          <h1>
+            {path.endsWith('/review') ? t('plan.today.reviewDay') : t('plan.today.planToday')}
+          </h1>
+        ) : (
+          <TodayScreen />
+        )}
       </section>
       <nav class="bottom-bar" aria-label={t('app.module.plan')}>
         <a

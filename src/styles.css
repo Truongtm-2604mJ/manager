@@ -117,3 +117,172 @@ button,
   color: var(--muted);
   text-align: right;
 }
+
+.today h1 {
+  margin: 0 0 4px;
+}
+
+.today-date,
+.cycles {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+}
+
+.score-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 8px 0 16px;
+  font-weight: 600;
+}
+
+.timeline {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.task-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.task-row.is-now {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.task-row.is-late {
+  opacity: 0.75;
+  border-style: dashed;
+}
+
+.task-time,
+.task-group,
+.badge {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.task-name {
+  flex: 1;
+  min-width: 8rem;
+  padding: 0 4px;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.rating-trigger,
+.rating-level {
+  min-width: 44px;
+  padding: 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.rating-levels {
+  display: flex;
+  gap: 4px;
+}
+
+.rating-level[aria-pressed='true'] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 40%);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-radius: 12px 12px 0 0;
+}
+
+.sheet-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet-head h2 {
+  margin: 0;
+}
+
+.chain div {
+  display: flex;
+  gap: 8px;
+}
+
+.chain dt {
+  color: var(--muted);
+}
+
+.chain dd {
+  margin: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.field input,
+.field textarea {
+  min-height: 44px;
+  font: inherit;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+button.danger {
+  color: #b91c1c;
+}
