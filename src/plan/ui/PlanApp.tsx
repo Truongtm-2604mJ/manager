@@ -12,6 +12,8 @@ import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { CycleScreen } from './cycle/CycleScreen';
 import { CyclesScreen } from './cycle/CyclesScreen';
+import { GoalScreen } from './cycle/GoalScreen';
+import { TacticScreen } from './cycle/TacticScreen';
 import { useWeekRef } from './week/use-week';
 import { WeekReviewScreen } from './week/WeekReviewScreen';
 import { WeekScreen } from './week/WeekScreen';
@@ -98,6 +100,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const weekReview = /^\/plan\/week\/[\w-]+\/\d+\/review$/.test(path);
   const cycleMatch = /^\/plan\/cycle\/([\w-]+)$/.exec(path);
+  const goalMatch = /^\/plan\/goal\/([\w-]+)$/.exec(path);
+  const tacticMatch = /^\/plan\/tactic\/([\w-]+)$/.exec(path);
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
   return (
@@ -118,6 +122,10 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <CyclesScreen />
         ) : cycleMatch ? (
           <CycleScreen key={cycleMatch[1]} id={cycleMatch[1]} />
+        ) : goalMatch ? (
+          <GoalScreen key={goalMatch[1]} id={goalMatch[1]} />
+        ) : tacticMatch ? (
+          <TacticScreen key={tacticMatch[1]} id={tacticMatch[1]} />
         ) : tab !== 'today' ? (
           // Màn thật thay chỗ giữ này ở các tác vụ sau.
           <h1>{t(`plan.nav.${tab}`)}</h1>

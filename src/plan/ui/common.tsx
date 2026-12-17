@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
+import { navigate } from '../../core/ui/router';
 import { errorText } from './errors';
 
 export interface Notice {
@@ -73,5 +74,21 @@ export function ConfirmButton({
         {t('plan.settings.cancel')}
       </button>
     </div>
+  );
+}
+
+/** Liên kết nội bộ: bấm thì đổi đường dẫn băm, không tải lại trang. */
+export function Link({ to, children }: { to: string; children: string }) {
+  return (
+    <a
+      href={`#${to}`}
+      class="quick-link"
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(to);
+      }}
+    >
+      {children}
+    </a>
   );
 }

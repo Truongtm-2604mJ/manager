@@ -1,8 +1,8 @@
 import { useState } from 'preact/hooks';
-import { t, tryT } from '../../../core/i18n/i18n';
 import { navigate } from '../../../core/ui/router';
+import { t, tryT } from '../../../core/i18n/i18n';
 import type { Ymd } from '../../../core/util/date';
-import type { Cycle, Goal } from '../../model/types';
+import type { Cycle, Goal, Group } from '../../model/types';
 import { countDescendants, restoreCascade } from '../../service/cascade';
 import { settings } from '../../service/context';
 import {
@@ -17,27 +17,13 @@ import {
 } from '../../service/cycle';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
-import { NoticeView, useRun } from '../common';
+import { Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
+import { GoalForm } from './GoalForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { ScoreTable } from './ScoreTable';
-
-function Link({ to, children }: { to: string; children: string }) {
-  return (
-    <a
-      href={`#${to}`}
-      class="quick-link"
-      onClick={(e) => {
-        e.preventDefault();
-        navigate(to);
-      }}
-    >
-      {children}
-    </a>
-  );
-}
 
 /** Đổi ngày bắt đầu: báo số việc ngày bị dời theo rồi mới hỏi xác nhận (FR-CYC-03). */
 function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
@@ -185,6 +171,7 @@ export function CycleScreen({ id }: { id: string }) {
   const [deleted, setDeleted] = useState<{ name: string; counts: Record<string, number> } | null>(
     null,
   );
+  const [adding, setAdding] = useState<Group | null>(null);
   const cycle = ctx.store.get<Cycle>('cycles', id);
 
   if (!cycle) {
@@ -307,6 +294,21 @@ export function CycleScreen({ id }: { id: string }) {
                   </li>
                 ))}
               </ul>
+            )}
+            {readOnly ? null : adding === g ? (
+              <GoalForm
+                cycleId={id}
+                group={g}
+                onSaved={(saved) => {
+                  setAdding(null);
+                  navigate(`/plan/goal/${saved.id}`);
+                }}
+                onCancel={() => setAdding(null)}
+              />
+            ) : (
+              <button type="button" onClick={() => setAdding(g)}>
+                {t('plan.goal.add')}
+              </button>
             )}
           </section>
         );

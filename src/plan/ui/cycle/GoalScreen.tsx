@@ -1,0 +1,309 @@
+import { useState } from 'preact/hooks';
+import { t, tryT } from '../../../core/i18n/i18n';
+import { navigate } from '../../../core/ui/router';
+import type { Cycle, Goal, LongGoal, Tactic } from '../../model/types';
+import { restoreCascade } from '../../service/cascade';
+import { settings } from '../../service/context';
+import {
+  deleteGoal,
+  goalProgress,
+  relinkGoal,
+  setGoalAchieved,
+  setGoalCurrent,
+} from '../../service/goal';
+import { ChainNav } from '../ChainNav';
+import { Link, NoticeView, useRun } from '../common';
+import { usePlan } from '../plan-context';
+import { CascadeDelete } from './CascadeDelete';
+import { countsText, isReadOnly } from './cycle-util';
+import { GoalForm } from './GoalForm';
+import { TacticForm } from './TacticForm';
+
+/** Thanh tiến độ: chữ phần trăm (hoặc —) đi kèm, không dựa vào màu. */
+function ProgressBar({ goal }: { goal: Goal }) {
+  const p = goalProgress(goal);
+  const percent = p === null ? null : Math.round(p * 100);
+  const text =
+    percent === null ? t('plan.goal.progressNone') : t('plan.goal.progressPercent', { percent });
+  return (
+    <div>
+      <span class="cap-text">
+        {t('plan.goal.progress')}: {text}
+      </span>
+      <span
+        class="cap"
+        role="meter"
+        aria-label={t('plan.goal.progressLabel')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent ?? undefined}
+        aria-valuetext={text}
+      >
+        <span class="cap-fill" style={{ width: `${percent ?? 0}%` }} />
+      </span>
+    </div>
+  );
+}
+
+/** Cập nhật giá trị hiện tại (FR-GOAL-03). */
+function CurrentUpdate({ goal }: { goal: Goal }) {
+  const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
+  const [value, setValue] = useState(goal.current == null ? '' : String(goal.current));
+  const [bad, setBad] = useState(false);
+  return (
+    <div>
+      <div class="field-row">
+        <label class="field">
+          {t('plan.goal.updateCurrent')}
+          <input
+            type="text"
+            inputMode="decimal"
+            value={value}
+            onInput={(e) => {
+              setValue((e.target as HTMLInputElement).value);
+              setBad(false);
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            const v = value.trim().replace(',', '.');
+            if (v !== '' && !/^-?\d+([.]\d+)?$/.test(v)) {
+              setBad(true);
+              return;
+            }
+            void run(async () => {
+              await setGoalCurrent(ctx, goal.id, v === '' ? null : Number(v));
+              return t('plan.goal.updated');
+            });
+          }}
+        >
+          {t('plan.goal.update')}
+        </button>
+      </div>
+      {bad ? <p role="alert">{t('plan.goal.badNumber')}</p> : null}
+      <NoticeView notice={notice} />
+    </div>
+  );
+}
+
+/** Gắn lại cha dài hạn: cho phép cả khi chu kỳ đã kết thúc (FR-GOAL-06). */
+function Relink({ goal }: { goal: Goal }) {
+  const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
+  const [parent, setParent] = useState(goal.longGoalId ?? '');
+  const options = ctx.store.all<LongGoal>('longGoals').filter((l) => l.group === goal.group);
+  return (
+    <div>
+      <div class="field-row">
+        <label class="field">
+          {t('plan.goal.relink')}
+          <select value={parent} onChange={(e) => setParent((e.target as HTMLSelectElement).value)}>
+            <option value="">{t('plan.goal.parentNone')}</option>
+            {options.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await relinkGoal(ctx, goal.id, parent || null);
+              return t('plan.goal.relinked');
+            })
+          }
+        >
+          {t('plan.goal.relinkSave')}
+        </button>
+      </div>
+      <NoticeView notice={notice} />
+    </div>
+  );
+}
+
+/** Màn mục tiêu 12 tuần: tiến độ, giá trị hiện tại, đã đạt, gắn lại cha, nhiệm vụ con, xóa và hoàn tác (FR-GOAL-01..06). */
+export function GoalScreen({ id }: { id: string }) {
+  const { ctx } = usePlan();
+  const { notice, run, busy, setNotice } = useRun();
+  const [editing, setEditing] = useState(false);
+  const [addingTactic, setAddingTactic] = useState(false);
+  const [deleted, setDeleted] = useState<{
+    name: string;
+    cycleId: string;
+    counts: Record<string, number>;
+  } | null>(null);
+  const goal = ctx.store.get<Goal>('goals', id);
+
+  if (!goal) {
+    return (
+      <section class="goal">
+        <h1>{t('plan.goal.title')}</h1>
+        {deleted ? (
+          <div role="status">
+            <p>
+              {(() => {
+                const counts = countsText(deleted.counts, tryT);
+                return counts
+                  ? t('plan.goal.deleted', { name: deleted.name, counts })
+                  : t('plan.goal.deletedNone', { name: deleted.name });
+              })()}
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await restoreCascade(ctx, 'goals', id);
+                  setDeleted(null);
+                  return t('plan.goal.restored');
+                })
+              }
+            >
+              {t('plan.goal.undo')}
+            </button>
+          </div>
+        ) : (
+          <p role="alert">{t('plan.goal.notFound')}</p>
+        )}
+        <NoticeView notice={notice} />
+        <Link to={deleted ? `/plan/cycle/${deleted.cycleId}` : '/plan/cycles'}>
+          {t('plan.goal.back')}
+        </Link>
+      </section>
+    );
+  }
+
+  const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
+  const readOnly = cycle ? isReadOnly(cycle) : false;
+  const names = settings(ctx).groupNames;
+  const parent = goal.longGoalId
+    ? ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
+    : undefined;
+  const tactics = ctx.store.all<Tactic>('tactics').filter((x) => x.goalId === id);
+  const { start, current, target, unit } = goal;
+  const dash = (n: number | null): string => (n === null ? '—' : String(n));
+
+  return (
+    <section class="goal">
+      <h1>{goal.name}</h1>
+      <p class="task-time">
+        {names[goal.group]}
+        {cycle ? ' · ' : ''}
+        {cycle ? <Link to={`/plan/cycle/${cycle.id}`}>{cycle.name}</Link> : null}
+      </p>
+      <p>
+        {t('plan.goal.parent')}:{' '}
+        {parent ? (
+          <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+        ) : (
+          <strong>{t('plan.goal.parentNone')}</strong>
+        )}
+      </p>
+      {readOnly ? <p role="status">{t('plan.goal.readOnly')}</p> : null}
+      <NoticeView notice={notice} />
+
+      {editing && !readOnly ? (
+        <GoalForm
+          key={`${goal.updatedAt}`}
+          cycleId={goal.cycleId}
+          group={goal.group}
+          goal={goal}
+          onSaved={() => {
+            setEditing(false);
+            setNotice({ text: t('plan.goal.saved'), ok: true });
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div>
+          {goal.why ? <p>{goal.why}</p> : null}
+          {goal.metric ? <p>{goal.metric}</p> : null}
+          <p class="task-time">
+            {t('plan.goal.values', {
+              start: dash(start),
+              current: dash(current),
+              target: dash(target),
+              unit,
+            })}
+          </p>
+          <ProgressBar goal={goal} />
+          {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
+        </div>
+      )}
+
+      {readOnly ? null : (
+        <>
+          {editing ? null : (
+            <button type="button" onClick={() => setEditing(true)}>
+              {t('plan.goal.edit')}
+            </button>
+          )}
+          <CurrentUpdate key={`${goal.current}`} goal={goal} />
+          <label class="check-row">
+            <input
+              type="checkbox"
+              checked={goal.achieved}
+              disabled={busy}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                void run(async () => {
+                  await setGoalAchieved(ctx, id, on);
+                });
+              }}
+            />
+            {t('plan.goal.achieved')}
+          </label>
+        </>
+      )}
+      <Relink key={goal.longGoalId ?? ''} goal={goal} />
+
+      <h2>{t('plan.goal.tactics')}</h2>
+      {tactics.length === 0 ? (
+        <p class="task-time">{t('plan.goal.noTactics')}</p>
+      ) : (
+        <ul class="plain">
+          {tactics.map((x) => (
+            <li key={x.id}>
+              <Link to={`/plan/tactic/${x.id}`}>
+                {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {readOnly ? null : addingTactic ? (
+        <TacticForm
+          goalId={id}
+          onSaved={(saved) => {
+            setAddingTactic(false);
+            navigate(`/plan/tactic/${saved.id}`);
+          }}
+          onCancel={() => setAddingTactic(false)}
+        />
+      ) : (
+        <button type="button" onClick={() => setAddingTactic(true)}>
+          {t('plan.goal.addTactic')}
+        </button>
+      )}
+
+      <ChainNav table="goals" id={id} />
+
+      {readOnly ? null : (
+        <CascadeDelete
+          kind="goal"
+          table="goals"
+          id={id}
+          remove={() => deleteGoal(ctx, id)}
+          onDeleted={(counts) => setDeleted({ name: goal.name, cycleId: goal.cycleId, counts })}
+        />
+      )}
+    </section>
+  );
+}
