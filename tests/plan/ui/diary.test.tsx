@@ -83,7 +83,7 @@ test('FR-DIARY-02 tìm không phân biệt hoa thường và dấu', async () =>
   await userEvent.type(screen.getByLabelText('Tìm trong nhật ký'), 'nhat ky');
   const results = await screen.findByRole('region', { name: 'Kết quả tìm kiếm' });
   expect(results.textContent).toContain('Nhật ký');
-  expect(results.textContent).toContain('2026-06-02');
+  expect(results.textContent).toContain('2/6/2026');
 });
 
 test('FR-DIARY-02 duyệt theo tháng', async () => {
@@ -117,11 +117,11 @@ test('FR-DIARY-03 danh sách tháng liệt kê mục xóa trong 30 ngày và kh�
   const { ctx } = await open('/plan/diary');
   await saveDiary(ctx, '2026-06-05', { title: 'Cũ' });
   await deleteDiary(ctx, '2026-06-05');
-  const recent = await screen.findByRole('region', { name: 'Đã xóa gần đây' });
-  expect(recent.textContent).toContain('2026-06-05');
+  const recent = await screen.findByRole('region', { name: 'Đã xóa' });
+  expect(recent.textContent).toContain('Cũ');
   await userEvent.click(screen.getByRole('button', { name: /Khôi phục/ }));
   await waitFor(() => expect(entry(ctx, '2026-06-05')?.title).toBe('Cũ'));
-  expect(screen.queryByRole('region', { name: 'Đã xóa gần đây' })).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Đã xóa' })).toBeNull();
 });
 
 test('FR-DIARY-03 ngày có mục trong thùng rác: phải khôi phục rồi mới viết', async () => {
@@ -147,4 +147,48 @@ test('FR-REV-02 tổng kết ngày có lối tắt viết nhật ký', async () 
   await userEvent.click(screen.getByRole('link', { name: 'Viết nhật ký' }));
   expect(location.hash).toBe('#/plan/diary/2026-06-17');
   await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-17' });
+});
+
+test('FR-DIARY-03 mục xóa quá 30 ngày vẫn được liệt kê và khôi phục', async () => {
+  const { ctx } = await open('/plan/diary', false, async (c) => {
+    await saveDiary(c, '2026-04-01', { title: 'Rất cũ' });
+    await deleteDiary(c, '2026-04-01');
+    const r = c.store.get<DiaryEntry>('diary', '2026-04-01', { includeTrashed: true })!;
+    await c.store.put('diary', { ...r, deletedAt: new Date(2026, 4, 17).toISOString() });
+  });
+  const recent = await screen.findByRole('region', { name: 'Đã xóa' });
+  expect(recent.textContent).toContain('Rất cũ');
+  await userEvent.click(screen.getByRole('button', { name: /Khôi phục/ }));
+  await waitFor(() => expect(entry(ctx, '2026-04-01')?.title).toBe('Rất cũ'));
+});
+
+test('FR-DIARY-01 rời ô là lưu; rời màn hình không mất chữ', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  await userEvent.type(screen.getByLabelText(/^Nội dung/), 'Chưa bấm Lưu');
+  await userEvent.tab();
+  await waitFor(() => expect(entry(ctx, '2026-06-10')?.body).toBe('Chưa bấm Lưu'));
+  navigate('/plan/diary');
+  expect(entry(ctx, '2026-06-10')?.body).toBe('Chưa bấm Lưu');
+});
+
+test('FR-DIARY-01 vượt giới hạn: rời ô không lưu, chữ vẫn còn', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  const body = screen.getByLabelText(/^Nội dung/) as HTMLTextAreaElement;
+  paste(body, 'b'.repeat(10_001));
+  body.focus();
+  body.blur();
+  expect(entry(ctx, '2026-06-10')).toBeUndefined();
+  expect(body.value).toHaveLength(10_001);
+  expect(screen.getByRole('alert')).toBeTruthy();
+});
+
+test('FR-DIARY-02 tìm "duong" ra "đường"', async () => {
+  await open('/plan/diary', false, async (c) => {
+    await saveDiary(c, '2026-06-02', { title: 'Đi trên đường' });
+  });
+  await userEvent.type(await screen.findByLabelText('Tìm trong nhật ký'), 'duong');
+  const results = await screen.findByRole('region', { name: 'Kết quả tìm kiếm' });
+  expect(results.textContent).toContain('Đi trên đường');
 });

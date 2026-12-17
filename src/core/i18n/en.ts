@@ -424,7 +424,7 @@ export const en: Messages = {
       empty: 'No diary entries this month.',
       untitled: '(untitled)',
       write: 'Write today',
-      trashTitle: 'Recently deleted',
+      trashTitle: 'Deleted',
       restore: 'Restore',
       undo: 'Undo',
       back: 'Back to list',

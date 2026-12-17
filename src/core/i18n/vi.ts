@@ -421,7 +421,7 @@ export const vi = {
       empty: 'Tháng này chưa có nhật ký.',
       untitled: '(không có tiêu đề)',
       write: 'Viết hôm nay',
-      trashTitle: 'Đã xóa gần đây',
+      trashTitle: 'Đã xóa',
       restore: 'Khôi phục',
       undo: 'Hoàn tác',
       back: 'Về danh sách',

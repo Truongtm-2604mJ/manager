@@ -3,10 +3,9 @@ import { t } from '../../../core/i18n/i18n';
 import type { DiaryEntry } from '../../model/types';
 import { diaryByMonth, restoreDiary, searchDiary } from '../../service/diary';
 import { today } from '../../service/context';
+import { fmtDate } from '../cycle/cycle-util';
 import { Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
-
-const TRASH_DAYS = 30;
 
 function shiftMonth(month: string, by: number): string {
   const [y, m] = month.split('-').map(Number);
@@ -14,10 +13,17 @@ function shiftMonth(month: string, by: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+const DAY_FMT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+};
+
 function EntryRow({ e }: { e: DiaryEntry }) {
   return (
     <li>
-      <Link to={`/plan/diary/${e.date}`}>{e.date}</Link>{' '}
+      <Link to={`/plan/diary/${e.date}`}>{fmtDate(e.date, DAY_FMT)}</Link>{' '}
       <span>{e.title || t('plan.diary.untitled')}</span>
     </li>
   );
@@ -33,11 +39,10 @@ export function DiaryScreen() {
   const searching = query.trim() !== '';
   const results = searching ? searchDiary(ctx, query) : [];
   const entries = diaryByMonth(ctx, month);
-  const cutoff = ctx.now().getTime() - TRASH_DAYS * 86_400_000;
   const trashed = ctx.store
     .all<DiaryEntry>('diary', { includeTrashed: true })
-    .filter((e) => e.deletedAt && Date.parse(e.deletedAt) >= cutoff)
-    .sort((a, b) => (a.date < b.date ? 1 : -1));
+    .filter((e) => e.deletedAt)
+    .sort((a, b) => ((a.deletedAt ?? '') < (b.deletedAt ?? '') ? 1 : -1));
   const [year, mm] = month.split('-');
 
   return (
@@ -58,7 +63,7 @@ export function DiaryScreen() {
           {results.length === 0 ? (
             <p>{t('plan.diary.noResults')}</p>
           ) : (
-            <ul>
+            <ul class="plain">
               {results.map((e) => (
                 <EntryRow key={e.id} e={e} />
               ))}
@@ -67,11 +72,13 @@ export function DiaryScreen() {
         </section>
       ) : (
         <>
-          <div class="field-row">
+          <div class="field-row week-picker">
             <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>
               {t('plan.diary.prevMonth')}
             </button>
-            <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
+            <p class="week-title">
+              <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
+            </p>
             <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>
               {t('plan.diary.nextMonth')}
             </button>
@@ -79,7 +86,7 @@ export function DiaryScreen() {
           {entries.length === 0 ? (
             <p>{t('plan.diary.empty')}</p>
           ) : (
-            <ul>
+            <ul class="plain">
               {entries.map((e) => (
                 <EntryRow key={e.id} e={e} />
               ))}
@@ -90,15 +97,15 @@ export function DiaryScreen() {
       {trashed.length > 0 ? (
         <section aria-label={t('plan.diary.trashTitle')}>
           <h2>{t('plan.diary.trashTitle')}</h2>
-          <ul>
+          <ul class="plain">
             {trashed.map((e) => (
               <li key={e.id}>
                 <span>
-                  {e.date} {e.title || t('plan.diary.untitled')}
+                  {fmtDate(e.date, DAY_FMT)} {e.title || t('plan.diary.untitled')}
                 </span>{' '}
                 <button
                   type="button"
-                  aria-label={`${t('plan.diary.restore')} ${e.date}`}
+                  aria-label={`${t('plan.diary.restore')} ${fmtDate(e.date, DAY_FMT)}`}
                   disabled={busy}
                   onClick={() => void run(() => restoreDiary(ctx, e.date))}
                 >

@@ -27,7 +27,7 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
   const [body, setBody] = useState(rec?.body ?? '');
   const [justDeleted, setJustDeleted] = useState(false);
   const { notice, busy, run, setNotice } = useRun();
-  const guard = useRef(false);
+  const chain = useRef<Promise<void>>(Promise.resolve());
 
   const titleLen = len(title);
   const bodyLen = len(body);
@@ -35,14 +35,10 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
   const bodyOver = bodyLen > DIARY_BODY_MAX;
   const blocked = trashed || titleOver || bodyOver;
 
-  const act = async (fn: () => Promise<string | void>): Promise<void> => {
-    if (guard.current) return;
-    guard.current = true;
-    try {
-      await run(fn);
-    } finally {
-      guard.current = false;
-    }
+  // Thao tác nối đuôi nhau: lưu khi rời ô không được nuốt cú bấm Lưu ngay sau nó.
+  const act = (fn: () => Promise<string | void>): Promise<void> => {
+    chain.current = chain.current.then(() => run(fn));
+    return chain.current;
   };
 
   const save = (): Promise<void> =>
@@ -50,6 +46,13 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
       await saveDiary(ctx, date, { title, body });
       return t('plan.diary.saved');
     });
+  const saveOnBlur = (): void => {
+    if (trashed || titleOver || bodyOver) return;
+    if (title === (rec?.title ?? '') && body === (rec?.body ?? '')) return;
+    void act(async () => {
+      await saveDiary(ctx, date, { title, body });
+    });
+  };
   const remove = (): Promise<void> =>
     act(async () => {
       await deleteDiary(ctx, date);
@@ -85,6 +88,7 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
           value={title}
           disabled={trashed}
           onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
+          onBlur={saveOnBlur}
         />
         <small>
           {titleLen}/{DIARY_TITLE_MAX}
@@ -100,6 +104,7 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
           value={body}
           disabled={trashed}
           onInput={(e) => setBody((e.target as HTMLTextAreaElement).value)}
+          onBlur={saveOnBlur}
         />
         <small>
           {bodyLen}/{DIARY_BODY_MAX}
