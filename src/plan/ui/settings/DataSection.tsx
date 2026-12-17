@@ -3,7 +3,7 @@ import { exportBackup, backupFileName } from '../../../core/backup/backup';
 import { t } from '../../../core/i18n/i18n';
 import { PLAN_BACKUP } from '../../store';
 import { usePlan } from '../plan-context';
-import { NoticeView, useRun } from './common';
+import { NoticeView, useRun } from '../common';
 
 /** Xuất và nhập tệp JSON (FR-DATA-07). */
 export function DataSection() {

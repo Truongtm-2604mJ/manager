@@ -7,6 +7,13 @@ const ROUTES = [
   /^\/plan\/today$/,
   /^\/plan\/day\/\d{4}-\d{2}-\d{2}\/(plan|review)$/,
   /^\/plan\/settings$/,
+  /^\/plan\/week$/,
+  /^\/plan\/week\/[\w-]+\/([1-9]|1[0-2])(\/review)?$/,
+  /^\/plan\/cycles$/,
+  /^\/plan\/cycle\/[\w-]+(\/review)?$/,
+  /^\/plan\/(goal|tactic|longgoal)\/[\w-]+$/,
+  /^\/plan\/life$/,
+  /^\/plan\/diary(\/\d{4}-\d{2}-\d{2})?$/,
   /^\/finance$/,
 ];
 

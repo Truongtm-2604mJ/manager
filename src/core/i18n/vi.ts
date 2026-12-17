@@ -6,7 +6,15 @@ export const vi = {
     lang: { switch: 'English' },
   },
   plan: {
-    nav: { today: 'Hôm nay', settings: 'Cài đặt' },
+    nav: {
+      today: 'Hôm nay',
+      week: 'Tuần',
+      cycles: 'Chu kỳ',
+      life: 'Cuộc sống',
+      diary: 'Nhật ký',
+      settings: 'Cài đặt',
+    },
+    chain: { up: 'Thuộc về', down: 'Mục con' },
     today: {
       cycleWeek: '{name} · Tuần {week}',
       scoreLabel: 'Điểm ngày',

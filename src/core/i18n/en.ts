@@ -8,7 +8,15 @@ export const en: Messages = {
     lang: { switch: 'Tiếng Việt' },
   },
   plan: {
-    nav: { today: 'Today', settings: 'Settings' },
+    nav: {
+      today: 'Today',
+      week: 'Week',
+      cycles: 'Cycles',
+      life: 'Life',
+      diary: 'Diary',
+      settings: 'Settings',
+    },
+    chain: { up: 'Belongs to', down: 'Children' },
     today: {
       cycleWeek: '{name} · Week {week}',
       scoreLabel: 'Day score',

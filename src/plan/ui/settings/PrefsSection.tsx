@@ -7,7 +7,7 @@ import type { Settings } from '../../model/settings';
 import type { Group } from '../../model/types';
 import { settings } from '../../service/context';
 import { usePlan } from '../plan-context';
-import { NoticeView, useRun } from './common';
+import { NoticeView, useRun } from '../common';
 
 const GROUPS: Group[] = ['work', 'self'];
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;

@@ -2,8 +2,9 @@ import { useState } from 'preact/hooks';
 import { t, tryT } from '../../core/i18n/i18n';
 import type { Ymd } from '../../core/util/date';
 import type { Hm } from '../../core/util/time';
-import type { DayTask, Goal, Percent, Tactic, WeekTask } from '../model/types';
+import type { DayTask, Percent, WeekTask } from '../model/types';
 import { deleteDayTask, moveDayTask, rateDayTask, saveDayTask } from '../service/day';
+import { ChainNav } from './ChainNav';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
@@ -26,15 +27,7 @@ export function TaskSheet({ id, onClose }: { id: string; onClose(): void }) {
   if (!task) return null;
 
   const weekTask = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-  const tactic = weekTask ? ctx.store.get<Tactic>('tactics', weekTask.tacticId) : undefined;
-  const goal = tactic ? ctx.store.get<Goal>('goals', tactic.goalId) : undefined;
   const name = dayTaskName(task, weekTask);
-  const chain = [
-    [t('plan.task.chainWeekTask'), weekTask?.name],
-    [t('plan.task.chainTactic'), tactic?.name],
-    [t('plan.task.chainGoal'), goal?.name],
-  ].filter((c): c is [string, string] => !!c[1]);
-
   const fail = (e: unknown): void => {
     const { message, code } = errorText(e);
     setMsg([{ text: message, code }]);
@@ -92,16 +85,7 @@ export function TaskSheet({ id, onClose }: { id: string; onClose(): void }) {
             <strong>{t('plan.task.desc')}:</strong> {task.desc}
           </p>
         ) : null}
-        {chain.length > 0 ? (
-          <dl class="chain" aria-label={t('plan.task.chain')}>
-            {chain.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+        <ChainNav table="dayTasks" id={id} />
         <RatingControl value={task.percent ?? null} onRate={rate} label={name} />
         <label class="field">
           {t('plan.task.comment')}

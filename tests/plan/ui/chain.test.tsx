@@ -1,0 +1,103 @@
+import { readFileSync } from 'node:fs';
+import { render, screen, within } from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../../src/app/App';
+import { lang } from '../../../src/core/i18n/i18n';
+import { navigate, route } from '../../../src/core/ui/router';
+import type { LongGoal } from '../../../src/plan/model/types';
+import { loadSampleData } from '../../../src/plan/service/sample';
+import { ChainNav } from '../../../src/plan/ui/ChainNav';
+import { PlanServicesContext } from '../../../src/plan/ui/plan-context';
+import { signal } from '@preact/signals';
+import { memoryServices } from '../../helpers/plan-app';
+
+const now = () => new Date(2026, 5, 17, 9, 30);
+
+beforeEach(() => {
+  lang.value = 'vi';
+  location.hash = '#/plan/today';
+  navigate('/plan/today');
+});
+
+async function mount(table: Parameters<typeof ChainNav>[0]['table'], id: string) {
+  const services = await memoryServices(now);
+  await loadSampleData(services.ctx);
+  await services.ctx.store.put<LongGoal>('longGoals', {
+    id: 'demo-lg-parent',
+    group: 'work',
+    milestoneId: 'demo-ms-3',
+    name: 'Mẫu: Cha',
+    why: '',
+    status: 'active',
+  });
+  const lg = services.ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')!;
+  await services.ctx.store.put<LongGoal>('longGoals', { ...lg, parentId: 'demo-lg-parent' });
+  render(
+    <PlanServicesContext.Provider value={{ ...services, version: signal(0) }}>
+      <ChainNav table={table} id={id} />
+    </PlanServicesContext.Provider>,
+  );
+}
+
+test('FR-NAV-01 từ việc ngày đi lên tới mục tiêu dài hạn, mỗi cấp một chạm', async () => {
+  await mount('dayTasks', 'demo-dt-1');
+  const up = screen.getByRole('navigation', { name: 'Thuộc về' });
+  const names = within(up)
+    .getAllByRole('link')
+    .map((a) => a.textContent);
+  expect(names).toEqual([
+    'Mẫu: Cha',
+    'Mẫu: Trở thành trưởng nhóm',
+    expect.any(String), // mục tiêu
+    expect.any(String), // nhiệm vụ
+    expect.any(String), // việc tuần
+  ]);
+  const links = within(up).getAllByRole('link');
+  expect(links[0]).toHaveAttribute('href', '#/plan/longgoal/demo-lg-parent');
+  expect(links[2]).toHaveAttribute('href', '#/plan/goal/demo-goal-1');
+  expect(links[3]).toHaveAttribute('href', '#/plan/tactic/demo-tactic-w1');
+  expect(links[4]).toHaveAttribute('href', '#/plan/week/demo-cycle/3');
+  await userEvent.click(links[1]);
+  expect(route.value).toBe('/plan/longgoal/demo-lg-work');
+});
+
+test('FR-NAV-01 đi xuống các mục con', async () => {
+  await mount('goals', 'demo-goal-1');
+  const down = screen.getByRole('navigation', { name: 'Mục con' });
+  const links = within(down).getAllByRole('link');
+  expect(links.length).toBeGreaterThan(0);
+  expect(links[0].getAttribute('href')).toMatch(/^#\/plan\/tactic\/demo-tactic-/);
+  await userEvent.click(links[0]);
+  expect(route.value).toMatch(/^\/plan\/tactic\//);
+});
+
+test('FR-NAV-01 việc tuần dẫn tới việc ngày: hôm nay mở Hôm nay, ngày khác mở màn lập kế hoạch', async () => {
+  await mount('weekTasks', 'demo-wt-w1');
+  const hrefs = within(screen.getByRole('navigation', { name: 'Mục con' }))
+    .getAllByRole('link')
+    .map((a) => a.getAttribute('href'));
+  expect(hrefs).toContain('#/plan/today');
+  expect(hrefs.some((h) => /^#\/plan\/day\/\d{4}-\d{2}-\d{2}\/plan$/.test(h ?? ''))).toBe(true);
+});
+
+test('NFR-USE-03 thanh dưới sáu mục theo thứ tự, mỗi mục có nhãn chữ và ≥ 44 px', async () => {
+  const services = await memoryServices(now);
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  const bar = screen.getByRole('navigation', { name: 'Kế hoạch' });
+  expect(
+    within(bar)
+      .getAllByRole('link')
+      .map((a) => a.textContent),
+  ).toEqual(['Hôm nay', 'Tuần', 'Chu kỳ', 'Cuộc sống', 'Nhật ký', 'Cài đặt']);
+  const css = readFileSync('src/styles.css', 'utf8');
+  const blocks = [...css.matchAll(/\.bar-item\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
+  expect(blocks).toMatch(/min-height:\s*44px/);
+  expect(blocks).toMatch(/min-width:\s*60px/);
+  await userEvent.click(within(bar).getByRole('link', { name: 'Nhật ký' }));
+  expect(await screen.findByRole('heading', { name: 'Nhật ký' })).toBeInTheDocument();
+  expect(within(bar).getByRole('link', { name: 'Nhật ký' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});

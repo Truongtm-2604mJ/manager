@@ -27,3 +27,34 @@ test('4a-định tuyến đường lạ hoặc trống mở #/plan/today; nút B
   await waitFor(() => expect(location.hash).toBe('#/plan/today'));
   expect(route.value).toBe('/plan/today');
 });
+
+test('4b-định tuyến nhận mọi đường mới, tuần ngoài 1–12 về Hôm nay', async () => {
+  for (const p of [
+    '/plan/week',
+    '/plan/week/demo-cycle/3',
+    '/plan/week/demo-cycle/12/review',
+    '/plan/cycles',
+    '/plan/cycle/demo-cycle',
+    '/plan/cycle/demo-cycle/review',
+    '/plan/goal/demo-goal-1',
+    '/plan/tactic/demo-tactic-w1',
+    '/plan/life',
+    '/plan/longgoal/demo-lg-work',
+    '/plan/diary',
+    '/plan/diary/2026-12-17',
+  ]) {
+    await go('#' + p);
+    expect(route.value).toBe(p);
+  }
+  for (const bad of [
+    '/plan/week/demo-cycle/0',
+    '/plan/week/demo-cycle/13',
+    '/plan/week/demo-cycle/abc',
+    '/plan/diary/abc',
+    '/plan/goal',
+  ]) {
+    location.hash = '#' + bad;
+    await waitFor(() => expect(location.hash).toBe('#/plan/today'));
+    expect(route.value).toBe('/plan/today');
+  }
+});

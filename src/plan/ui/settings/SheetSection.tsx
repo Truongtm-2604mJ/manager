@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { lang, t, tryT } from '../../../core/i18n/i18n';
 import { usePlan } from '../plan-context';
-import { ConfirmButton, NoticeView, useRun } from './common';
+import { ConfirmButton, NoticeView, useRun } from '../common';
 
 const fmt = (iso: string): string => {
   const d = new Date(iso);

@@ -1,7 +1,7 @@
 import { t } from '../../../core/i18n/i18n';
 import { clearSampleData, hasSampleData, loadSampleData } from '../../service/sample';
 import { usePlan } from '../plan-context';
-import { ConfirmButton, NoticeView, useRun } from './common';
+import { ConfirmButton, NoticeView, useRun } from '../common';
 
 /** Dữ liệu mẫu: nút nạp chỉ hiện khi chưa kết nối Bảng tính (thiết kế 5.6); nút xóa hiện khi còn mẫu, kể cả đã kết nối (mẫu có thể đến qua nhập). */
 export function SampleSection() {

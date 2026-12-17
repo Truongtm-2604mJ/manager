@@ -23,6 +23,26 @@ function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
   );
 }
 
+type TabKey = 'today' | 'week' | 'cycles' | 'life' | 'diary' | 'settings';
+const TABS: { key: TabKey; path: string }[] = [
+  { key: 'today', path: '/plan/today' },
+  { key: 'week', path: '/plan/week' },
+  { key: 'cycles', path: '/plan/cycles' },
+  { key: 'life', path: '/plan/life' },
+  { key: 'diary', path: '/plan/diary' },
+  { key: 'settings', path: '/plan/settings' },
+];
+
+/** Thẻ đang sáng theo đường dẫn; màn con (mục tiêu, nhiệm vụ…) thuộc thẻ cha của nó. */
+function tabOf(path: string): TabKey {
+  if (/^\/plan\/week(\/|$)/.test(path)) return 'week';
+  if (/^\/plan\/(cycles?|goal|tactic)(\/|$)/.test(path)) return 'cycles';
+  if (/^\/plan\/(life|longgoal)(\/|$)/.test(path)) return 'life';
+  if (/^\/plan\/diary(\/|$)/.test(path)) return 'diary';
+  if (path === '/plan/settings') return 'settings';
+  return 'today';
+}
+
 export function PlanApp({ services }: { services: PlanServices }) {
   const version = useMemo(() => signal(0), []);
   useEffect(
@@ -42,6 +62,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const onSettings = path === '/plan/settings';
+  const tab = tabOf(path);
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
       <section class="plan">
@@ -52,6 +73,9 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <PlanDayScreen key={planDate} date={planDate} />
         ) : reviewDate ? (
           <DayReviewScreen key={reviewDate} date={reviewDate} />
+        ) : tab !== 'today' ? (
+          // Màn thật thay chỗ giữ này ở các tác vụ sau.
+          <h1>{t(`plan.nav.${tab}`)}</h1>
         ) : path.startsWith('/plan/day/') ? (
           <h1>
             {path.endsWith('/review') ? t('plan.today.reviewDay') : t('plan.today.planToday')}
@@ -61,28 +85,20 @@ export function PlanApp({ services }: { services: PlanServices }) {
         )}
       </section>
       <nav class="bottom-bar" aria-label={t('app.module.plan')}>
-        <a
-          href="#/plan/today"
-          class="bar-item"
-          aria-current={!onSettings ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            navigate('/plan/today');
-          }}
-        >
-          {t('plan.nav.today')}
-        </a>
-        <a
-          href="#/plan/settings"
-          class="bar-item"
-          aria-current={onSettings ? 'page' : undefined}
-          onClick={(e) => {
-            e.preventDefault();
-            navigate('/plan/settings');
-          }}
-        >
-          {t('plan.nav.settings')}
-        </a>
+        {TABS.map((tab) => (
+          <a
+            key={tab.key}
+            href={`#${tab.path}`}
+            class="bar-item"
+            aria-current={tabOf(path) === tab.key ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(tab.path);
+            }}
+          >
+            {t(`plan.nav.${tab.key}`)}
+          </a>
+        ))}
       </nav>
     </PlanServicesContext.Provider>
   );

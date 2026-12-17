@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
-import { t } from '../../../core/i18n/i18n';
-import { errorText } from '../errors';
+import { t } from '../../core/i18n/i18n';
+import { errorText } from './errors';
 
 export interface Notice {
   text: string;
