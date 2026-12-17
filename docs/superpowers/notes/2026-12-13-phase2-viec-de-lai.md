@@ -41,6 +41,7 @@ Còn chưa thử:
 
 ## Phase 4 (giao diện, nối khóa liên tab)
 
+- **Đã chốt (người dùng xác nhận 2026-12-17): hướng (a), chỉ một tab hoạt động.** Lý do: dùng chính là APK (một WebView) và một tab trên máy tính; máy khác nhau đã có đồng bộ qua Sheet. Việc đầu tiên của phase 4 là dựng khóa suốt đời tab và màn hình "Manager đang mở ở tab khác", rồi sửa chú thích đầu `guard.ts`.
 - **Quyết định trước khi nối `guardSync` (bắt buộc, việc đầu tiên của phase 4):** chọn một trong hai hướng.
   - (a) Chỉ một tab hoạt động: giữ một Web Lock suốt đời tab, tab khác hiện "Manager đang mở ở tab khác".
   - (b) Nạp lại kho bên trong khóa (thêm `RecordStore.reload()` đọc lại adapter, gọi trước `syncNow`, `undoLastSync`, `importData`), đồng thời báo kênh sau mọi lần ghi và nạp lại khi nhận `onChange`.

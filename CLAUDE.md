@@ -26,6 +26,14 @@ Preact 11, Vite 8, Vitest 5, TypeScript 6, ESLint 10, Capacitor 8 (Android). Nod
 
 Luật được ESLint kiểm tra (`eslint.config.js`).
 
+## Subagent (tiết kiệm token)
+
+- Vẫn triển khai theo `superpowers:subagent-driven-development`, nhưng mọi subagent chạy model yếu hơn model chính (truyền `model` khi gọi Agent).
+- Viết mã và review từng task: `sonnet`. Tìm kiếm chỉ đọc, sửa máy móc (đổi tên, văn bản, định dạng): `haiku`.
+- Chỉ model chính (không phải subagent) làm review cuối phase theo mục Review Focus của kế hoạch.
+- Subagent chạy tuần tự, không song song, trừ khi người dùng yêu cầu.
+- Các luật trên là mặc định. Kế hoạch của một phase có mục `## Subagent` thì mục đó thắng, cho cả phase hoặc từng task; chọn mục này khi viết kế hoạch.
+
 ## Quy ước test
 
 Tên test mang mã yêu cầu trong `docs/requirements.md`, ví dụ `NFR-SEC-03 ký bằng biến môi trường...`. Test nằm trong `tests/`.
