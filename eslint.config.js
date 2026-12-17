@@ -14,7 +14,15 @@ const forbid = (names, message) => ({
 
 export default tseslint.config(
   {
-    ignores: ['node_modules', 'dist', 'dist-gas', 'android', 'tests/lint/fixtures/**'],
+    ignores: [
+      'node_modules',
+      'dist',
+      'dist-gas',
+      'test-results',
+      'playwright-report',
+      'android',
+      'tests/lint/fixtures/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

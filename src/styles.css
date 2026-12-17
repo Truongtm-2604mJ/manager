@@ -49,6 +49,7 @@ body {
 button,
 .bar-item {
   min-height: 44px;
+  min-width: 44px;
   font: inherit;
   color: inherit;
 }

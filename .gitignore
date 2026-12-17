@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-gas/
+test-results/
+playwright-report/
 *.keystore
 *.jks
 .env*

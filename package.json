@@ -6,6 +6,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@capacitor/cli": "^8.7.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/preact": "^3.2.6",

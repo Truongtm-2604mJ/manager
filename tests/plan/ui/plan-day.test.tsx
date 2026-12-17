@@ -174,3 +174,8 @@ test('NFR-USE-03 vùng chạm: cả dòng đề xuất là nhãn, ô chọn vi�
   expect(css).toMatch(/\.field select,[\s\S]*?min-height: 44px/);
   expect(css).toMatch(/\.suggestion \{[^}]*min-height: 44px/);
 });
+
+test('NFR-USE-03 nút rộng tối thiểu 44px (nút "Lưu" ngắn bị 41px trên Firefox)', async () => {
+  const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
+  expect(css).toMatch(/button,\s*\.bar-item \{[^}]*min-width: 44px/);
+});
