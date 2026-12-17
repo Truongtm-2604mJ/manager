@@ -142,3 +142,40 @@ test('FR-NOTI-04 xóa trống ô giờ thì không lưu, giữ giờ cũ', async
   expect(getSettings(ctx.store).reminders.dayReview.at).toBe('21:30');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+const replaceCount = (n: { calls: { replaceAll: unknown[] } }) => n.calls.replaceAll.length;
+
+test('FR-NOTI-05 cấp quyền xong thì hẹn lại ngay', async () => {
+  const { notifier } = await open({ permission: 'prompt' });
+  const before = replaceCount(notifier);
+  await userEvent.click(screen.getByRole('button', { name: 'Cho phép thông báo' }));
+  await waitFor(() => expect(replaceCount(notifier)).toBeGreaterThan(before));
+});
+
+test('FR-NOTI-05 gửi thử thành công thì hẹn lại', async () => {
+  const { notifier } = await open({ permission: 'prompt' });
+  const before = replaceCount(notifier);
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi thử' }));
+  expect(await screen.findByText('Đã gửi thông báo thử.')).toBeInTheDocument();
+  expect(replaceCount(notifier)).toBeGreaterThan(before);
+});
+
+test('FR-NOTI-05 mở cài đặt báo thức chính xác xong thì hẹn lại', async () => {
+  const notifier = createMemoryNotifier({ permission: 'granted', exact: 'denied' });
+  notifier.openExactAlarmSettings = vi.fn(async () => undefined);
+  const services = await memoryServices(now, notifier);
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Nhắc việc' });
+  await act(() => new Promise<void>((r) => setTimeout(r, 50)));
+  const before = replaceCount(notifier);
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Mở cài đặt báo thức chính xác' }),
+  );
+  await waitFor(() => expect(replaceCount(notifier)).toBeGreaterThan(before));
+});
+
+test('FR-NOTI-07 dòng bị chặn đọc được bằng trình đọc màn hình', async () => {
+  await open({ permission: 'denied' });
+  const line = screen.getByText(/Thông báo để bật/);
+  expect(line).toHaveAttribute('role', 'status');
+});

@@ -66,6 +66,7 @@ export function RemindersSection() {
       setProblem(null);
       const ok = await notifier.request();
       await reload();
+      if (ok) await reminders.refresh();
       if (!ok) setProblem(t('plan.settings.reminders.blocked'));
     });
 
@@ -80,6 +81,7 @@ export function RemindersSection() {
       if (st.permission === 'prompt') {
         await notifier.request();
         st = await notifier.status();
+        if (st.permission === 'granted') await reminders.refresh();
       }
       setState(st);
       if (st.permission !== 'granted') {
@@ -95,6 +97,7 @@ export function RemindersSection() {
         setProblem(t('plan.settings.reminders.failed'));
         return;
       }
+      await reminders.refresh();
       return t('plan.settings.reminders.testSent');
     });
 
@@ -213,7 +216,7 @@ export function RemindersSection() {
           {t('plan.settings.reminders.test')}
         </button>
         {permission === 'denied' && support !== 'none' && !problem ? (
-          <p>{t('plan.settings.reminders.blocked')}</p>
+          <p role="status">{t('plan.settings.reminders.blocked')}</p>
         ) : null}
         {exactDenied ? (
           <>
@@ -221,7 +224,13 @@ export function RemindersSection() {
             {notifier.openExactAlarmSettings ? (
               <button
                 type="button"
-                onClick={() => void run(() => notifier.openExactAlarmSettings!())}
+                onClick={() =>
+                  void run(async () => {
+                    await notifier.openExactAlarmSettings!();
+                    await reload();
+                    await reminders.refresh();
+                  })
+                }
               >
                 {t('plan.settings.reminders.openExact')}
               </button>
