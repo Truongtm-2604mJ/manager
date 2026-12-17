@@ -6,6 +6,7 @@ import { navigate, route } from '../../core/ui/router';
 import { settings } from '../service/context';
 import { PlanServicesContext, type PlanServices } from './plan-context';
 import { applyTheme } from './theme';
+import { DayReviewScreen } from './DayReviewScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { hasSampleData, loadSampleData } from '../service/sample';
@@ -37,6 +38,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const path = route.value;
   const planMatch = /^\/plan\/day\/([^/]+)\/plan$/.exec(path);
   const planDate = planMatch && isYmd(planMatch[1]) ? planMatch[1] : null;
+  const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
+  const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const onSettings = path === '/plan/settings';
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
@@ -47,6 +50,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <DevSample services={services} />
         ) : planDate ? (
           <PlanDayScreen key={planDate} date={planDate} />
+        ) : reviewDate ? (
+          <DayReviewScreen key={reviewDate} date={reviewDate} />
         ) : path.startsWith('/plan/day/') ? (
           <h1>
             {path.endsWith('/review') ? t('plan.today.reviewDay') : t('plan.today.planToday')}

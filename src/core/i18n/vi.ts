@@ -52,6 +52,15 @@ export const vi = {
       keep: 'Giữ',
       undo: 'Hoàn tác',
     },
+    review: {
+      unrated: 'Chưa đánh giá',
+      allRated: 'Mọi việc hôm nay đã được đánh giá.',
+      gratitude: 'Điều biết ơn',
+      oneSentence: 'Một câu về hôm nay',
+      notes: 'Ghi chú',
+      complete: 'Hoàn tất',
+      done: 'Đã tổng kết',
+    },
     rating: { label: 'Đánh giá {name}', unrated: 'Chưa đánh giá', levels: 'Mức hoàn thành' },
     task: {
       close: 'Đóng',

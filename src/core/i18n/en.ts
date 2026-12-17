@@ -54,6 +54,15 @@ export const en: Messages = {
       keep: 'Keep',
       undo: 'Undo',
     },
+    review: {
+      unrated: 'Not rated yet',
+      allRated: 'Every task today has been rated.',
+      gratitude: 'Gratitude',
+      oneSentence: 'One sentence about today',
+      notes: 'Notes',
+      complete: 'Finish',
+      done: 'Day reviewed',
+    },
     rating: { label: 'Rate {name}', unrated: 'Not rated', levels: 'Completion level' },
     task: {
       close: 'Close',
