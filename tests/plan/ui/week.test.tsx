@@ -1,0 +1,148 @@
+import { render, screen, waitFor, within } from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../../src/app/App';
+import { lang } from '../../../src/core/i18n/i18n';
+import { navigate } from '../../../src/core/ui/router';
+import type { Cycle, DayTask, Goal, Tactic, WeekTask } from '../../../src/plan/model/types';
+import { loadSampleData } from '../../../src/plan/service/sample';
+import { memoryServices } from '../../helpers/plan-app';
+
+const now = () => new Date(2026, 5, 17, 9, 30);
+
+beforeEach(() => {
+  lang.value = 'vi';
+  location.hash = '#/plan/today';
+  navigate('/plan/today');
+});
+
+async function open(path = '/plan/week', sample = true) {
+  const services = await memoryServices(now);
+  if (sample) await loadSampleData(services.ctx);
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  navigate(path);
+  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  return services;
+}
+
+const item = (id: string) => screen.findByTestId(`week-task-${id}`);
+
+test('FR-WEEK-05 danh sách theo ngày có việc ngày và việc tuần; điểm tuần theo nhóm có đạt / chưa đạt', async () => {
+  await open();
+  expect(screen.getByText(/Tuần 3\/12/)).toBeInTheDocument();
+  const days = screen.getAllByRole('heading', { level: 3 }).filter((h) => h.closest('.week-day'));
+  expect(days).toHaveLength(7);
+  const today = days.find((h) => /17/.test(h.textContent ?? ''))!.closest('.week-day')!;
+  expect(within(today as HTMLElement).getByText('09:00–10:30')).toBeInTheDocument();
+  expect(within(today as HTMLElement).getByText('19:00–19:30')).toBeInTheDocument();
+  const score = screen.getByRole('group', { name: 'Điểm tuần' });
+  expect(within(score).getAllByText(/(Đạt|Chưa đạt)/).length).toBeGreaterThan(0);
+  expect(await item('demo-wt-w1')).toBeInTheDocument();
+});
+
+test('FR-WEEK-03 đánh dấu bước xong, thêm và xóa bước', async () => {
+  const user = userEvent.setup();
+  const { ctx } = await open();
+  const li = await item('demo-wt-w1');
+  expect(within(li).getByText('1/3 bước')).toBeInTheDocument();
+  await user.click(within(li).getByRole('checkbox', { name: 'Làm không gián đoạn' }));
+  await waitFor(() =>
+    expect(ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!.steps[1]).toBe(
+      '[x] Làm không gián đoạn',
+    ),
+  );
+  await user.type(within(li).getByRole('textbox', { name: /Bước mới/ }), 'Bước thêm');
+  await user.click(within(li).getByRole('button', { name: 'Thêm bước' }));
+  await waitFor(() =>
+    expect(ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!.steps).toHaveLength(4),
+  );
+  await user.click(within(li).getByRole('button', { name: 'Xóa bước Ghi lại kết quả' }));
+  await waitFor(() =>
+    expect(ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!.steps).toEqual([
+      '[x] Chọn việc quan trọng nhất',
+      '[x] Làm không gián đoạn',
+      'Bước thêm',
+    ]),
+  );
+  await user.click(within(li).getByRole('button', { name: 'Sửa bước Bước thêm' }));
+  const box = within(li).getByRole('textbox', { name: 'Sửa bước Bước thêm' });
+  await user.clear(box);
+  await user.type(box, 'Đã đổi');
+  await user.click(within(li).getByRole('button', { name: 'Lưu bước' }));
+  await waitFor(() =>
+    expect(ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!.steps[2]).toBe('Đã đổi'),
+  );
+});
+
+test('FR-CYC-05 hai chu kỳ chạy song song: Tuần gộp việc, ghi rõ chu kỳ, điểm riêng', async () => {
+  const user = userEvent.setup();
+  const services = await memoryServices(now);
+  const { ctx } = services;
+  await loadSampleData(ctx);
+  const demo = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  const goal = ctx.store.get<Goal>('goals', 'demo-goal-1')!;
+  const tactic = ctx.store.get<Tactic>('tactics', 'demo-tactic-w1')!;
+  const wt = ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!;
+  await ctx.store.put<Cycle>('cycles', { ...demo, id: 'c2', name: 'Chu kỳ hai' });
+  await ctx.store.put<Goal>('goals', { ...goal, id: 'c2-g', cycleId: 'c2', name: 'Mục tiêu hai' });
+  await ctx.store.put<Tactic>('tactics', {
+    ...tactic,
+    id: 'c2-t',
+    goalId: 'c2-g',
+    name: 'Nhiệm vụ hai',
+  });
+  await ctx.store.put<WeekTask>('weekTasks', {
+    ...wt,
+    id: 'c2-wt',
+    tacticId: 'c2-t',
+    name: 'Việc tuần hai',
+    steps: [],
+  });
+  const dt = ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')!;
+  await ctx.store.put<DayTask>('dayTasks', {
+    ...dt,
+    id: 'c2-dt',
+    weekTaskId: 'c2-wt',
+    start: '14:00',
+    end: '15:00',
+    percent: 100,
+  });
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  navigate('/plan/week');
+  const first = await item('demo-wt-w1');
+  const second = await item('c2-wt');
+  expect(within(first).getByText(/Mẫu: Chu kỳ 12 tuần/)).toBeInTheDocument();
+  expect(within(second).getByText(/Chu kỳ hai/)).toBeInTheDocument();
+  expect(screen.getByText('14:00–15:00').closest('li')).toHaveTextContent('Chu kỳ hai');
+  const select = screen.getByRole('combobox', { name: 'Chu kỳ' });
+  const before = screen.getByRole('group', { name: 'Điểm tuần' }).textContent;
+  await user.selectOptions(select, 'c2');
+  await waitFor(() => expect(location.hash).toBe('#/plan/week/c2/3'));
+  await waitFor(() =>
+    expect(screen.getByRole('group', { name: 'Điểm tuần' }).textContent).not.toBe(before),
+  );
+});
+
+test('FR-WEEK-02 xóa việc tuần báo số việc ngày và hoàn tác được', async () => {
+  const user = userEvent.setup();
+  const { ctx } = await open();
+  const li = await item('demo-wt-w1');
+  await user.click(within(li).getByRole('button', { name: 'Xóa' }));
+  await user.click(within(li).getByRole('button', { name: /Xóa cùng \d+ việc ngày/ }));
+  const status = await screen.findByText(/Đã xóa «.*» và \d+ việc ngày\./);
+  const count = Number(/và (\d+) việc/.exec(status.textContent ?? '')![1]);
+  expect(count).toBeGreaterThan(0);
+  expect(ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')).toBeUndefined();
+  await user.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+  expect(await item('demo-wt-w1')).toBeInTheDocument();
+  expect(ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')).toBeDefined();
+});
+
+test('FR-WEEK-05 không có chu kỳ đang chạy hoặc chu kỳ lạ: giải thích, không lỗi', async () => {
+  await open('/plan/week', false);
+  expect(screen.getByText('Hiện chưa có chu kỳ đang chạy.')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Đến Chu kỳ' })).toHaveAttribute('href', '#/plan/cycles');
+  navigate('/plan/week/khong-co/4');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Không tìm thấy chu kỳ này.');
+});

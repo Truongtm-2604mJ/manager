@@ -10,6 +10,7 @@ import { DayReviewScreen } from './DayReviewScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { WeekScreen } from './week/WeekScreen';
 
 /** Chỉ báo đồng bộ: chữ, không chỉ màu. Ẩn khi chưa kết nối. */
 function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
@@ -73,6 +74,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <PlanDayScreen key={planDate} date={planDate} />
         ) : reviewDate ? (
           <DayReviewScreen key={reviewDate} date={reviewDate} />
+        ) : tab === 'week' ? (
+          <WeekScreen />
         ) : tab !== 'today' ? (
           // Màn thật thay chỗ giữ này ở các tác vụ sau.
           <h1>{t(`plan.nav.${tab}`)}</h1>
