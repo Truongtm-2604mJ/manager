@@ -1,3 +1,35 @@
+:root {
+  --bg: #fafafa;
+  --fg: #1a1a1a;
+  --muted: #5c5c5c;
+  --border: #d4d4d4;
+  --accent: #1d4ed8;
+  --surface: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #121212;
+    --fg: #ececec;
+    --muted: #a8a8a8;
+    --border: #3a3a3a;
+    --accent: #7aa2ff;
+    --surface: #1c1c1c;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #121212;
+  --fg: #ececec;
+  --muted: #a8a8a8;
+  --border: #3a3a3a;
+  --accent: #7aa2ff;
+  --surface: #1c1c1c;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,8 +42,15 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  background: #fafafa;
-  color: #1a1a1a;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+button,
+.bar-item {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
 }
 
 .app {
@@ -24,14 +63,12 @@ body {
 
 .tabs {
   display: flex;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid var(--border);
 }
 
 .tab {
   flex: 1;
-  min-height: 44px;
   padding: 0 12px;
-  font: inherit;
   background: none;
   border: 0;
   border-bottom: 3px solid transparent;
@@ -40,18 +77,43 @@ body {
 
 .tab[aria-selected='true'] {
   font-weight: 600;
-  border-bottom-color: #2563eb;
+  border-bottom-color: var(--accent);
 }
 
 .content {
   flex: 1;
-  padding: 16px;
+  padding: 16px 16px 72px;
   overflow-wrap: anywhere;
 }
 
+.bottom-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  max-width: 640px;
+  margin: 0 auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.bar-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.bar-item[aria-current='page'] {
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .version {
-  padding: 8px 16px;
+  padding: 8px 16px 60px;
   font-size: 0.75rem;
-  color: #666;
+  color: var(--muted);
   text-align: right;
 }

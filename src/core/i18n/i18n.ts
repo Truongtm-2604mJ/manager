@@ -52,6 +52,16 @@ function lookup(tree: Messages, key: string): string {
   return node as string;
 }
 
+/** Tra khóa động (ví dụ mã lỗi); không có thì `undefined`. */
+export function tryT(key: string, params?: Record<string, string | number>): string | undefined {
+  let node: unknown = catalogs[lang.value];
+  for (const part of key.split('.')) {
+    if (typeof node !== 'object' || node === null) return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === 'string' ? interpolate(node, params) : undefined;
+}
+
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
   return interpolate(lookup(catalogs[lang.value], key), params);
 }

@@ -3,7 +3,70 @@ import type { Messages } from './vi';
 export const en: Messages = {
   app: {
     module: { plan: 'Plan', finance: 'Finance' },
+    waiting: 'Manager is open in another tab',
+    loading: 'Loading…',
     lang: { switch: 'Tiếng Việt' },
+  },
+  plan: { nav: { today: 'Today', settings: 'Settings' } },
+  errors: {
+    sync: {
+      bad_code:
+        'The connection code is not valid. Copy it again from the Manager menu in the Sheet and paste it.',
+      wrong_service: 'This code is not for the Plan Sheet. Use the code from the Plan Sheet.',
+      not_connected: 'Not connected to the Sheet. Paste the connection code in Settings.',
+      conflict:
+        'The Sheet was just changed elsewhere, so this sync was postponed. Sync again in a few minutes.',
+      network: 'Cannot reach the Sheet. Check your network and try again.',
+      timeout: 'The Sheet took too long to answer. Try again in a few minutes.',
+      script:
+        'The Sheet reported an error. Reopen Apps Script, deploy a new version and try again.',
+      no_backup: 'The Sheet has no backup to restore. Sync from this device first.',
+      no_safety: 'There is no saved copy to undo. You can only undo right after receiving data.',
+    },
+    plan: {
+      sample: {
+        present:
+          'Sample data is present, so you cannot connect or sync yet. Clear the sample data in Settings first.',
+      },
+      day: {
+        end_before_start: 'The end time must be after the start time. Fix the times.',
+        move_done: 'A finished task cannot be moved. Unmark it as done first.',
+        percent: 'Percent must be between 0 and 100. Enter it again.',
+        time: 'The time is not valid. Use hours:minutes, for example 08:30.',
+        week_task_required: 'Choose a week task for this item.',
+      },
+      settings: {
+        invalid: 'Settings are not valid. Check the times and score thresholds and save again.',
+      },
+      diary: {
+        bad_date: 'The diary date is not valid. Pick the date again.',
+        too_long: 'The diary entry is too long. Shorten it and save again.',
+      },
+    },
+    record: {
+      not_found: 'This item was not found; it may have been deleted. Go back and reload the list.',
+      trashed: 'This item is in the trash. Restore it before editing.',
+      async_batch: 'Saving several items at once failed. Try again.',
+    },
+    storage: {
+      aborted: 'Could not save data on this device. Try again.',
+      blocked:
+        'Cannot open the data because an old Manager tab is still open. Close other tabs and reload.',
+      invalid_record:
+        'The data has a damaged record, so it was not saved. Try again or restore from the Sheet.',
+      open_failed:
+        'Cannot open the browser storage. Check private mode or free space, then reload.',
+      too_new: 'Data on this device is newer than this app. Update the app.',
+      unknown_store: 'Internal error: unknown data table. Update the app.',
+    },
+    backup: {
+      invalid_json: 'The file cannot be read. Choose a Manager backup file.',
+      invalid_shape: 'The file has the wrong structure. Choose a Manager backup file.',
+      invalid_record: 'The file has a damaged record, so nothing was imported. Use another backup.',
+      wrong_format: 'This file is not a Plan backup. Choose the right file.',
+      too_new: 'The backup is newer than this app. Update the app.',
+      migrate_failed: 'The old backup could not be upgraded. Use another backup.',
+    },
   },
   common: { error: { unknown: 'Something went wrong. Please try again.' } },
 };

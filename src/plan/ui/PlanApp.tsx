@@ -1,0 +1,55 @@
+import { signal } from '@preact/signals';
+import { useEffect, useMemo } from 'preact/hooks';
+import { t } from '../../core/i18n/i18n';
+import { navigate, route } from '../../core/ui/router';
+import { settings } from '../service/context';
+import { PlanServicesContext, type PlanServices } from './plan-context';
+import { applyTheme } from './theme';
+
+export function PlanApp({ services }: { services: PlanServices }) {
+  const version = useMemo(() => signal(0), []);
+  useEffect(
+    () =>
+      services.ctx.store.subscribe(() => {
+        version.value++;
+      }),
+    [services, version],
+  );
+  const s = settings(services.ctx);
+  useEffect(() => applyTheme(s), [s.theme, s.fontScale]);
+  void version.value;
+
+  const path = route.value;
+  const onSettings = path === '/plan/settings';
+  return (
+    <PlanServicesContext.Provider value={{ ...services, version }}>
+      <section class="plan">
+        {onSettings ? <h1>{t('plan.nav.settings')}</h1> : <h1>{t('plan.nav.today')}</h1>}
+      </section>
+      <nav class="bottom-bar" aria-label={t('app.module.plan')}>
+        <a
+          href="#/plan/today"
+          class="bar-item"
+          aria-current={!onSettings ? 'page' : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('/plan/today');
+          }}
+        >
+          {t('plan.nav.today')}
+        </a>
+        <a
+          href="#/plan/settings"
+          class="bar-item"
+          aria-current={onSettings ? 'page' : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('/plan/settings');
+          }}
+        >
+          {t('plan.nav.settings')}
+        </a>
+      </nav>
+    </PlanServicesContext.Provider>
+  );
+}
