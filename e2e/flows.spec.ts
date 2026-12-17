@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { chromium, expect, firefox, test as base, type Browser, type Page } from '@playwright/test';
 
 // Mọi test đều hỏng nếu trình duyệt ghi console.error hoặc ném pageerror (kể cả ở trang mở thêm).
 // Cảnh báo khóa trùng của Preact chỉ lộ ở trình duyệt thật, nên kiểm ở đây thay vì ở test đơn vị.
@@ -343,4 +343,109 @@ for (const width of [320, 360]) {
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });
+}
+
+// Kiểm đích danh các điều khiển của mục «Nhắc việc» (kiểm 44 px chung ở trên đo cả trang; đây bảo
+// đảm từng nút/ô của mục này có mặt và đủ cỡ). Đầu trang không cấp quyền: Firefox báo «chưa cho
+// phép» (có nút «Cho phép thông báo»), Chromium headless báo «bị chặn» (không có nút đó).
+test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page, browserName }) => {
+  await page.goto('/#/plan/settings');
+  await expect(page.getByRole('heading', { name: 'Nhắc việc' })).toBeVisible();
+  const section = page.getByRole('region', { name: 'Nhắc việc' });
+  const targets = [
+    section.getByLabel('Báo trước'),
+    section.getByLabel('Ngày nhắc tổng kết tuần'),
+    section.getByRole('switch', { name: 'Nhắc việc nhóm Công việc' }),
+    section.getByRole('switch', { name: 'Tổng kết ngày' }),
+    section.getByRole('switch', { name: 'Sáng màn hình' }),
+    section.getByLabel('Giờ nhắc: Tổng kết ngày'),
+    section.getByRole('button', { name: 'Gửi thử' }),
+  ];
+  if (browserName === 'firefox') {
+    targets.push(section.getByRole('button', { name: 'Cho phép thông báo' }));
+  }
+  for (const el of targets) {
+    await el.scrollIntoViewIfNeeded();
+    // Công tắc nằm trong nhãn: đo cả nhãn, như kiểm chung.
+    const box = await el.evaluate((n) => {
+      const t = n.matches('input[type="checkbox"]') ? (n.closest('label') ?? n) : n;
+      const r = t.getBoundingClientRect();
+      return { w: r.width, h: r.height, name: n.getAttribute('aria-label') ?? n.textContent };
+    });
+    expect(box.h, String(box.name)).toBeGreaterThanOrEqual(43.5);
+    expect(box.w, String(box.name)).toBeGreaterThanOrEqual(43.5);
+  }
+});
+
+// Chromium cấp được quyền bằng grantPermissions. Bản headless-shell mặc định của Playwright vẫn trả
+// Notification.permission = 'denied' sau khi cấp (lỗi của chế độ headless cũ), nên test tự mở
+// Chromium đầy đủ (channel 'chromium', headless mới) để quyền hiện đúng 'granted'.
+test('FR-NOTI-07 gửi thử báo thành công', async ({ baseURL, browserName }) => {
+  test.skip(
+    browserName !== 'chromium',
+    'chỉ Chromium cho cấp quyền thông báo bằng grantPermissions',
+  );
+  const browser = await chromium.launch({ channel: 'chromium' });
+  try {
+    const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+    const problems: string[] = [];
+    const page = await context.newPage();
+    page.on('console', (m) => {
+      // Chromium đầy đủ tự xin /favicon.ico (app chưa có), bản headless-shell thì không.
+      if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) {
+        problems.push(m.text());
+      }
+    });
+    page.on('pageerror', (e) => problems.push(e.message));
+    await context.grantPermissions(['notifications']);
+    await page.goto('/#/plan/settings');
+    await expect(page.getByText('Quyền thông báo: đã cho phép.')).toBeVisible();
+    await page.getByRole('button', { name: 'Gửi thử' }).click();
+    await expect(page.getByText('Đã gửi thông báo thử.')).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(problems).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+});
+
+// Firefox headless không có hộp thoại nên requestPermission() treo mãi (không bao giờ trả lời),
+// không thể kiểm lối «hỏi rồi bị từ chối». Thay vào đó đặt mặc định của Firefox là chặn thông báo
+// (permissions.default.desktop-notification = 2), giống người dùng đã chặn; Chromium headless
+// không cấp quyền cũng báo «bị chặn», nên chạy được ở cả hai.
+test('FR-NOTI-07 bị chặn thì nói rõ lý do (trình duyệt)', async ({
+  page,
+  browserName,
+  baseURL,
+}) => {
+  let target = page;
+  let own: Browser | undefined;
+  if (browserName === 'firefox') {
+    own = await firefox.launch({
+      firefoxUserPrefs: { 'permissions.default.desktop-notification': 2 },
+    });
+    const ctx = await own.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+    const problems: string[] = [];
+    target = await ctx.newPage();
+    target.on('console', (m) => {
+      if (m.type() === 'error') problems.push(m.text());
+    });
+    target.on('pageerror', (e) => problems.push(e.message));
+    try {
+      await runBlocked(target);
+      expect(problems).toEqual([]);
+    } finally {
+      await own.close();
+    }
+    return;
+  }
+  await runBlocked(target);
+});
+
+async function runBlocked(page: Page): Promise<void> {
+  await page.goto('/#/plan/settings');
+  await expect(page.getByText('Quyền thông báo: bị chặn.')).toBeVisible();
+  await page.getByRole('button', { name: 'Gửi thử' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Thông báo đang bị chặn' })).toBeVisible();
+  await expect(page.getByText('Đã gửi thông báo thử.')).toHaveCount(0);
 }
