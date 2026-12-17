@@ -41,6 +41,10 @@ export const en: Messages = {
       passed: 'Passed',
       notYet: 'Not yet',
       viewList: 'List',
+      viewLabel: 'View',
+      viewCalendar: 'Calendar',
+      prevDay: 'Previous day',
+      nextDay: 'Next day',
       byDay: 'By day',
       noDayTasks: 'No day tasks.',
       weekTasks: 'Week tasks',
@@ -76,6 +80,27 @@ export const en: Messages = {
       addRow: 'Add to list',
       tacticRequired: 'Pick a 12-week tactic first.',
       planSaved: 'Saved {count} week tasks.',
+    },
+    block: {
+      title: 'Time blocks',
+      none: 'No time blocks this week.',
+      add: 'Add block',
+      copy: 'Copy previous week',
+      copied: 'Copied {count} blocks.',
+      name: 'Block name',
+      color: 'Colour',
+      note: 'Note',
+      deleteConfirm: 'Delete block "{name}"?',
+      colors: {
+        green: 'Green',
+        blue: 'Blue',
+        orange: 'Orange',
+        purple: 'Purple',
+        pink: 'Pink',
+        teal: 'Teal',
+        gray: 'Gray',
+        red: 'Red',
+      },
     },
     today: {
       cycleWeek: '{name} · Week {week}',
@@ -250,6 +275,13 @@ export const en: Messages = {
       sample: {
         present:
           'Sample data is present, so you cannot connect or sync yet. Clear the sample data in Settings first.',
+      },
+      block: {
+        cycle_required: 'The cycle of this block was not found. Go back and pick the week again.',
+        week: 'The week is not valid. Blocks belong to weeks 1 to 12, and copying starts from week 2.',
+        name_required: 'Enter a block name.',
+        time: 'The time is not valid. Use hours:minutes, for example 08:30.',
+        end_before_start: 'The end time must be after the start time. Fix the times.',
       },
       week: {
         end_before_start: 'The end time must be after the start time. Fix the times.',

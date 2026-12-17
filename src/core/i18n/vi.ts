@@ -39,6 +39,10 @@ export const vi = {
       passed: 'Đạt',
       notYet: 'Chưa đạt',
       viewList: 'Danh sách',
+      viewLabel: 'Kiểu xem',
+      viewCalendar: 'Lịch',
+      prevDay: 'Ngày trước',
+      nextDay: 'Ngày sau',
       byDay: 'Theo ngày',
       noDayTasks: 'Chưa có việc ngày.',
       weekTasks: 'Việc tuần',
@@ -74,6 +78,27 @@ export const vi = {
       addRow: 'Thêm vào danh sách',
       tacticRequired: 'Hãy chọn một nhiệm vụ 12 tuần trước.',
       planSaved: 'Đã lưu {count} việc tuần.',
+    },
+    block: {
+      title: 'Khối giờ',
+      none: 'Tuần này chưa có khối giờ.',
+      add: 'Thêm khối',
+      copy: 'Sao chép tuần trước',
+      copied: 'Đã sao chép {count} khối.',
+      name: 'Tên khối',
+      color: 'Màu',
+      note: 'Ghi chú',
+      deleteConfirm: 'Xóa khối «{name}»?',
+      colors: {
+        green: 'Xanh lá',
+        blue: 'Xanh dương',
+        orange: 'Cam',
+        purple: 'Tím',
+        pink: 'Hồng',
+        teal: 'Xanh ngọc',
+        gray: 'Xám',
+        red: 'Đỏ',
+      },
     },
     today: {
       cycleWeek: '{name} · Tuần {week}',
@@ -247,6 +272,13 @@ export const vi = {
       sample: {
         present:
           'Đang có dữ liệu mẫu nên chưa kết nối hay đồng bộ được. Hãy xóa dữ liệu mẫu trong Cài đặt trước.',
+      },
+      block: {
+        cycle_required: 'Không tìm thấy chu kỳ của khối. Hãy quay lại và chọn lại tuần.',
+        week: 'Tuần không hợp lệ. Khối chỉ thuộc tuần 1 đến 12, và chỉ chép được từ tuần 2.',
+        name_required: 'Hãy nhập tên khối.',
+        time: 'Giờ không hợp lệ. Hãy nhập dạng giờ:phút, ví dụ 08:30.',
+        end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
       },
       week: {
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',

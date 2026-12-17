@@ -462,3 +462,156 @@ button.primary:disabled {
   margin: 0;
   text-align: center;
 }
+
+/* Khối giờ: nền nhạt (sáng) hoặc tối; chữ luôn dùng màu chữ thường để đủ tương phản AA. */
+:root {
+  --block-green: #d7f0dc;
+  --block-blue: #d6e6fb;
+  --block-orange: #fde3c8;
+  --block-purple: #e5dcf7;
+  --block-pink: #f9dbe8;
+  --block-teal: #d0efec;
+  --block-gray: #e4e4e4;
+  --block-red: #fbd9d6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --block-green: #1f3d27;
+    --block-blue: #1f3350;
+    --block-orange: #4a3015;
+    --block-purple: #35284f;
+    --block-pink: #4a2438;
+    --block-teal: #17403d;
+    --block-gray: #353535;
+    --block-red: #4d2523;
+  }
+}
+
+:root[data-theme='dark'] {
+  --block-green: #1f3d27;
+  --block-blue: #1f3350;
+  --block-orange: #4a3015;
+  --block-purple: #35284f;
+  --block-pink: #4a2438;
+  --block-teal: #17403d;
+  --block-gray: #353535;
+  --block-red: #4d2523;
+}
+
+.block-green {
+  background: var(--block-green);
+}
+.block-blue {
+  background: var(--block-blue);
+}
+.block-orange {
+  background: var(--block-orange);
+}
+.block-purple {
+  background: var(--block-purple);
+}
+.block-pink {
+  background: var(--block-pink);
+}
+.block-teal {
+  background: var(--block-teal);
+}
+.block-gray {
+  background: var(--block-gray);
+}
+.block-red {
+  background: var(--block-red);
+}
+
+.view-switch button {
+  min-height: 44px;
+}
+.view-switch button[aria-pressed='true'] {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.block-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.block-item .block-form {
+  flex: 1 1 100%;
+}
+.block-text {
+  flex: 1 1 auto;
+}
+.block-swatch {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.week-calendar {
+  margin-bottom: 16px;
+}
+.cal-head {
+  display: grid;
+  grid-template-columns: 48px repeat(7, 1fr);
+  font-size: 0.85em;
+  text-align: center;
+}
+.cal-scroll {
+  max-height: 480px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.cal-grid {
+  position: relative;
+  display: flex;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 47px,
+    var(--border) 47px,
+    var(--border) 48px
+  );
+}
+.cal-gutter {
+  position: relative;
+  flex: 0 0 48px;
+}
+.cal-hour {
+  position: absolute;
+  left: 4px;
+  font-size: 0.7em;
+  color: var(--muted);
+}
+.cal-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+}
+.cal-block {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 2px 4px;
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 0.8em;
+}
+.cal-task {
+  position: absolute;
+  min-height: 0;
+  padding: 2px 4px;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 0.8em;
+  text-align: left;
+}

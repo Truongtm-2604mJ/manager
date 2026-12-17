@@ -15,6 +15,8 @@ import { dayTaskName, TaskSheet } from '../TaskSheet';
 import { labelWeek, useWeekRef, weeksIn, type WeekRef } from './use-week';
 import { PlanWeek, planWeekRequest } from './PlanWeek';
 import { WeekTaskItem } from './WeekTaskItem';
+import { BlocksSection } from './Blocks';
+import { WeekCalendar } from './WeekCalendar';
 
 function Link({ to, children }: { to: string; children: string }) {
   return (
@@ -177,6 +179,7 @@ export function WeekScreen() {
   const [undo, setUndo] = useState<{ id: string; name: string; count: number } | null>(null);
 
   const [planning, setPlanning] = useState(false);
+  const [view, setView] = useState<'list' | 'calendar'>('list');
 
   // Đổi tuần / chu kỳ thì đóng bảng và bỏ gợi ý hoàn tác. Không chạy ở lần dựng đầu: hiệu ứng
   // đầu có thể đến muộn, sau khi người dùng đã mở bảng, và sẽ đóng nó oan.
@@ -261,8 +264,25 @@ export function WeekScreen() {
           {t('plan.week.planWeek')}
         </button>
       )}
-      <ListView ref_={ref_} onDeleted={onDeleted} />
-      {/* Chỗ cho khối giờ, lịch và tổng kết (tác vụ 4–6). */}
+      <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
+        <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+          {t('plan.week.viewList')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === 'calendar'}
+          onClick={() => setView('calendar')}
+        >
+          {t('plan.week.viewCalendar')}
+        </button>
+      </div>
+      {view === 'list' ? (
+        <ListView ref_={ref_} onDeleted={onDeleted} />
+      ) : (
+        <WeekCalendar ref_={ref_} />
+      )}
+      <BlocksSection key={`${ref_.cycleId}/${ref_.week}`} cycleId={ref_.cycleId} week={ref_.week} />
+      {/* Chỗ cho tổng kết (tác vụ 6). */}
     </section>
   );
 }
