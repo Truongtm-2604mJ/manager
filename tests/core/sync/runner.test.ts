@@ -270,6 +270,18 @@ describe('sync runner', () => {
     stop();
   });
 
+  it('NFR-USE-05 lỗi tự động của AppError ghi kèm mã', async () => {
+    const fk = fakeSync(async () => {
+      throw new AppError('sync.network');
+    });
+    const s = await setup({ sync: fk.sync });
+    await s.runner.connect(CODE);
+    const stop = s.runner.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.runner.state.value.status?.lastError?.code).toBe('sync.network');
+    stop();
+  });
+
   it('FR-DATA-05 lỗi của lượt tự động chỉ vào state.status, không ném ra ngoài', async () => {
     const fk = fakeSync(async () => {
       throw new AppError('sync.network');

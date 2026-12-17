@@ -133,6 +133,40 @@ test('FR-DATA-05 hiện lần đồng bộ thành công gần nhất, lỗi gầ
   expect(within(status).getByText(/Việc ngày.*7.*Giờ sai/)).toBeInTheDocument();
 });
 
+test('NFR-USE-05 lỗi gần nhất có mã quen thì hiện câu dễ hiểu, không hiện chữ thô', async () => {
+  await open({
+    status: {
+      dirty: true,
+      lastError: {
+        at: '2026-06-17T08:30:00.000Z',
+        message: 'Failed to fetch',
+        code: 'sync.network',
+      },
+    },
+  });
+  const status = screen.getByRole('region', { name: 'Trạng thái đồng bộ' });
+  expect(within(status).getByText(/Không kết nối được tới Bảng tính/)).toBeInTheDocument();
+  expect(status).not.toHaveTextContent('Failed to fetch');
+});
+
+test('NFR-USE-05 lỗi gần nhất không có mã thì hiện câu chung kèm chữ thô nhỏ', async () => {
+  await open({
+    status: {
+      dirty: true,
+      lastError: { at: '2026-06-17T08:30:00.000Z', message: 'Failed to fetch' },
+    },
+  });
+  const status = screen.getByRole('region', { name: 'Trạng thái đồng bộ' });
+  expect(within(status).getByText(/Đã có lỗi/)).toBeInTheDocument();
+  expect(within(status).getByText(/Failed to fetch/).tagName).toBe('SMALL');
+});
+
+test('NFR-USE-03 nút chọn tệp nhập nằm trong nhãn cao tối thiểu 44 px', async () => {
+  await open();
+  const input = screen.getByLabelText('Chọn tệp để nhập');
+  expect(input.closest('label')).toHaveClass('file-pick');
+});
+
 test('FR-DATA-05 chỉ báo đồng bộ ở đầu trang chữ rõ: rảnh, đang chạy, lỗi', async () => {
   const { fake } = await open();
   const ind = () => screen.getByTestId('sync-indicator');

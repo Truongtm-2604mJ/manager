@@ -591,7 +591,11 @@ describe('createSync', () => {
     };
     expect(await codeOf(w.sync.syncNow(CONN))).toBe('sync.network');
     const st2 = await w.sync.status();
-    expect(st2.lastError).toEqual({ at: new Date(w.clock.t).toISOString(), message: 'offline' });
+    expect(st2.lastError).toEqual({
+      at: new Date(w.clock.t).toISOString(),
+      message: 'offline',
+      code: 'sync.network',
+    });
     expect(st2.lastOk).toBe(st.lastOk);
   });
 

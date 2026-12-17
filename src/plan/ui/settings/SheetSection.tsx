@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { lang, t } from '../../../core/i18n/i18n';
+import { lang, t, tryT } from '../../../core/i18n/i18n';
 import { usePlan } from '../plan-context';
 import { ConfirmButton, NoticeView, useRun } from './common';
 
@@ -7,6 +7,13 @@ const fmt = (iso: string): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(lang.value);
 };
+
+/** Câu dễ hiểu cho lỗi đã lưu: mã quen thì câu trong `errors.*`, không thì câu chung. */
+const errorMessage = (e: { code?: string }): string =>
+  (e.code ? tryT(`errors.${e.code}`) : undefined) ?? t('common.error.unknown');
+/** Chữ nhỏ kèm theo khi không có câu riêng: lỗi thô hoặc mã. */
+const errorSmall = (e: { message: string; code?: string }): string | undefined =>
+  e.code && tryT(`errors.${e.code}`) ? undefined : e.code || e.message;
 
 function StatusView() {
   const { runner } = usePlan();
@@ -24,8 +31,9 @@ function StatusView() {
         <p>
           {t('plan.settings.status.lastError', {
             at: fmt(status.lastError.at),
-            message: status.lastError.message,
+            message: errorMessage(status.lastError),
           })}
+          {errorSmall(status.lastError) ? <small> ({errorSmall(status.lastError)})</small> : null}
         </p>
       ) : null}
       {rows.length > 0 ? (

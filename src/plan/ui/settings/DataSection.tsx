@@ -42,7 +42,7 @@ export function DataSection() {
       <button type="button" disabled={busy} onClick={download}>
         {t('plan.settings.data.export')}
       </button>
-      <label class="field">
+      <label class="file-pick">
         {t('plan.settings.data.file')}
         <input type="file" accept="application/json,.json" onChange={pick} />
       </label>

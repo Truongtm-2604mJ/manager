@@ -44,7 +44,7 @@ export type LastReport = {
 
 export type SyncState = {
   lastOk?: string;
-  lastError?: { at: string; message: string };
+  lastError?: { at: string; message: string; code?: string };
   lastReport?: LastReport;
   lastVersion?: string;
   /** `YYYY-MM-DD|layout` của lần gửi gần nhất. */
@@ -56,7 +56,7 @@ export type SyncState = {
 
 export type SyncStatus = {
   lastOk?: string;
-  lastError?: { at: string; message: string };
+  lastError?: { at: string; message: string; code?: string };
   lastReport?: LastReport;
   dirty: boolean;
 };
@@ -154,6 +154,8 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const hasCode = (e: unknown, code: string): boolean => e instanceof AppError && e.code === code;
+const errorInfo = (e: unknown): { message: string; code?: string } =>
+  e instanceof AppError ? { message: messageOf(e), code: e.code } : { message: messageOf(e) };
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 const recKey = (store: string, id: string): string => `${store}\u0000${id}`;
 
@@ -519,9 +521,7 @@ export function createSync(cfg: SyncConfig): Sync {
           return await run(conn, !!opts.manual, gen0, seq0, epoch0);
         } catch (e) {
           const at = nowIso(now());
-          await updateState(() => ({ lastError: { at, message: messageOf(e) } })).catch(
-            () => undefined,
-          );
+          await updateState(() => ({ lastError: { at, ...errorInfo(e) } })).catch(() => undefined);
           throw e;
         } finally {
           inFlight = null;

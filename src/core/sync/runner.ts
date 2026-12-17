@@ -127,7 +127,9 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
       const prev = state.value.status;
       if (!prev?.lastError) {
         const message = e instanceof Error ? e.message : String(e);
-        patch({ status: { ...(prev ?? { dirty: true }), lastError: { at: nowIso(), message } } });
+        const code = e instanceof AppError ? e.code : undefined;
+        const lastError = { at: nowIso(), message, ...(code ? { code } : {}) };
+        patch({ status: { ...(prev ?? { dirty: true }), lastError } });
       }
     } finally {
       autoRunning = false;
