@@ -9,6 +9,7 @@ import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
 import { requestPlanWeek } from './PlanWeek';
+import { weekLabel } from './WeekScreen';
 
 type Field = 'good' | 'obstacles' | 'adjust' | 'commit';
 const FIELDS: Field[] = ['good', 'obstacles', 'adjust', 'commit'];
@@ -47,15 +48,18 @@ export function WeekReviewScreen({ cycleId, week }: { cycleId: string; week: num
     if (busy.current) return;
     busy.current = true;
     setTick((n) => n + 1);
-    let next: { cycleId: string; week: number } | null | undefined;
+    let result: Awaited<ReturnType<typeof completeWeekReview>> | undefined;
     const ok = await run(async () => {
       await saveWeekReview(ctx, cycleId, week, text);
-      next = (await completeWeekReview(ctx, cycleId, week)).next;
+      result = await completeWeekReview(ctx, cycleId, week);
     });
     busy.current = false;
     setTick((n) => n + 1);
     if (!ok) return;
-    if (next) {
+    const next = result?.next;
+    if (result?.cycleReview) {
+      navigate(`/plan/cycle/${result.cycleReview}/review`);
+    } else if (next) {
       requestPlanWeek();
       navigate(`/plan/week/${next.cycleId}/${next.week}`);
     } else {
@@ -67,7 +71,7 @@ export function WeekReviewScreen({ cycleId, week }: { cycleId: string; week: num
     <section class="week-review">
       <h1>{t('plan.week.reviewTitle')}</h1>
       <p>
-        <strong>{t('plan.week.weekOf', { week })}</strong>
+        <strong>{weekLabel(week)}</strong>
       </p>
       {error ? (
         <p role="alert">

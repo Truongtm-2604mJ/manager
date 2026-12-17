@@ -195,3 +195,14 @@ test('NFR-USE-02 đánh giá lỗi thì hiện thông báo trong vùng cảnh b�
   await userEvent.click(screen.getByRole('button', { name: '75%' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Không lưu được dữ liệu trên máy');
 });
+
+test('FR-DAY-05 Hôm nay ghi Tuần 13 · Tổng kết', async () => {
+  let clock = at(9, 30);
+  const services = await memoryServices(() => clock());
+  await loadSampleData(services.ctx);
+  clock = () => new Date(2026, 7, 26, 9, 30);
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  expect(await screen.findByText(/Tuần 13 · Tổng kết/)).toBeInTheDocument();
+  expect(screen.queryByText(/Tuần 13\/12/)).toBeNull();
+});

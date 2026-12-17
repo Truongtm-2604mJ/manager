@@ -42,6 +42,7 @@ export const en: Messages = {
       next: 'Next week',
       cycle: 'Cycle',
       weekOf: 'Week {week}/12',
+      reviewWeek: 'Week 13 · Review',
       range: '{from} – {to}',
       noCycle: 'No cycle is running right now.',
       goCycles: 'Go to Cycles',

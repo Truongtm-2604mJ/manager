@@ -3,7 +3,7 @@ import { t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
 import { addDays } from '../../core/util/date';
 import type { Percent, WeekTask } from '../model/types';
-import { runningCycles, weekOf } from '../service/cycle';
+import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { dayAgenda, overlaps, rateDayTask } from '../service/day';
 import { dayReviewView } from '../service/review';
 import { settings } from '../service/context';
@@ -69,7 +69,9 @@ export function TodayScreen() {
         <ul class="cycles">
           {cycles.map((c) => (
             <li key={c.id}>
-              {t('plan.today.cycleWeek', { name: c.name, week: weekOf(c, today) ?? 0 })}
+              {weekOf(c, today) === REVIEW_WEEK
+                ? `${c.name} · ${t('plan.week.reviewWeek')}`
+                : t('plan.today.cycleWeek', { name: c.name, week: weekOf(c, today) ?? 0 })}
             </li>
           ))}
         </ul>

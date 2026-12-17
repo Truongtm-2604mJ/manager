@@ -28,11 +28,12 @@ test('4a-định tuyến đường lạ hoặc trống mở #/plan/today; nút B
   expect(route.value).toBe('/plan/today');
 });
 
-test('4b-định tuyến nhận mọi đường mới, tuần ngoài 1–12 về Hôm nay', async () => {
+test('4b-định tuyến nhận mọi đường mới, tuần ngoài 1–13 về Hôm nay (tuần 13 không có tổng kết tuần)', async () => {
   for (const p of [
     '/plan/week',
     '/plan/week/demo-cycle/3',
     '/plan/week/demo-cycle/12/review',
+    '/plan/week/demo-cycle/13',
     '/plan/cycles',
     '/plan/cycle/demo-cycle',
     '/plan/cycle/demo-cycle/review',
@@ -48,7 +49,8 @@ test('4b-định tuyến nhận mọi đường mới, tuần ngoài 1–12 về
   }
   for (const bad of [
     '/plan/week/demo-cycle/0',
-    '/plan/week/demo-cycle/13',
+    '/plan/week/demo-cycle/13/review',
+    '/plan/week/demo-cycle/14',
     '/plan/week/demo-cycle/abc',
     '/plan/diary/abc',
     '/plan/goal',

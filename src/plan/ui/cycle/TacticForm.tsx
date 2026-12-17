@@ -3,12 +3,13 @@ import { t } from '../../../core/i18n/i18n';
 import type { Hm } from '../../../core/util/time';
 import type { Notify, Priority, Tactic, TacticKind, Weekday } from '../../model/types';
 import { saveTactic } from '../../service/tactic';
+import { PLAN_WEEKS } from '../../service/cycle';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
 import { DAY_KEYS, WEEKDAYS } from '../week/WeekTaskItem';
 
 const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
-const WEEKS = Array.from({ length: 12 }, (_, i) => i + 1);
+const WEEKS = Array.from({ length: PLAN_WEEKS }, (_, i) => i + 1);
 
 /**
  * Biểu mẫu nhiệm vụ 12 tuần (FR-TACT-01). Nhóm kế thừa từ mục tiêu nên không có ô chọn nhóm.
@@ -30,7 +31,7 @@ export function TacticForm({
   const [desc, setDesc] = useState(tactic?.desc ?? '');
   const [kind, setKind] = useState<TacticKind>(tactic?.kind ?? 'weekly');
   const [fromWeek, setFromWeek] = useState(tactic?.fromWeek ?? 1);
-  const [toWeek, setToWeek] = useState(tactic?.toWeek ?? 12);
+  const [toWeek, setToWeek] = useState(tactic?.toWeek ?? PLAN_WEEKS);
   const [priority, setPriority] = useState<Priority>(tactic?.priority ?? 'medium');
   const [days, setDays] = useState<Weekday[]>(tactic?.days ?? []);
   const [sessions, setSessions] = useState(tactic?.sessions == null ? '' : String(tactic.sessions));

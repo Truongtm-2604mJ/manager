@@ -1,6 +1,6 @@
 import { addDays, type Ymd } from '../../../core/util/date';
 import type { Cycle } from '../../model/types';
-import { runningCycles, weekOf } from '../../service/cycle';
+import { REVIEW_WEEK, runningCycles, weekOf } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 
@@ -43,7 +43,7 @@ export function useWeekRef(path: string): WeekRef {
   if (m) {
     selected = ctx.store.get<Cycle>('cycles', m[1]);
     week = Number(m[2]);
-    if (!selected || week < 1 || week > 12)
+    if (!selected || week < 1 || week > REVIEW_WEEK)
       return { cycles: running, cycleId: m[1], week, start: null, missing: true };
   } else {
     selected = running[0];

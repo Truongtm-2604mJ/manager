@@ -449,3 +449,13 @@ async function runBlocked(page: Page): Promise<void> {
   await expect(page.getByRole('alert').filter({ hasText: 'Thông báo đang bị chặn' })).toBeVisible();
   await expect(page.getByText('Đã gửi thông báo thử.')).toHaveCount(0);
 }
+
+test('FR-REV-04 từ tuần 13 vào tổng kết chu kỳ', async ({ page }) => {
+  await openWithSample(page);
+  await page.goto('/#/plan/week/demo-cycle/13');
+  await expect(page.getByText('Tuần 13 · Tổng kết').first()).toBeVisible();
+  await expect(page.getByText('Tuần 13/12')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Tổng kết chu kỳ' }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycle\/demo-cycle\/review$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chu kỳ' })).toBeVisible();
+});

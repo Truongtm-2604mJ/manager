@@ -195,11 +195,11 @@ test('FR-CYC-05 chu kỳ bắt đầu giữa tuần vẫn hiện việc ngày v�
   expect(screen.getByRole('combobox', { name: 'Chu kỳ' })).toHaveTextContent('Chu kỳ B');
 });
 
-test('FR-WEEK-05 tuần ngoài 1–12 là chu kỳ không tìm thấy, không lỗi', async () => {
+test('FR-WEEK-05 tuần ngoài 1–13 là chu kỳ không tìm thấy, không lỗi', async () => {
   const services = await memoryServices(now);
   await loadSampleData(services.ctx);
   function Probe() {
-    const r = useWeekRef('/plan/week/demo-cycle/13');
+    const r = useWeekRef('/plan/week/demo-cycle/14');
     return <p>{r.missing ? 'missing' : 'ok'}</p>;
   }
   render(
@@ -208,4 +208,24 @@ test('FR-WEEK-05 tuần ngoài 1–12 là chu kỳ không tìm thấy, không l�
     </PlanServicesContext.Provider>,
   );
   expect(screen.getByText('missing')).toBeInTheDocument();
+});
+
+test('FR-WEEK-05 tuần 13 hiện "Tuần 13 · Tổng kết", không có đề xuất, có lối vào tổng kết chu kỳ', async () => {
+  const services = await open('/plan/week/demo-cycle/13');
+  expect(screen.getAllByText('Tuần 13 · Tổng kết').length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Tuần 13\/12/)).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Tổng kết tuần' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Lên kế hoạch tuần/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeDisabled();
+  const link = screen.getByRole('link', { name: 'Tổng kết chu kỳ' });
+  expect(link).toHaveAttribute('href', '#/plan/cycle/demo-cycle/review');
+  await userEvent.click(link);
+  expect(location.hash).toBe('#/plan/cycle/demo-cycle/review');
+  expect(services.ctx).toBeTruthy();
+});
+
+test('FR-WEEK-05 từ tuần 12 bấm Tuần sau sang tuần 13', async () => {
+  await open('/plan/week/demo-cycle/12');
+  await userEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
+  await waitFor(() => expect(location.hash).toBe('#/plan/week/demo-cycle/13'));
 });

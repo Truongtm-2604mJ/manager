@@ -40,6 +40,7 @@ export const vi = {
       next: 'Tuần sau',
       cycle: 'Chu kỳ',
       weekOf: 'Tuần {week}/12',
+      reviewWeek: 'Tuần 13 · Tổng kết',
       range: '{from} – {to}',
       noCycle: 'Hiện chưa có chu kỳ đang chạy.',
       goCycles: 'Đến Chu kỳ',

@@ -56,10 +56,10 @@ test('FR-REV-03 hoàn tất dẫn sang lập kế hoạch tuần sau', async () 
   await screen.findByRole('button', { name: /Lưu/ });
 });
 
-test('FR-REV-03 tuần 12 hoàn tất dẫn về chu kỳ', async () => {
+test('FR-REV-03 xong tổng kết tuần 12 mở tổng kết chu kỳ', async () => {
   const { ctx } = await open(12);
   await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
-  await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle'));
+  await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle/review'));
   expect(review(ctx, 12)?.doneAt).toBeTruthy();
 });
 
@@ -89,7 +89,7 @@ test('FR-REV-03 mở lại tổng kết đã xong: hiện đã tổng kết, s�
 test('FR-REV-03 tuần 12 hoàn tất không mở bảng lập kế hoạch', async () => {
   await open(12);
   await userEvent.click(screen.getByRole('button', { name: 'Hoàn tất' }));
-  await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle'));
+  await waitFor(() => expect(location.hash).toBe('#/plan/cycle/demo-cycle/review'));
   navigate('/plan/week/demo-cycle/12');
   await screen.findByRole('button', { name: 'Lên kế hoạch tuần' });
 });

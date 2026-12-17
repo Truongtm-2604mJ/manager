@@ -6,6 +6,7 @@ import type { WeekTask } from '../../model/types';
 import { settings } from '../../service/context';
 import { dayAgenda } from '../../service/day';
 import { restoreCascade } from '../../service/cascade';
+import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { weekScore } from '../../service/score';
 import { NoticeView, useRun } from '../common';
@@ -32,6 +33,10 @@ function Link({ to, children }: { to: string; children: string }) {
     </a>
   );
 }
+
+/** Nhãn tuần: tuần 1–12 ghi «n/12», tuần 13 ghi «Tuần 13 · Tổng kết». */
+export const weekLabel = (week: number): string =>
+  week === REVIEW_WEEK ? t('plan.week.reviewWeek') : t('plan.week.weekOf', { week });
 
 const fmt = (d: Ymd, opts: Intl.DateTimeFormatOptions): string =>
   new Date(d + 'T12:00:00').toLocaleDateString(document.documentElement.lang, opts);
@@ -69,7 +74,7 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
           {t('plan.week.prev')}
         </button>
         <p class="week-title">
-          <strong>{t('plan.week.weekOf', { week })}</strong> · {cycle.name}
+          <strong>{weekLabel(week)}</strong> · {cycle.name}
           <br />
           <span class="task-time">
             {t('plan.week.range', {
@@ -78,12 +83,16 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
             })}
           </span>
         </p>
-        <button type="button" disabled={week >= 12} onClick={() => go(week + 1)}>
+        <button type="button" disabled={week >= REVIEW_WEEK} onClick={() => go(week + 1)}>
           {t('plan.week.next')}
         </button>
       </div>
       <ScoreBar score={score} names={names} week />
-      <Link to={`/plan/week/${cycleId}/${week}/review`}>{t('plan.week.reviewLink')}</Link>
+      {week === REVIEW_WEEK ? (
+        <Link to={`/plan/cycle/${cycleId}/review`}>{t('plan.cycle.review')}</Link>
+      ) : (
+        <Link to={`/plan/week/${cycleId}/${week}/review`}>{t('plan.week.reviewLink')}</Link>
+      )}
     </header>
   );
 }
@@ -158,9 +167,7 @@ function ListView({
             <WeekTaskItem
               key={wt.id}
               wt={wt}
-              cycleName={
-                several ? `${cycle.name} · ${t('plan.week.weekOf', { week: wt.week })}` : undefined
-              }
+              cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
               onDeleted={onDeleted}
             />
           ))}
@@ -249,7 +256,7 @@ export function WeekScreen() {
         </div>
       ) : null}
       <NoticeView notice={notice} />
-      {planning ? (
+      {planning && ref_.week !== REVIEW_WEEK ? (
         <PlanWeek
           key={`plan:${ref_.cycleId}/${ref_.week}`}
           cycleId={ref_.cycleId}
@@ -260,7 +267,7 @@ export function WeekScreen() {
             setNotice({ text: t('plan.week.planSaved', { count }), ok: true });
           }}
         />
-      ) : (
+      ) : ref_.week === REVIEW_WEEK ? null : (
         <button type="button" class="primary" onClick={() => setPlanning(true)}>
           {t('plan.week.planWeek')}
         </button>
