@@ -1,0 +1,150 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
+import { App } from '../../../src/app/App';
+import { lang } from '../../../src/core/i18n/i18n';
+import { navigate } from '../../../src/core/ui/router';
+import type { DiaryEntry } from '../../../src/plan/model/types';
+import { deleteDiary, saveDiary } from '../../../src/plan/service/diary';
+import { loadSampleData } from '../../../src/plan/service/sample';
+import { memoryServices } from '../../helpers/plan-app';
+
+const now = () => new Date(2026, 5, 17, 21, 0); // 2026-06-17
+
+beforeEach(() => {
+  lang.value = 'vi';
+  location.hash = '#/plan/today';
+  navigate('/plan/today');
+});
+
+async function open(
+  path: string,
+  sample = false,
+  seed?: (ctx: Awaited<ReturnType<typeof memoryServices>>['ctx']) => Promise<void>,
+) {
+  const services = await memoryServices(now);
+  if (sample) await loadSampleData(services.ctx);
+  if (seed) await seed(services.ctx);
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { name: 'Hôm nay' });
+  navigate(path);
+  return services;
+}
+
+const entry = (ctx: Awaited<ReturnType<typeof open>>['ctx'], d: string) =>
+  ctx.store.get<DiaryEntry>('diary', d);
+
+function paste(el: HTMLElement, value: string) {
+  fireEvent.input(el, { target: { value } });
+}
+
+test('FR-DIARY-01 viết cho ngày đã qua', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  await userEvent.type(screen.getByLabelText(/^Tiêu đề/), 'Chuyến đi');
+  await userEvent.type(screen.getByLabelText(/^Nội dung/), 'Trời đẹp');
+  expect(screen.getByText('9/120')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await screen.findByText('Đã lưu nhật ký.');
+  expect(entry(ctx, '2026-06-10')).toMatchObject({ title: 'Chuyến đi', body: 'Trời đẹp' });
+});
+
+test('FR-DIARY-01 vượt giới hạn báo trước khi lưu, không mất chữ', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  const title = screen.getByLabelText(/^Tiêu đề/) as HTMLInputElement;
+  paste(title, 'a'.repeat(121));
+  expect(await screen.findByRole('alert')).toHaveTextContent('tối đa 120');
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  expect(title.value).toHaveLength(121);
+  paste(title, 'a'.repeat(120));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled());
+  const body = screen.getByLabelText(/^Nội dung/) as HTMLTextAreaElement;
+  paste(body, 'b'.repeat(10_001));
+  expect(await screen.findByRole('alert')).toHaveTextContent('tối đa 10000');
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  expect(body.value).toHaveLength(10_001);
+  expect(entry(ctx, '2026-06-10')).toBeUndefined();
+});
+
+test('FR-DIARY-01 đếm theo NFC như dịch vụ', async () => {
+  await open('/plan/diary/2026-06-10');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-10' });
+  // 120 chữ "ệ" tách dấu (2 điểm mã mỗi chữ) chỉ còn 120 sau NFC.
+  paste(screen.getByLabelText(/^Tiêu đề/), 'e\u0323\u0302'.repeat(120));
+  expect(screen.getByText('120/120')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled();
+});
+
+test('FR-DIARY-02 tìm không phân biệt hoa thường và dấu', async () => {
+  await open('/plan/diary', true, async (c) => {
+    await saveDiary(c, '2026-06-02', { title: 'Nhật ký', body: 'Buổi tối yên tĩnh' });
+  });
+  await screen.findByRole('heading', { name: 'Nhật ký', level: 1 });
+  await userEvent.type(screen.getByLabelText('Tìm trong nhật ký'), 'nhat ky');
+  const results = await screen.findByRole('region', { name: 'Kết quả tìm kiếm' });
+  expect(results.textContent).toContain('Nhật ký');
+  expect(results.textContent).toContain('2026-06-02');
+});
+
+test('FR-DIARY-02 duyệt theo tháng', async () => {
+  const { ctx } = await open('/plan/diary');
+  await saveDiary(ctx, '2026-06-05', { title: 'Sáu' });
+  await saveDiary(ctx, '2026-05-20', { title: 'Năm' });
+  await screen.findByText('Sáu');
+  expect(screen.getByText('Tháng 6/2026')).toBeTruthy();
+  expect(screen.queryByText('Năm')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
+  await screen.findByText('Năm');
+  expect(screen.queryByText('Sáu')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Tháng sau' }));
+  await screen.findByText('Sáu');
+});
+
+test('FR-DIARY-03 xóa rồi khôi phục', async () => {
+  const { ctx } = await open('/plan/diary/2026-06-10', false, async (c) => {
+    await saveDiary(c, '2026-06-10', { title: 'Tạm', body: 'x' });
+  });
+  await screen.findByDisplayValue('Tạm');
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa nhật ký này' }));
+  await screen.findByText('Đã xóa nhật ký ngày 2026-06-10.');
+  expect(entry(ctx, '2026-06-10')).toBeUndefined();
+  await userEvent.click(screen.getByRole('button', { name: 'Hoàn tác' }));
+  await waitFor(() => expect(entry(ctx, '2026-06-10')?.title).toBe('Tạm'));
+});
+
+test('FR-DIARY-03 danh sách tháng liệt kê mục xóa trong 30 ngày và khôi phục được', async () => {
+  const { ctx } = await open('/plan/diary');
+  await saveDiary(ctx, '2026-06-05', { title: 'Cũ' });
+  await deleteDiary(ctx, '2026-06-05');
+  const recent = await screen.findByRole('region', { name: 'Đã xóa gần đây' });
+  expect(recent.textContent).toContain('2026-06-05');
+  await userEvent.click(screen.getByRole('button', { name: /Khôi phục/ }));
+  await waitFor(() => expect(entry(ctx, '2026-06-05')?.title).toBe('Cũ'));
+  expect(screen.queryByRole('region', { name: 'Đã xóa gần đây' })).toBeNull();
+});
+
+test('FR-DIARY-03 ngày có mục trong thùng rác: phải khôi phục rồi mới viết', async () => {
+  await open('/plan/diary/2026-06-10', false, async (c) => {
+    await saveDiary(c, '2026-06-10', { title: 'Cũ' });
+    await deleteDiary(c, '2026-06-10');
+  });
+  await screen.findByText(/đang ở thùng rác/);
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Khôi phục' }));
+  await screen.findByDisplayValue('Cũ');
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled();
+});
+
+test('FR-DIARY-01 ngày không hợp lệ báo thân thiện', async () => {
+  await open('/plan/diary/2026-13-45');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Ngày không hợp lệ');
+});
+
+test('FR-REV-02 tổng kết ngày có lối tắt viết nhật ký', async () => {
+  await open('/plan/day/2026-06-17/review');
+  await screen.findByRole('heading', { name: 'Tổng kết ngày' });
+  await userEvent.click(screen.getByRole('link', { name: 'Viết nhật ký' }));
+  expect(location.hash).toBe('#/plan/diary/2026-06-17');
+  await screen.findByRole('heading', { name: 'Nhật ký ngày 2026-06-17' });
+});

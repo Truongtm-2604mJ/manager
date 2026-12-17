@@ -4,6 +4,7 @@ import { t } from '../../core/i18n/i18n';
 import { isYmd } from '../../core/util/date';
 import { navigate, route } from '../../core/ui/router';
 import { settings } from '../service/context';
+import { Link } from './common';
 import { PlanServicesContext, type PlanServices } from './plan-context';
 import { applyTheme } from './theme';
 import { DayReviewScreen } from './DayReviewScreen';
@@ -15,6 +16,8 @@ import { CycleReviewScreen } from './cycle/CycleReviewScreen';
 import { CyclesScreen } from './cycle/CyclesScreen';
 import { GoalScreen } from './cycle/GoalScreen';
 import { TacticScreen } from './cycle/TacticScreen';
+import { DiaryEntryScreen } from './diary/DiaryEntryScreen';
+import { DiaryScreen } from './diary/DiaryScreen';
 import { LifeScreen } from './life/LifeScreen';
 import { LongGoalScreen } from './life/LongGoalScreen';
 import { useWeekRef } from './week/use-week';
@@ -107,6 +110,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const goalMatch = /^\/plan\/goal\/([\w-]+)$/.exec(path);
   const tacticMatch = /^\/plan\/tactic\/([\w-]+)$/.exec(path);
   const longGoalMatch = /^\/plan\/longgoal\/([\w-]+)$/.exec(path);
+  const diaryMatch = /^\/plan\/diary\/([^/]+)$/.exec(path);
+  const diaryDate = diaryMatch && isYmd(diaryMatch[1]) ? diaryMatch[1] : null;
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
   return (
@@ -137,6 +142,18 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <LifeScreen />
         ) : longGoalMatch ? (
           <LongGoalScreen key={longGoalMatch[1]} id={longGoalMatch[1]} />
+        ) : path === '/plan/diary' ? (
+          <DiaryScreen />
+        ) : diaryMatch ? (
+          diaryDate ? (
+            <DiaryEntryScreen key={diaryDate} date={diaryDate} />
+          ) : (
+            <section class="diary">
+              <h1>{t('plan.diary.title')}</h1>
+              <p role="alert">{t('plan.diary.badDate')}</p>
+              <Link to="/plan/diary">{t('plan.diary.back')}</Link>
+            </section>
+          )
         ) : tab !== 'today' ? (
           // Màn thật thay chỗ giữ này ở các tác vụ sau.
           <h1>{t(`plan.nav.${tab}`)}</h1>

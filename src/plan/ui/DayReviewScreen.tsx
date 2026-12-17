@@ -6,6 +6,7 @@ import type { Percent, WeekTask } from '../model/types';
 import { settings } from '../service/context';
 import { rateDayTask } from '../service/day';
 import { completeDayReview, dayReviewView, saveDayReview } from '../service/review';
+import { Link } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
@@ -104,6 +105,7 @@ export function DayReviewScreen({ date }: { date: Ymd }) {
       >
         {t('plan.today.planTomorrow')}
       </a>
+      <Link to={`/plan/diary/${date}`}>{t('plan.review.writeDiary')}</Link>
     </section>
   );
 }
