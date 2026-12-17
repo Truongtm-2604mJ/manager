@@ -16,7 +16,7 @@ import type {
 import { saveDayTask, suggestDay } from '../../../src/plan/service/day';
 import { clearSampleData, hasSampleData, loadSampleData } from '../../../src/plan/service/sample';
 import { PLAN_STORES } from '../../../src/plan/sheet/tables';
-import { saveDiary } from '../../../src/plan/service/diary';
+import { deleteDiary, saveDiary } from '../../../src/plan/service/diary';
 import { saveWeekReview } from '../../../src/plan/service/review';
 import { addTactic, addWeekTask, code, setup } from './helpers5';
 
@@ -152,5 +152,27 @@ describe('sample', () => {
     expect(store.all<WeekReview>('weekReviews').map((r) => r.id)).toEqual(['c1:1']);
     expect(store.all('visions', { includeTrashed: true })).toHaveLength(0);
     expect(store.get('cycles', 'c1')).toBeDefined();
+  });
+
+  it('4a-mẫu nạp mẫu không ghi đè nhật ký của người dùng cùng ngày, kể cả mục đã xóa', async () => {
+    const { ctx, store } = await setup(NOW);
+    await saveDiary(ctx, '2026-01-06', { title: 'Của tôi', body: 'giữ 1' });
+    await saveDiary(ctx, '2026-01-04', { title: 'Đã xóa', body: 'giữ 2' });
+    await deleteDiary(ctx, '2026-01-04');
+    await loadSampleData(ctx);
+    await clearSampleData(ctx);
+    expect(store.get<DiaryEntry>('diary', '2026-01-06')?.body).toBe('giữ 1');
+    expect(store.get<DiaryEntry>('diary', '2026-01-04', { includeTrashed: true })?.body).toBe(
+      'giữ 2',
+    );
+  });
+
+  it('4a-mẫu mục nhật ký mẫu đã được người dùng sửa thì clearSampleData giữ lại', async () => {
+    const { ctx, store } = await setup(NOW);
+    await loadSampleData(ctx);
+    await saveDiary(ctx, '2026-01-06', { body: 'tôi đã viết lại' });
+    await clearSampleData(ctx);
+    expect(store.get<DiaryEntry>('diary', '2026-01-06')?.body).toBe('tôi đã viết lại');
+    expect(store.get('diary', '2026-01-04')).toBeUndefined();
   });
 });

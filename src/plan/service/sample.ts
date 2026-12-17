@@ -224,21 +224,16 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
       commit: 'Tập thể dục ít nhất 4 buổi',
       demo: true,
     });
-    tx.put<DiaryEntry & { demo: boolean }>('diary', {
-      id: yesterday,
-      date: yesterday,
-      title: 'Mẫu: Một ngày tốt',
-      body: 'Làm xong phần việc chính sớm hơn dự kiến.',
-      demo: true,
-    });
     const earlier = addDays(todayY, -3);
-    tx.put<DiaryEntry & { demo: boolean }>('diary', {
-      id: earlier,
-      date: earlier,
-      title: 'Mẫu: Ghi chú ngắn',
-      body: 'Nhớ nghỉ ngơi đủ giấc.',
-      demo: true,
-    });
+    const entries: [string, string, string][] = [
+      [yesterday, 'Mẫu: Một ngày tốt', 'Làm xong phần việc chính sớm hơn dự kiến.'],
+      [earlier, 'Mẫu: Ghi chú ngắn', 'Nhớ nghỉ ngơi đủ giấc.'],
+    ];
+    for (const [date, title, body] of entries) {
+      // Khóa theo ngày: không ghi đè mục của người dùng (kể cả mục trong thùng rác).
+      if (ctx.store.get('diary', date, { includeTrashed: true })) continue;
+      tx.put<DiaryEntry & { demo: boolean }>('diary', { id: date, date, title, body, demo: true });
+    }
   });
 }
 
