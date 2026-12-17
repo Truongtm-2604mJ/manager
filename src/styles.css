@@ -1,7 +1,7 @@
 :root {
   --bg: #f6f7f5;
   --fg: #1d2421;
-  --muted: #6b7571;
+  --muted: #646e6a;
   --muted-on-group: #565f5b;
   --border: #dfe3e0;
   --accent: #1f6f5c;
@@ -242,22 +242,22 @@ button:disabled {
   color: var(--muted-on-group);
 }
 
-/* Khung nhóm theo v1 (.frame.g-company / .g-personal): nền nhạt, viền màu nhóm. */
-.g-work {
-  background: var(--group-work-bg);
-  border-color: var(--group-work-line);
-}
-
-.g-self {
-  background: var(--group-self-bg);
-  border-color: var(--group-self-line);
-}
-
 .frame {
   padding: 12px;
   margin-bottom: 8px;
   border: 1px solid var(--border);
   border-radius: 14px;
+}
+
+/* Khung nhóm theo v1 (.frame.g-company / .g-personal): nền nhạt, viền màu nhóm. */
+.frame.g-work {
+  background: var(--group-work-bg);
+  border-color: var(--group-work-line);
+}
+
+.frame.g-self {
+  background: var(--group-self-bg);
+  border-color: var(--group-self-line);
 }
 
 .g-work .task-group.group-name,
@@ -274,6 +274,15 @@ button:disabled {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.frame > .group-name {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+}
+
+.frame > .timeline {
+  margin-bottom: 0;
 }
 
 .task-row.is-now {

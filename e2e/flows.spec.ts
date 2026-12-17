@@ -285,12 +285,61 @@ for (const scheme of ['light', 'dark'] as const) {
         return { bad, groups: [...groups].sort() };
       }, selector);
     };
-    const today = await check('#/plan/today', '.task-group, .task-time, .badge');
+    const today = await check('#/plan/today', '.group-name, .task-group, .task-time, .badge');
     expect(today.groups).toEqual(['self', 'work']);
     expect(today.bad).toEqual([]);
-    const week = await check('#/plan/week', '.task-group, .task-time, .badge');
+    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge');
     expect(week.groups).toEqual(['self', 'work']);
     expect(week.bad).toEqual([]);
+
+    // --muted (chữ phụ) phải đạt AA trên nền trang và nền thẻ; khung nhóm giữ viền màu nhóm.
+    await page.goto('/#/plan/today');
+    await expect(page.locator('.frame.g-work').first()).toBeVisible();
+    const probe = await page.evaluate(() => {
+      const lum = (c: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+      };
+      const rgb = (c: string) =>
+        c
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number);
+      const cr = (a: number[], b: number[]) => {
+        const x = lum(a);
+        const y = lum(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      };
+      const swatch = (v: string, prop: 'color' | 'backgroundColor') => {
+        const d = document.createElement('div');
+        d.style[prop] = `var(${v})`;
+        document.body.append(d);
+        const c = getComputedStyle(d)[prop];
+        d.remove();
+        return rgb(c);
+      };
+      const muted = swatch('--muted', 'color');
+      const border = (sel: string) => getComputedStyle(document.querySelector(sel)!).borderTopColor;
+      return {
+        onBg: cr(muted, rgb(getComputedStyle(document.body).backgroundColor)),
+        onSurface: cr(muted, swatch('--surface', 'backgroundColor')),
+        workBorder: border('.frame.g-work'),
+        selfBorder: border('.frame.g-self'),
+      };
+    });
+    await page.goto('/#/plan/week');
+    const wtBorder = await page
+      .locator('li.week-task.frame')
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderTopColor);
+    expect(wtBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    expect(probe.onBg).toBeGreaterThanOrEqual(4.5);
+    expect(probe.onSurface).toBeGreaterThanOrEqual(4.5);
+    expect(probe.workBorder).not.toBe(probe.selfBorder);
+    expect(probe.workBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/); // có độ trong suốt = màu nhóm, không phải --border
   });
 }
 
