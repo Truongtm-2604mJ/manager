@@ -664,5 +664,8 @@ export const en: Messages = {
       migrate_failed: 'The old backup could not be upgraded. Use another backup.',
     },
   },
-  common: { error: { unknown: 'Something went wrong. Please try again.' } },
+  common: {
+    error: { unknown: 'Something went wrong. Please try again.' },
+    notify: { channelName: 'Reminders' },
+  },
 };

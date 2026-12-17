@@ -658,7 +658,10 @@ export const vi = {
       migrate_failed: 'Không nâng cấp được tệp sao lưu cũ. Hãy dùng bản sao lưu khác.',
     },
   },
-  common: { error: { unknown: 'Đã có lỗi. Hãy thử lại.' } },
+  common: {
+    error: { unknown: 'Đã có lỗi. Hãy thử lại.' },
+    notify: { channelName: 'Nhắc việc' },
+  },
 } as const;
 
 type Widen<T> = T extends string ? string : { [K in keyof T]: Widen<T[K]> };
