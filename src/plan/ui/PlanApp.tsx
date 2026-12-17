@@ -10,6 +10,8 @@ import { DayReviewScreen } from './DayReviewScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { CycleScreen } from './cycle/CycleScreen';
+import { CyclesScreen } from './cycle/CyclesScreen';
 import { useWeekRef } from './week/use-week';
 import { WeekReviewScreen } from './week/WeekReviewScreen';
 import { WeekScreen } from './week/WeekScreen';
@@ -95,6 +97,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const weekReview = /^\/plan\/week\/[\w-]+\/\d+\/review$/.test(path);
+  const cycleMatch = /^\/plan\/cycle\/([\w-]+)$/.exec(path);
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
   return (
@@ -111,6 +114,10 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <WeekReviewRoute path={path} />
         ) : tab === 'week' ? (
           <WeekScreen />
+        ) : path === '/plan/cycles' ? (
+          <CyclesScreen />
+        ) : cycleMatch ? (
+          <CycleScreen key={cycleMatch[1]} id={cycleMatch[1]} />
         ) : tab !== 'today' ? (
           // Màn thật thay chỗ giữ này ở các tác vụ sau.
           <h1>{t(`plan.nav.${tab}`)}</h1>

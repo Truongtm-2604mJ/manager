@@ -1,0 +1,71 @@
+import { useState } from 'preact/hooks';
+import { t } from '../../../core/i18n/i18n';
+import { navigate } from '../../../core/ui/router';
+import type { Cycle } from '../../model/types';
+import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
+import { usePlan } from '../plan-context';
+import { useToday } from '../use-today';
+import { CycleForm } from './CycleForm';
+import { fmtDate, SHORT, STATUS_ORDER } from './cycle-util';
+
+/** Danh sách chu kỳ theo trạng thái (FR-CYC-01) và nút thêm chu kỳ. */
+export function CyclesScreen() {
+  const { ctx } = usePlan();
+  const today = useToday(ctx.now);
+  const [adding, setAdding] = useState(false);
+  const cycles = ctx.store.all<Cycle>('cycles');
+  const groups = new Map<CycleStatus, Cycle[]>(STATUS_ORDER.map((k) => [k, []]));
+  for (const c of cycles) groups.get(cycleStatus(c, today, false))?.push(c);
+  for (const list of groups.values()) list.sort((a, b) => b.start.localeCompare(a.start));
+
+  return (
+    <section class="cycles-screen">
+      <h1>{t('plan.cycle.title')}</h1>
+      {adding ? (
+        <CycleForm
+          onCancel={() => setAdding(false)}
+          onSaved={(c) => {
+            setAdding(false);
+            navigate(`/plan/cycle/${c.id}`);
+          }}
+        />
+      ) : (
+        <button type="button" class="primary" onClick={() => setAdding(true)}>
+          {t('plan.cycle.add')}
+        </button>
+      )}
+      {cycles.length === 0 ? <p>{t('plan.cycle.empty')}</p> : null}
+      {STATUS_ORDER.map((k) => {
+        const list = groups.get(k) ?? [];
+        if (list.length === 0) return null;
+        return (
+          <section key={k} class="cycle-group" aria-labelledby={`cycle-group-${k}`}>
+            <h2 id={`cycle-group-${k}`}>{t(`plan.cycle.status.${k}`)}</h2>
+            <ul class="plain">
+              {list.map((c) => (
+                <li key={c.id}>
+                  <a
+                    href={`#/plan/cycle/${c.id}`}
+                    class="quick-link cycle-link"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/plan/cycle/${c.id}`);
+                    }}
+                  >
+                    <strong>{c.name}</strong>
+                    <span class="task-time">
+                      {t('plan.cycle.range', {
+                        from: fmtDate(c.start, SHORT),
+                        to: fmtDate(cycleEnd(c), SHORT),
+                      })}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </section>
+  );
+}

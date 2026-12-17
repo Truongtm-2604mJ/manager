@@ -141,10 +141,10 @@ test('FR-DAY-05 có lối vào Lên kế hoạch ngày mai và Tổng kết ngà
   expect(screen.queryByRole('link', { name: 'Tổng kết ngày' })).toBeNull();
 });
 
-test('FR-DAY-05 không có chu kỳ đang chạy thì giải thích và gợi ý dữ liệu mẫu', async () => {
+test('FR-DAY-05 không có chu kỳ đang chạy thì giải thích và chỉ sang thẻ Chu kỳ', async () => {
   await open(at(9, 30), false);
   expect(screen.getByText(/chưa có chu kỳ đang chạy/i)).toBeInTheDocument();
-  expect(screen.getByText(/dữ liệu mẫu/i)).toBeInTheDocument();
+  expect(screen.getByText(/thẻ Chu kỳ/i)).toBeInTheDocument();
 });
 
 test('FR-DAY-05 qua nửa đêm thì Hôm nay chuyển sang ngày mới', async () => {

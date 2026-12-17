@@ -1,0 +1,289 @@
+import { useState } from 'preact/hooks';
+import { t, tryT } from '../../../core/i18n/i18n';
+import { navigate } from '../../../core/ui/router';
+import type { Ymd } from '../../../core/util/date';
+import type { Cycle, Goal } from '../../model/types';
+import { countDescendants, restoreCascade } from '../../service/cascade';
+import { settings } from '../../service/context';
+import {
+  closeCycle,
+  cycleEnd,
+  cycleStatus,
+  deleteCycle,
+  previewStartChange,
+  reopenCycle,
+  updateCycle,
+} from '../../service/cycle';
+import { cycleReviewAvailable } from '../../service/review';
+import { GROUPS } from '../../service/score';
+import { NoticeView, useRun } from '../common';
+import { usePlan } from '../plan-context';
+import { useToday } from '../use-today';
+import { CycleForm } from './CycleForm';
+import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
+import { ScoreTable } from './ScoreTable';
+
+function Link({ to, children }: { to: string; children: string }) {
+  return (
+    <a
+      href={`#${to}`}
+      class="quick-link"
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(to);
+      }}
+    >
+      {children}
+    </a>
+  );
+}
+
+/** Đổi ngày bắt đầu: báo số việc ngày bị dời theo rồi mới hỏi xác nhận (FR-CYC-03). */
+function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
+  const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
+  const [start, setStart] = useState<Ymd>(cycle.start);
+  const [count, setCount] = useState<number | null>(null);
+  const changed = start !== '' && start !== cycle.start;
+  return (
+    <div class="start-change">
+      <label class="field">
+        {t('plan.cycle.start')}
+        <input
+          type="date"
+          value={start}
+          onInput={(e) => {
+            setStart((e.target as HTMLInputElement).value as Ymd);
+            setCount(null);
+          }}
+        />
+      </label>
+      {count === null ? (
+        <button
+          type="button"
+          disabled={!changed}
+          onClick={() => setCount(previewStartChange(ctx, cycle.id, start).dayTasks)}
+        >
+          {t('plan.cycle.changeStart')}
+        </button>
+      ) : (
+        <div role="group" class="confirm" aria-label={t('plan.cycle.changeStart')}>
+          <p>{t('plan.cycle.startPreview', { count })}</p>
+          <div class="field-row">
+            <button
+              type="button"
+              class="primary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await updateCycle(ctx, cycle.id, { start });
+                  setCount(null);
+                  onDone();
+                  return t('plan.cycle.startChanged');
+                })
+              }
+            >
+              {t('plan.cycle.confirmStart')}
+            </button>
+            <button type="button" onClick={() => setCount(null)}>
+              {t('plan.cycle.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+      <NoticeView notice={notice} />
+    </div>
+  );
+}
+
+/** Xóa hai bước: lần một hiện số mục sẽ xóa kèm, lần hai mới xóa (FR-CYC-04). */
+function DeleteCycle({
+  cycle,
+  onDeleted,
+}: {
+  cycle: Cycle;
+  onDeleted(counts: Record<string, number>): void;
+}) {
+  const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button type="button" class="danger" onClick={() => setAsking(true)}>
+        {t('plan.cycle.delete')}
+      </button>
+    );
+  }
+  const counts = countsText(countDescendants(ctx.store, 'cycles', cycle.id), tryT);
+  return (
+    <div role="group" class="confirm" aria-label={t('plan.cycle.delete')}>
+      <p>{counts ? t('plan.cycle.deleteAsk', { counts }) : t('plan.cycle.deleteAskNone')}</p>
+      <div class="field-row">
+        <button
+          type="button"
+          class="danger"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              onDeleted(await deleteCycle(ctx, cycle.id));
+            })
+          }
+        >
+          {t('plan.cycle.confirmDelete')}
+        </button>
+        <button type="button" onClick={() => setAsking(false)}>
+          {t('plan.cycle.cancel')}
+        </button>
+      </div>
+      <NoticeView notice={notice} />
+    </div>
+  );
+}
+
+/** Chi tiết chu kỳ: sửa, đóng / mở lại, xóa, mục tiêu theo nhóm, bảng điểm 12 tuần (FR-CYC-01..06, FR-STAT-02). */
+export function CycleScreen({ id }: { id: string }) {
+  const { ctx } = usePlan();
+  const today = useToday(ctx.now);
+  const { notice, run, busy, setNotice } = useRun();
+  const [deleted, setDeleted] = useState<{ name: string; counts: Record<string, number> } | null>(
+    null,
+  );
+  const cycle = ctx.store.get<Cycle>('cycles', id);
+
+  if (!cycle) {
+    return (
+      <section class="cycle">
+        <h1>{t('plan.cycle.title')}</h1>
+        {deleted ? (
+          <div role="status">
+            <p>
+              {(() => {
+                const counts = countsText(deleted.counts, tryT);
+                return counts
+                  ? t('plan.cycle.deleted', { name: deleted.name, counts })
+                  : t('plan.cycle.deletedNone', { name: deleted.name });
+              })()}
+            </p>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await restoreCascade(ctx, 'cycles', id);
+                  setDeleted(null);
+                  return t('plan.cycle.restored');
+                })
+              }
+            >
+              {t('plan.cycle.undo')}
+            </button>
+          </div>
+        ) : (
+          <p role="alert">{t('plan.cycle.notFound')}</p>
+        )}
+        <NoticeView notice={notice} />
+        <Link to="/plan/cycles">{t('plan.cycle.back')}</Link>
+      </section>
+    );
+  }
+
+  const s = settings(ctx);
+  const readOnly = isReadOnly(cycle);
+  const status = cycleStatus(cycle, today, false);
+  const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
+  const thresholds = {
+    work: cycle.thresholdWork ?? s.thresholds.work,
+    self: cycle.thresholdSelf ?? s.thresholds.self,
+  };
+
+  return (
+    <section class="cycle">
+      <h1>{cycle.name}</h1>
+      <p class="task-time">
+        {t(`plan.cycle.status.${status}`)} ·{' '}
+        {t('plan.cycle.range', {
+          from: fmtDate(cycle.start, SHORT),
+          to: fmtDate(cycleEnd(cycle), SHORT),
+        })}
+      </p>
+      {readOnly ? <p role="status">{t('plan.cycle.readOnly')}</p> : null}
+      <NoticeView notice={notice} />
+
+      {readOnly ? (
+        <div>
+          {cycle.vision ? <p>{cycle.vision}</p> : null}
+          <ul class="plain">
+            {GROUPS.map((g) => (
+              <li key={g}>
+                {t(g === 'work' ? 'plan.cycle.thresholdWork' : 'plan.cycle.thresholdSelf', {
+                  name: s.groupNames[g],
+                })}
+                : {thresholds[g]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <>
+          <CycleForm
+            key={`${cycle.name}|${cycle.vision}|${cycle.thresholdWork}|${cycle.thresholdSelf}`}
+            cycle={cycle}
+            onSaved={() => setNotice({ text: t('plan.cycle.saved'), ok: true })}
+          />
+          <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
+        </>
+      )}
+
+      <div class="field-row">
+        {readOnly ? (
+          <button
+            type="button"
+            class="primary"
+            disabled={busy}
+            onClick={() => void run(() => reopenCycle(ctx, id))}
+          >
+            {t('plan.cycle.reopen')}
+          </button>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => void run(() => closeCycle(ctx, id))}>
+            {t('plan.cycle.close')}
+          </button>
+        )}
+      </div>
+      {cycleReviewAvailable(ctx, id, today) ? (
+        <Link to={`/plan/cycle/${id}/review`}>{t('plan.cycle.review')}</Link>
+      ) : null}
+
+      <h2>{t('plan.cycle.goals')}</h2>
+      {GROUPS.map((g) => {
+        const list = goals.filter((x) => x.group === g);
+        return (
+          <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
+            <h3>{s.groupNames[g]}</h3>
+            {list.length === 0 ? (
+              <p class="task-time">{t('plan.cycle.noGoals')}</p>
+            ) : (
+              <ul class="plain">
+                {list.map((x) => (
+                  <li key={x.id}>
+                    <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      <h2>{t('plan.cycle.scoreTitle')}</h2>
+      <ScoreTable cycle={cycle} />
+
+      {readOnly ? null : (
+        <DeleteCycle
+          cycle={cycle}
+          onDeleted={(counts) => setDeleted({ name: cycle.name, counts })}
+        />
+      )}
+    </section>
+  );
+}

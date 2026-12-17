@@ -616,3 +616,77 @@ button.primary:disabled {
   font-size: 0.8em;
   text-align: left;
 }
+
+/* Chu kỳ và bảng điểm 12 tuần */
+.cycle-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+.score-table-wrap {
+  margin: 8px 0 16px;
+}
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.score-table caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.score-table th,
+.score-table td {
+  padding: 4px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.score-table th:first-child {
+  width: 44px;
+}
+.score-table tr[aria-current='true'] th,
+.score-table tr[aria-current='true'] td {
+  border-bottom: 2px solid var(--accent);
+}
+.week-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.cap-text {
+  display: block;
+  font-size: 0.85em;
+  color: var(--fg);
+}
+.cap {
+  position: relative;
+  display: block;
+  height: 10px;
+  margin-top: 4px;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+}
+.cap-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--accent);
+}
+.cap-tick {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--fg);
+}
