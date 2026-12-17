@@ -83,6 +83,7 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
         </button>
       </div>
       <ScoreBar score={score} names={names} week />
+      <Link to={`/plan/week/${cycleId}/${week}/review`}>{t('plan.week.reviewLink')}</Link>
     </header>
   );
 }
@@ -282,7 +283,6 @@ export function WeekScreen() {
         <WeekCalendar key={`${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
       )}
       <BlocksSection key={`${ref_.cycleId}/${ref_.week}`} cycleId={ref_.cycleId} week={ref_.week} />
-      {/* Chỗ cho tổng kết (tác vụ 6). */}
     </section>
   );
 }

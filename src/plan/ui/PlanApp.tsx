@@ -10,6 +10,8 @@ import { DayReviewScreen } from './DayReviewScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
+import { useWeekRef } from './week/use-week';
+import { WeekReviewScreen } from './week/WeekReviewScreen';
 import { WeekScreen } from './week/WeekScreen';
 
 /** Chỉ báo đồng bộ: chữ, không chỉ màu. Ẩn khi chưa kết nối. */
@@ -44,6 +46,36 @@ function tabOf(path: string): TabKey {
   return 'today';
 }
 
+/** Tổng kết tuần theo đường dẫn; chu kỳ không có thì báo thân thiện. */
+function WeekReviewRoute({ path }: { path: string }) {
+  const ref_ = useWeekRef(path);
+  if (ref_.missing) {
+    return (
+      <section class="week">
+        <h1>{t('plan.week.reviewTitle')}</h1>
+        <p role="alert">{t('plan.week.unknownCycle')}</p>
+        <a
+          href="#/plan/cycles"
+          class="quick-link"
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('/plan/cycles');
+          }}
+        >
+          {t('plan.week.goCycles')}
+        </a>
+      </section>
+    );
+  }
+  return (
+    <WeekReviewScreen
+      key={`${ref_.cycleId}/${ref_.week}`}
+      cycleId={ref_.cycleId}
+      week={ref_.week}
+    />
+  );
+}
+
 export function PlanApp({ services }: { services: PlanServices }) {
   const version = useMemo(() => signal(0), []);
   useEffect(
@@ -62,6 +94,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const planDate = planMatch && isYmd(planMatch[1]) ? planMatch[1] : null;
   const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
+  const weekReview = /^\/plan\/week\/[\w-]+\/\d+\/review$/.test(path);
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
   return (
@@ -74,6 +107,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <PlanDayScreen key={planDate} date={planDate} />
         ) : reviewDate ? (
           <DayReviewScreen key={reviewDate} date={reviewDate} />
+        ) : weekReview ? (
+          <WeekReviewRoute path={path} />
         ) : tab === 'week' ? (
           <WeekScreen />
         ) : tab !== 'today' ? (
