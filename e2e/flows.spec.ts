@@ -65,18 +65,22 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
   page,
 }) => {
   await openWithSample(page);
-  const routes = [
-    '#/plan/today',
-    '#/plan/day/2026-12-17/plan',
-    '#/plan/day/2026-12-16/review',
-    '#/plan/settings',
+  const routes: { path: string; ready: RegExp; min: number; open?: string }[] = [
+    { path: '#/plan/today', ready: /^Hôm nay$/, min: 6 },
+    { path: '#/plan/day/2026-12-17/plan', ready: /^Lên kế hoạch/, min: 6, open: 'Thêm việc' },
+    { path: '#/plan/day/2026-12-16/review', ready: /^Tổng kết ngày$/, min: 5 },
+    { path: '#/plan/settings', ready: /^Cài đặt$/, min: 6 },
   ];
-  for (const route of routes) {
-    await page.goto('/' + route);
-    await page.locator('main, section').first().waitFor();
-    await page.waitForTimeout(300);
-    const small = await page.evaluate(() => {
+  for (const { path, ready, min, open } of routes) {
+    await page.goto('/' + path);
+    await expect(page.getByRole('heading', { level: 1, name: ready })).toBeVisible();
+    if (open) {
+      await page.getByRole('button', { name: open, exact: true }).click();
+      await expect(page.getByRole('combobox', { name: /^Việc tuần/ })).toBeVisible();
+    }
+    const { small, measured } = await page.evaluate(() => {
       const out: string[] = [];
+      let measured = 0;
       const sel = 'button, a[href], input, textarea, select, [role="button"]';
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
         const type = (el as HTMLInputElement).type;
@@ -86,14 +90,16 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
         const style = getComputedStyle(el);
         if (style.display === 'none' || style.visibility === 'hidden') continue;
         if (r.width === 0 && r.height === 0) continue;
+        measured++;
         if (r.height < 43.5 || r.width < 43.5) {
           out.push(
             `${el.tagName}[${type ?? ''}] "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`,
           );
         }
       }
-      return out;
+      return { small: out, measured };
     });
-    expect(small, route).toEqual([]);
+    expect(measured, path).toBeGreaterThanOrEqual(min);
+    expect(small, path).toEqual([]);
   }
 });
