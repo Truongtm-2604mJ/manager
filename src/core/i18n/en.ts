@@ -16,6 +16,17 @@ export const en: Messages = {
       diary: 'Diary',
       settings: 'Settings',
     },
+    remind: {
+      planTomorrow: 'Plan tomorrow',
+      planTomorrowBody: 'Lay out tomorrow before you wind down.',
+      dayReview: 'Day review',
+      dayReviewBody: "Rate today's tasks and write one sentence.",
+      weekReview: 'Week review',
+      weekReviewBody: '{cycle} · week {week}',
+      cycleReview: 'Cycle review',
+      cycleReviewBody: '{cycle} reaches its last day. Review the cycle.',
+      dayBody: '{start}–{end} · {cycle}',
+    },
     chain: {
       up: 'Belongs to',
       down: 'Children',

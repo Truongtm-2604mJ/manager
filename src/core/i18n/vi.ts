@@ -14,6 +14,17 @@ export const vi = {
       diary: 'Nhật ký',
       settings: 'Cài đặt',
     },
+    remind: {
+      planTomorrow: 'Lên kế hoạch cho ngày mai',
+      planTomorrowBody: 'Xếp việc cho ngày mai trước khi nghỉ.',
+      dayReview: 'Tổng kết ngày',
+      dayReviewBody: 'Đánh giá việc hôm nay và ghi lại một câu.',
+      weekReview: 'Tổng kết tuần',
+      weekReviewBody: '{cycle} · tuần {week}',
+      cycleReview: 'Tổng kết chu kỳ',
+      cycleReviewBody: '{cycle} đã đến ngày cuối. Hãy tổng kết chu kỳ.',
+      dayBody: '{start}–{end} · {cycle}',
+    },
     chain: {
       up: 'Thuộc về',
       down: 'Mục con',
