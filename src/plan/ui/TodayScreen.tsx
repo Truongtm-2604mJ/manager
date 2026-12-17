@@ -2,11 +2,12 @@ import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
 import { addDays } from '../../core/util/date';
-import type { WeekTask } from '../model/types';
+import type { Percent, WeekTask } from '../model/types';
 import { runningCycles, weekOf } from '../service/cycle';
 import { dayAgenda, overlaps, rateDayTask } from '../service/day';
 import { dayReviewView } from '../service/review';
 import { settings } from '../service/context';
+import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
 import { ScoreBar } from './ScoreBar';
@@ -34,6 +35,15 @@ export function TodayScreen() {
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
   const [open, setOpen] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const rate = async (id: string, p: Percent): Promise<void> => {
+    try {
+      await rateDayTask(ctx, id, p);
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   const names = settings(ctx).groupNames;
   const cycles = runningCycles(ctx, today);
@@ -64,6 +74,12 @@ export function TodayScreen() {
           ))}
         </ul>
       )}
+      {error ? (
+        <p role="alert">
+          {error.message}
+          {error.code ? <small> ({error.code})</small> : null}
+        </p>
+      ) : null}
       <ScoreBar score={score} names={names} />
       {agenda.length === 0 ? (
         <p>
@@ -95,7 +111,7 @@ export function TodayScreen() {
                 <RatingControl
                   value={task.percent ?? null}
                   label={name}
-                  onRate={(p) => void rateDayTask(ctx, task.id, p)}
+                  onRate={(p) => void rate(task.id, p)}
                 />
               </li>
             );

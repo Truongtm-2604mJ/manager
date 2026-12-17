@@ -1,3 +1,4 @@
+import { AppError } from '../../../src/core/errors';
 import { act, render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
@@ -192,4 +193,12 @@ test('4a-dev-route #/plan/dev/sample nạp dữ liệu mẫu rồi về Hôm nay
   render(<App services={Promise.resolve(services)} />);
   expect(await screen.findByRole('button', { name: 'Mẫu: Làm việc sâu' })).toBeInTheDocument();
   expect(location.hash).toBe('#/plan/today');
+});
+
+test('NFR-USE-02 đánh giá lỗi thì hiện thông báo trong vùng cảnh báo, không lỗi chưa xử lý', async () => {
+  const { ctx } = await open();
+  vi.spyOn(ctx.store, 'put').mockRejectedValue(new AppError('storage.aborted'));
+  await userEvent.click(screen.getAllByRole('button', { name: /Đánh giá/ })[0]);
+  await userEvent.click(screen.getByRole('button', { name: '75%' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Không lưu được dữ liệu trên máy');
 });
