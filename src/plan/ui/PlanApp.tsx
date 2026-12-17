@@ -1,10 +1,12 @@
 import { signal } from '@preact/signals';
 import { useEffect, useMemo } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
+import { isYmd } from '../../core/util/date';
 import { navigate, route } from '../../core/ui/router';
 import { settings } from '../service/context';
 import { PlanServicesContext, type PlanServices } from './plan-context';
 import { applyTheme } from './theme';
+import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { hasSampleData, loadSampleData } from '../service/sample';
 
@@ -33,6 +35,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
   void version.value;
 
   const path = route.value;
+  const planMatch = /^\/plan\/day\/([^/]+)\/plan$/.exec(path);
+  const planDate = planMatch && isYmd(planMatch[1]) ? planMatch[1] : null;
   const onSettings = path === '/plan/settings';
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
@@ -41,6 +45,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <h1>{t('plan.nav.settings')}</h1>
         ) : path === '/plan/dev/sample' ? (
           <DevSample services={services} />
+        ) : planDate ? (
+          <PlanDayScreen key={planDate} date={planDate} />
         ) : path.startsWith('/plan/day/') ? (
           <h1>
             {path.endsWith('/review') ? t('plan.today.reviewDay') : t('plan.today.planToday')}
