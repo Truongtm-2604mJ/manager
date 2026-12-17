@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import { navigate, route } from '../../../core/ui/router';
 import { addDays, type Ymd } from '../../../core/util/date';
@@ -178,7 +178,12 @@ export function WeekScreen({ openPlan = false }: { openPlan?: boolean }) {
 
   const [planning, setPlanning] = useState(openPlan);
 
+  // Đổi tuần / chu kỳ thì đóng bảng và bỏ gợi ý hoàn tác. Không chạy ở lần dựng đầu: hiệu ứng
+  // đầu có thể đến muộn, sau khi người dùng đã mở bảng, và sẽ đóng nó oan.
+  const lastPath = useRef(path);
   useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
     setUndo(null);
     setPlanning(false);
   }, [path]);
