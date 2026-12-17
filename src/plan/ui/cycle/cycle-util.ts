@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import type { Ymd } from '../../../core/util/date';
 import type { Cycle } from '../../model/types';
 import type { CycleStatus } from '../../service/cycle';
@@ -26,3 +27,6 @@ export function countsText(
     .map(([table, n]) => tr(`plan.cycle.count.${table}`, { n }) ?? `${n} ${table}`)
     .join(', ');
 }
+
+/** Yêu cầu mở biểu mẫu tạo chu kỳ với ngày bắt đầu gợi ý (sau tổng kết chu kỳ); CyclesScreen đọc rồi tự xóa khi gỡ. */
+export const newCycleRequest = signal<Ymd | null>(null);

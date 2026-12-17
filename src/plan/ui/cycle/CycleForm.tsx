@@ -25,17 +25,21 @@ function parseThreshold(s: string): number | null | undefined {
  */
 export function CycleForm({
   cycle,
+  initialStart,
   onSaved,
   onCancel,
 }: {
   cycle?: Cycle;
+  initialStart?: Ymd;
   onSaved(c: Cycle): void;
   onCancel?(): void;
 }) {
   const { ctx } = usePlan();
   const s = settings(ctx);
   const [name, setName] = useState(cycle?.name ?? '');
-  const [start, setStart] = useState<Ymd>(() => (cycle ? cycle.start : suggestStart(ctx)));
+  const [start, setStart] = useState<Ymd>(() =>
+    cycle ? cycle.start : (initialStart ?? suggestStart(ctx)),
+  );
   const [vision, setVision] = useState(cycle?.vision ?? '');
   const [tw, setTw] = useState(cycle?.thresholdWork == null ? '' : String(cycle.thresholdWork));
   const [ts, setTs] = useState(cycle?.thresholdSelf == null ? '' : String(cycle.thresholdSelf));

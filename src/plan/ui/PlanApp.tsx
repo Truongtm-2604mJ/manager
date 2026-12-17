@@ -11,6 +11,7 @@ import { PlanDayScreen } from './PlanDayScreen';
 import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { CycleScreen } from './cycle/CycleScreen';
+import { CycleReviewScreen } from './cycle/CycleReviewScreen';
 import { CyclesScreen } from './cycle/CyclesScreen';
 import { GoalScreen } from './cycle/GoalScreen';
 import { TacticScreen } from './cycle/TacticScreen';
@@ -99,6 +100,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const weekReview = /^\/plan\/week\/[\w-]+\/\d+\/review$/.test(path);
+  const cycleReviewMatch = /^\/plan\/cycle\/([\w-]+)\/review$/.exec(path);
   const cycleMatch = /^\/plan\/cycle\/([\w-]+)$/.exec(path);
   const goalMatch = /^\/plan\/goal\/([\w-]+)$/.exec(path);
   const tacticMatch = /^\/plan\/tactic\/([\w-]+)$/.exec(path);
@@ -120,6 +122,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <WeekScreen />
         ) : path === '/plan/cycles' ? (
           <CyclesScreen />
+        ) : cycleReviewMatch ? (
+          <CycleReviewScreen key={cycleReviewMatch[1]} id={cycleReviewMatch[1]} />
         ) : cycleMatch ? (
           <CycleScreen key={cycleMatch[1]} id={cycleMatch[1]} />
         ) : goalMatch ? (

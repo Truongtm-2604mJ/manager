@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import { navigate } from '../../../core/ui/router';
 import type { Cycle } from '../../model/types';
@@ -6,13 +6,21 @@ import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
-import { fmtDate, SHORT, STATUS_ORDER } from './cycle-util';
+import { fmtDate, newCycleRequest, SHORT, STATUS_ORDER } from './cycle-util';
 
 /** Danh sách chu kỳ theo trạng thái (FR-CYC-01) và nút thêm chu kỳ. */
 export function CyclesScreen() {
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
-  const [adding, setAdding] = useState(false);
+  // Yêu cầu mở tạo chu kỳ từ màn tổng kết: đọc một lần khi mở, xóa khi gỡ màn.
+  const [requested] = useState(() => newCycleRequest.value);
+  const [adding, setAdding] = useState(requested !== null);
+  useEffect(
+    () => () => {
+      newCycleRequest.value = null;
+    },
+    [],
+  );
   const cycles = ctx.store.all<Cycle>('cycles');
   const groups = new Map<CycleStatus, Cycle[]>(STATUS_ORDER.map((k) => [k, []]));
   for (const c of cycles) groups.get(cycleStatus(c, today, false))?.push(c);
@@ -23,6 +31,7 @@ export function CyclesScreen() {
       <h1>{t('plan.cycle.title')}</h1>
       {adding ? (
         <CycleForm
+          initialStart={requested ?? undefined}
           onCancel={() => setAdding(false)}
           onSaved={(c) => {
             setAdding(false);
