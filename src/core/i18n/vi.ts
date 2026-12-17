@@ -14,7 +14,15 @@ export const vi = {
       diary: 'Nhật ký',
       settings: 'Cài đặt',
     },
-    chain: { up: 'Thuộc về', down: 'Mục con' },
+    chain: {
+      up: 'Thuộc về',
+      down: 'Mục con',
+      longGoal: 'Mục tiêu dài hạn',
+      goal: 'Mục tiêu',
+      tactic: 'Nhiệm vụ',
+      weekTask: 'Việc tuần',
+      dayTask: 'Việc ngày',
+    },
     today: {
       cycleWeek: '{name} · Tuần {week}',
       scoreLabel: 'Điểm ngày',
@@ -148,10 +156,6 @@ export const vi = {
     task: {
       close: 'Đóng',
       desc: 'Mô tả',
-      chain: 'Thuộc về',
-      chainWeekTask: 'Việc tuần',
-      chainTactic: 'Nhiệm vụ',
-      chainGoal: 'Mục tiêu',
       comment: 'Nhận xét',
       start: 'Bắt đầu',
       end: 'Kết thúc',

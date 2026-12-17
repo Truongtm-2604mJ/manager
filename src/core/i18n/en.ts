@@ -16,7 +16,15 @@ export const en: Messages = {
       diary: 'Diary',
       settings: 'Settings',
     },
-    chain: { up: 'Belongs to', down: 'Children' },
+    chain: {
+      up: 'Belongs to',
+      down: 'Children',
+      longGoal: 'Long-term goal',
+      goal: 'Goal',
+      tactic: 'Tactic',
+      weekTask: 'Week task',
+      dayTask: 'Day task',
+    },
     today: {
       cycleWeek: '{name} · Week {week}',
       scoreLabel: 'Day score',
@@ -151,10 +159,6 @@ export const en: Messages = {
     task: {
       close: 'Close',
       desc: 'Description',
-      chain: 'Belongs to',
-      chainWeekTask: 'Week task',
-      chainTactic: 'Tactic',
-      chainGoal: 'Goal',
       comment: 'Comment',
       start: 'Start',
       end: 'End',

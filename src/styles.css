@@ -116,17 +116,20 @@ button:disabled {
 
 .bar-item {
   display: flex;
-  flex: 1;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
-  text-decoration: none;
-}
-
-.bar-item {
-  min-width: 60px;
+  min-width: 0;
   padding: 0 2px;
   font-size: 0.8125rem;
   text-align: center;
+  text-decoration: none;
+}
+
+.chain-kind {
+  margin-right: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
 }
 
 .chain-nav ul {

@@ -1,4 +1,4 @@
-import { t } from '../../core/i18n/i18n';
+import { t, type MessageKey } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
 import { todayYmd } from '../../core/util/date';
 import { chainOf, childrenOf, type ChainNode, type ChainTable } from '../service/chain';
@@ -21,6 +21,14 @@ export function chainPath(node: ChainNode, today: string): string | null {
   }
 }
 
+const KIND: Record<ChainTable, MessageKey> = {
+  longGoals: 'plan.chain.longGoal',
+  goals: 'plan.chain.goal',
+  tactics: 'plan.chain.tactic',
+  weekTasks: 'plan.chain.weekTask',
+  dayTasks: 'plan.chain.dayTask',
+};
+
 function Links({ nodes, label, today }: { nodes: ChainNode[]; label: string; today: string }) {
   if (nodes.length === 0) return null;
   return (
@@ -31,6 +39,7 @@ function Links({ nodes, label, today }: { nodes: ChainNode[]; label: string; tod
           const text = n.name || t('plan.today.untitled');
           return (
             <li key={`${n.table}:${n.id}`}>
+              <span class="chain-kind">{t(KIND[n.table])}:</span>
               {path ? (
                 <a
                   class="chain-link"

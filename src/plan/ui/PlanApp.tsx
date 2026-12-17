@@ -85,18 +85,18 @@ export function PlanApp({ services }: { services: PlanServices }) {
         )}
       </section>
       <nav class="bottom-bar" aria-label={t('app.module.plan')}>
-        {TABS.map((tab) => (
+        {TABS.map((item) => (
           <a
-            key={tab.key}
-            href={`#${tab.path}`}
+            key={item.key}
+            href={`#${item.path}`}
             class="bar-item"
-            aria-current={tabOf(path) === tab.key ? 'page' : undefined}
+            aria-current={tab === item.key ? 'page' : undefined}
             onClick={(e) => {
               e.preventDefault();
-              navigate(tab.path);
+              navigate(item.path);
             }}
           >
-            {t(`plan.nav.${tab.key}`)}
+            {t(`plan.nav.${item.key}`)}
           </a>
         ))}
       </nav>

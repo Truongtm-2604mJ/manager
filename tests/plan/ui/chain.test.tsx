@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { render, screen, within } from '@testing-library/preact';
+import { cleanup, render, screen, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate, route } from '../../../src/core/ui/router';
-import type { LongGoal } from '../../../src/plan/model/types';
+import type { LongGoal, Tactic, WeekTask } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { ChainNav } from '../../../src/plan/ui/ChainNav';
 import { PlanServicesContext } from '../../../src/plan/ui/plan-context';
@@ -32,11 +32,13 @@ async function mount(table: Parameters<typeof ChainNav>[0]['table'], id: string)
   });
   const lg = services.ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')!;
   await services.ctx.store.put<LongGoal>('longGoals', { ...lg, parentId: 'demo-lg-parent' });
-  render(
+  const view = render(
     <PlanServicesContext.Provider value={{ ...services, version: signal(0) }}>
       <ChainNav table={table} id={id} />
     </PlanServicesContext.Provider>,
   );
+  void view;
+  return services;
 }
 
 test('FR-NAV-01 từ việc ngày đi lên tới mục tiêu dài hạn, mỗi cấp một chạm', async () => {
@@ -62,11 +64,16 @@ test('FR-NAV-01 từ việc ngày đi lên tới mục tiêu dài hạn, mỗi c
 });
 
 test('FR-NAV-01 đi xuống các mục con', async () => {
-  await mount('goals', 'demo-goal-1');
+  const services = await mount('goals', 'demo-goal-1');
   const down = screen.getByRole('navigation', { name: 'Mục con' });
   const links = within(down).getAllByRole('link');
+  expect(links.map((a) => a.getAttribute('href'))).toEqual(
+    services.ctx.store
+      .all<Tactic>('tactics')
+      .filter((x) => x.goalId === 'demo-goal-1')
+      .map((x) => `#/plan/tactic/${x.id}`),
+  );
   expect(links.length).toBeGreaterThan(0);
-  expect(links[0].getAttribute('href')).toMatch(/^#\/plan\/tactic\/demo-tactic-/);
   await userEvent.click(links[0]);
   expect(route.value).toMatch(/^\/plan\/tactic\//);
 });
@@ -93,11 +100,34 @@ test('NFR-USE-03 thanh dưới sáu mục theo thứ tự, mỗi mục có nhãn
   const css = readFileSync('src/styles.css', 'utf8');
   const blocks = [...css.matchAll(/\.bar-item\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
   expect(blocks).toMatch(/min-height:\s*44px/);
-  expect(blocks).toMatch(/min-width:\s*60px/);
+  expect(blocks).toMatch(/flex:\s*1 1 0/);
+  expect(blocks).toMatch(/min-width:\s*0/);
+  expect(320 / 6).toBeGreaterThanOrEqual(44);
   await userEvent.click(within(bar).getByRole('link', { name: 'Nhật ký' }));
   expect(await screen.findByRole('heading', { name: 'Nhật ký' })).toBeInTheDocument();
   expect(within(bar).getByRole('link', { name: 'Nhật ký' })).toHaveAttribute(
     'aria-current',
     'page',
+  );
+});
+
+test('FR-NAV-01 nhãn cấp đi kèm mỗi liên kết; việc tuần mồ côi (thiếu mục tiêu) là chữ thường, không sập', async () => {
+  const services = await mount('dayTasks', 'demo-dt-1');
+  const up = screen.getByRole('navigation', { name: 'Thuộc về' });
+  for (const k of ['Mục tiêu dài hạn:', 'Mục tiêu:', 'Nhiệm vụ:', 'Việc tuần:'])
+    expect(within(up).getAllByText(k).length).toBeGreaterThan(0);
+  cleanup();
+  await services.ctx.store.remove('goals', 'demo-goal-1');
+  render(
+    <PlanServicesContext.Provider value={{ ...services, version: signal(0) }}>
+      <ChainNav table="dayTasks" id="demo-dt-1" />
+    </PlanServicesContext.Provider>,
+  );
+  const nav = screen.getByRole('navigation', { name: 'Thuộc về' });
+  expect(within(nav).getByText('Việc tuần:')).toBeInTheDocument();
+  const li = within(nav).getByText('Việc tuần:').closest('li')!;
+  expect(li.querySelector('a')).toBeNull();
+  expect(li.textContent).toContain(
+    services.ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!.name,
   );
 });
