@@ -1,7 +1,9 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Area, Goal, Group, LongGoal } from '../../model/types';
+import { settings } from '../../service/context';
 import { saveGoal } from '../../service/goal';
+import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
 
@@ -19,7 +21,7 @@ const show = (n: number | null | undefined): string => (n == null ? '' : String(
 /** Biểu mẫu mục tiêu (FR-GOAL-01). Cha dài hạn là tùy chọn và chỉ liệt kê cùng nhóm; nhóm đã đủ 3 mục tiêu thì nhắc mà vẫn lưu (FR-GOAL-02). */
 export function GoalForm({
   cycleId,
-  group,
+  group: initialGroup,
   goal,
   onSaved,
   onCancel,
@@ -38,8 +40,17 @@ export function GoalForm({
   const [current, setCurrent] = useState(show(goal?.current));
   const [target, setTarget] = useState(show(goal?.target));
   const [unit, setUnit] = useState(goal?.unit ?? '');
-  const [parent, setParent] = useState(goal?.longGoalId ?? '');
-  const [area, setArea] = useState(goal?.areaId ?? '');
+  const [group, setGroup] = useState<Group>(initialGroup);
+  // Chỉ nhận id còn tồn tại: liên kết đã mất (xóa từ máy khác) thì coi như chưa gắn.
+  const [parent, setParent] = useState(
+    goal?.longGoalId && ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
+      ? goal.longGoalId
+      : '',
+  );
+  const [area, setArea] = useState(
+    goal?.areaId && ctx.store.get<Area>('areas', goal.areaId) ? goal.areaId : '',
+  );
+  const [dropped, setDropped] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
@@ -48,6 +59,16 @@ export function GoalForm({
   const others = ctx.store
     .all<Goal>('goals')
     .filter((g) => g.cycleId === cycleId && g.group === group && g.id !== goal?.id).length;
+
+  const changeGroup = (g: Group): void => {
+    setGroup(g);
+    const lg = parent ? ctx.store.get<LongGoal>('longGoals', parent) : undefined;
+    const ar = area ? ctx.store.get<Area>('areas', area) : undefined;
+    const drop = (lg && lg.group !== g) || (ar && ar.group !== g);
+    if (lg && lg.group !== g) setParent('');
+    if (ar && ar.group !== g) setArea('');
+    setDropped(Boolean(drop));
+  };
 
   const submit = async (e: Event): Promise<void> => {
     e.preventDefault();
@@ -85,6 +106,19 @@ export function GoalForm({
   return (
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {others >= 3 ? <p role="note">{t('plan.goal.tooMany', { count: others })}</p> : null}
+      {goal ? (
+        <label class="field">
+          {t('plan.goal.group')}
+          <select value={group} onChange={(e) => changeGroup(text(e) as Group)}>
+            {GROUPS.map((g) => (
+              <option key={g} value={g}>
+                {settings(ctx).groupNames[g]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {dropped ? <p role="note">{t('plan.goal.droppedParent')}</p> : null}
       <label class="field">
         {t('plan.goal.name')}
         <input value={name} onInput={(e) => setName(text(e))} />

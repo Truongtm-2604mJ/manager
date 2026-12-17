@@ -183,6 +183,7 @@ export const vi = {
       targetValue: 'Giá trị đích',
       unit: 'Đơn vị',
       parent: 'Mục tiêu dài hạn',
+      droppedParent: 'Mục tiêu dài hạn đã gỡ vì khác nhóm.',
       parentNone: 'Chưa gắn',
       area: 'Lĩnh vực',
       areaNone: 'Không chọn',

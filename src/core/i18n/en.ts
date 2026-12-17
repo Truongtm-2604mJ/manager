@@ -185,6 +185,7 @@ export const en: Messages = {
       targetValue: 'Target value',
       unit: 'Unit',
       parent: 'Long-term goal',
+      droppedParent: 'Long-term goal removed because it is in another group.',
       parentNone: 'Not linked',
       area: 'Area',
       areaNone: 'None',

@@ -207,3 +207,60 @@ test('FR-TACT-02 tạm dừng và tiếp tục', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Hoàn tác' }));
   await screen.findByRole('heading', { name: 'Mẫu: Làm việc sâu', level: 1 });
 });
+
+test('FR-TACT-01 xóa giờ bắt đầu và kết thúc của nhiệm vụ', async () => {
+  const { ctx } = await open('/plan/tactic/demo-tactic-w1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa nhiệm vụ' }));
+  await userEvent.type(screen.getByLabelText('Giờ bắt đầu'), '08:00');
+  await userEvent.type(screen.getByLabelText('Giờ kết thúc'), '09:00');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Tactic>('tactics', 'demo-tactic-w1')).toMatchObject({
+      start: '08:00',
+      end: '09:00',
+    }),
+  );
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa nhiệm vụ' }));
+  await userEvent.clear(screen.getByLabelText('Giờ bắt đầu'));
+  await userEvent.clear(screen.getByLabelText('Giờ kết thúc'));
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() => {
+    const x = ctx.store.get<Tactic>('tactics', 'demo-tactic-w1')!;
+    expect(x.start).toBeUndefined();
+    expect(x.end).toBeUndefined();
+  });
+});
+
+test('FR-GOAL-01 đổi nhóm mục tiêu gỡ cha khác nhóm và báo', async () => {
+  const { ctx } = await open('/plan/goal/demo-goal-1'); // work, cha demo-lg-work
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu' }));
+  await userEvent.selectOptions(screen.getByLabelText('Nhóm'), 'Bản thân');
+  expect((await screen.findByRole('note')).textContent).toMatch(/khác nhóm/);
+  expect((screen.getByLabelText('Mục tiêu dài hạn') as HTMLSelectElement).value).toBe('');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() => expect(ctx.store.get<Goal>('goals', 'demo-goal-1')!.group).toBe('self'));
+  expect(ctx.store.get<Goal>('goals', 'demo-goal-1')!.longGoalId).toBeUndefined();
+});
+
+test('FR-GOAL-06 cha đã mất thì hiện Chưa gắn và vẫn lưu được', async () => {
+  const { ctx } = await open('/plan/goal/demo-goal-1');
+  await screen.findByRole('heading', { name: 'Mẫu: Hoàn thành dự án A', level: 1 });
+  await ctx.store.remove('longGoals', 'demo-lg-work');
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu' }));
+  expect((screen.getByLabelText('Mục tiêu dài hạn') as HTMLSelectElement).value).toBe('');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await screen.findByRole('button', { name: 'Sửa mục tiêu' });
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('FR-CYC-06 màn nhiệm vụ chỉ xem khi chu kỳ đã kết thúc', async () => {
+  await open('/plan/cycle/demo-cycle');
+  await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc chu kỳ' }));
+  await screen.findByRole('button', { name: 'Mở lại' });
+  navigate('/plan/tactic/demo-tactic-w1');
+  await screen.findByRole('heading', { name: 'Mẫu: Làm việc sâu', level: 1 });
+  expect(screen.getByRole('status', { name: '' }).textContent).toMatch(/chỉ xem/);
+  for (const name of ['Sửa nhiệm vụ', 'Tạm dừng', 'Tiếp tục', 'Xóa nhiệm vụ']) {
+    expect(screen.queryByRole('button', { name })).toBeNull();
+  }
+});

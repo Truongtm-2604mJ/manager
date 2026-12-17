@@ -61,8 +61,8 @@ export function TacticForm({
         priority,
         days,
         sessions: sv === '' ? null : Number(sv),
-        ...(start ? { start: start as Hm } : {}),
-        ...(end ? { end: end as Hm } : {}),
+        start: start ? (start as Hm) : null,
+        end: end ? (end as Hm) : null,
         notify,
       });
       setError(null);

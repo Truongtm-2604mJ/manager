@@ -63,6 +63,17 @@ describe('tactic', () => {
     expect(hi.priority).toBe('high');
   });
 
+  it('FR-TACT-01 giờ bỏ trống thì giữ, null thì xóa', async () => {
+    const { ctx, goal } = await setup();
+    const base = { goalId: goal.id, name: 'T', fromWeek: 1, toWeek: 2 };
+    const t1 = await saveTactic(ctx, { ...base, start: '08:00', end: '09:00' });
+    const kept = await saveTactic(ctx, { ...base, id: t1.id });
+    expect(kept).toMatchObject({ start: '08:00', end: '09:00' });
+    const cleared = await saveTactic(ctx, { ...base, id: t1.id, start: null, end: null });
+    expect(cleared.start).toBeUndefined();
+    expect(cleared.end).toBeUndefined();
+  });
+
   it('FR-TACT-02 tạm dừng', async () => {
     const { ctx, goal } = await setup();
     const t = await saveTactic(ctx, { goalId: goal.id, name: 'T', fromWeek: 1, toWeek: 4 });

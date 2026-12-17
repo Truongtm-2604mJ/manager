@@ -18,8 +18,9 @@ export interface TacticInput {
   priority?: Priority;
   days?: Weekday[];
   sessions?: number | null;
-  start?: Hm;
-  end?: Hm;
+  /** Bỏ trống = giữ nguyên; `null` = xóa giờ. */
+  start?: Hm | null;
+  end?: Hm | null;
   active?: boolean;
   notify?: Notify;
 }
@@ -56,8 +57,8 @@ export async function saveTactic(ctx: PlanCtx, input: TacticInput): Promise<Tact
     sessions: input.sessions === undefined ? (cur?.sessions ?? null) : input.sessions,
     active: input.active ?? cur?.active ?? true,
   };
-  const start = input.start ?? cur?.start;
-  const end = input.end ?? cur?.end;
+  const start = input.start === undefined ? cur?.start : (input.start ?? undefined);
+  const end = input.end === undefined ? cur?.end : (input.end ?? undefined);
   const notify = input.notify ?? cur?.notify;
   if (start) next.start = start;
   if (end) next.end = end;

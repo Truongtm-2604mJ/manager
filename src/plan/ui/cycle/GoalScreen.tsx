@@ -94,7 +94,9 @@ function CurrentUpdate({ goal }: { goal: Goal }) {
 function Relink({ goal }: { goal: Goal }) {
   const { ctx } = usePlan();
   const { notice, run, busy } = useRun();
-  const [parent, setParent] = useState(goal.longGoalId ?? '');
+  const [parent, setParent] = useState(
+    goal.longGoalId && ctx.store.get<LongGoal>('longGoals', goal.longGoalId) ? goal.longGoalId : '',
+  );
   const options = ctx.store.all<LongGoal>('longGoals').filter((l) => l.group === goal.group);
   return (
     <div>
