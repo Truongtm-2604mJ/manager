@@ -272,6 +272,7 @@ button,
 }
 
 .field input,
+.field select,
 .field textarea {
   min-height: 44px;
   font: inherit;
@@ -279,10 +280,42 @@ button,
 
 .field-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
 }
 
 button.danger {
   color: #b91c1c;
+}
+
+.field-row .field {
+  flex: 1 1 96px;
+  min-width: 0;
+}
+
+.suggestions {
+  list-style: none;
+  padding: 0;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  flex: 1;
+}
+
+.suggestion input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+
+.day-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
 }

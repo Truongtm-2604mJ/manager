@@ -117,7 +117,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
               const label = `${s.start}–${s.end} ${nameOf(s.weekTaskId)}`;
               return (
                 <li key={s.weekTaskId} class="task-row">
-                  <label>
+                  <label class="suggestion">
                     <input
                       type="checkbox"
                       checked={!off.has(s.weekTaskId)}

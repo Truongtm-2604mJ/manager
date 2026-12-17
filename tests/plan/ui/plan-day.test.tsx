@@ -160,3 +160,17 @@ test('FR-DAY-01 việc đã có của ngày đó hiện dưới đề xuất, s�
   await waitFor(() => expect(ctx.store.get('dayTasks', 'demo-dt-1')).toBeUndefined());
   void saveDayTask;
 });
+
+test('NFR-USE-03 vùng chạm: cả dòng đề xuất là nhãn, ô chọn việc tuần và ưu tiên nằm trong .field (min-height 44px ở CSS)', async () => {
+  await open('/plan/day/2026-06-18/plan');
+  const box = (await screen.findAllByRole('checkbox'))[0];
+  expect(box.closest('label')).toHaveClass('suggestion');
+  expect(box.closest('ul')).toHaveClass('suggestions');
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm việc' }));
+  for (const name of ['Việc tuần', 'Ưu tiên']) {
+    expect(screen.getByLabelText(name).closest('label')).toHaveClass('field');
+  }
+  const css = (await import('node:fs')).readFileSync('src/styles.css', 'utf8');
+  expect(css).toMatch(/\.field select,[\s\S]*?min-height: 44px/);
+  expect(css).toMatch(/\.suggestion \{[^}]*min-height: 44px/);
+});
