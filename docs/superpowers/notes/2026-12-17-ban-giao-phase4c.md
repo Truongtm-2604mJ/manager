@@ -7,7 +7,8 @@ Ghi lại để làm tiếp ở máy khác. Sổ theo dõi `.superpowers/sdd/...
 - **Phase 4a và 4b:** xong, đã gộp vào `main`.
 - **Phase 4c (nhắc việc):** xong cả 5 task trên nhánh `phase4c`. Đã push nhánh nhưng **chưa gộp vào `main`**.
   - Kiểm tra lần cuối: 706 test, 33 test trình duyệt (Chromium và Firefox), format, lint, typecheck và quét bí mật đều qua.
-- **Còn lại của 4c:** review cuối phase (model chính, theo mục Review Focus 1–5 của kế hoạch), một đợt sửa, gộp `phase4c` vào `main`, rồi phát hành APK để thử trên điện thoại.
+- **Review cuối phase:** đã xong (Review Focus 1–5 đều đạt), đợt sửa đã làm trên nhánh `phase4c`.
+- **Còn lại của 4c:** gộp `phase4c` vào `main`, rồi phát hành APK để thử trên điện thoại.
 - **Tài liệu:**
   - thiết kế: `docs/superpowers/specs/2026-12-17-phase4c-reminders-design.md`;
   - kế hoạch: `docs/superpowers/plans/2026-12-17-v2-phase4c-reminders.md`.
@@ -38,12 +39,13 @@ Ghi lại để làm tiếp ở máy khác. Sổ theo dõi `.superpowers/sdd/...
 
 ## Việc phải làm trước khi gộp (review cuối)
 
-- **Gửi thử bị treo khi trình duyệt không trả lời.** Nếu quyền đang "chưa cho phép" và trình duyệt không bao giờ trả lời yêu cầu quyền (thấy ở Firefox headless), bấm "Gửi thử" sẽ treo mà không báo gì. Cần thêm giới hạn thời gian và một câu báo.
-- **Các điểm nhỏ còn để lại:**
-  - Mã nhắc là băm 31 bit, không xử lý trùng mã. Khả năng trùng khoảng 5e-6 với 150 nhắc.
-  - Khi hẹn lỗi, trạng thái vẫn giữ số nhắc cũ.
+- **Đã sửa:** Gửi thử bị treo khi trình duyệt không trả lời. Xin quyền nay có hạn 10 giây (web và Android); hết giờ thì hiện dòng "bị chặn". Ngoài ra, cấp quyền, gửi thử thành công và mở cài đặt báo thức chính xác đều hẹn lại nhắc ngay.
+  - Mô tả lỗi ban đầu: Nếu quyền đang "chưa cho phép" và trình duyệt không bao giờ trả lời yêu cầu quyền (thấy ở Firefox headless), bấm "Gửi thử" sẽ treo mà không báo gì. Cần thêm giới hạn thời gian và một câu báo.
+- **Các điểm nhỏ (ba điểm đầu và dòng "bị chặn" đã sửa):**
+  - Đã sửa: mã nhắc trùng thì giữ khóa đến trước, bỏ khóa sau. (Trước đó: băm 31 bit, không xử lý trùng mã.) Khả năng trùng khoảng 5e-6 với 150 nhắc.
+  - Đã sửa: khi hẹn lỗi, số đã hẹn về 0.
   - Các test giao diện để lại bộ hẹn giờ nhắc chạy (vô hại).
-  - Dòng "bị chặn" là chữ thường, trình đọc màn hình không đọc lên.
+  - Đã sửa: dòng "bị chặn" có `role="status"`.
 - **Review Focus của kế hoạch:**
   - việc dời, đánh giá hoặc xóa thì không còn nhắc;
   - qua nửa đêm;
