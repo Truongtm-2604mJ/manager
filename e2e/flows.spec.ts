@@ -73,8 +73,63 @@ test('FR-REV-02 hoàn tất tổng kết ngày', async ({ page }) => {
   await page.getByLabel('Ghi chú').fill('Không có');
   await page.getByRole('button', { name: 'Hoàn tất' }).click();
   await expect(page.getByRole('status')).toHaveText('Đã tổng kết');
-  await page.getByRole('link', { name: 'Hôm nay', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Kế hoạch' })
+    .getByRole('link', { name: 'Hôm nay', exact: true })
+    .click();
   await expect(page.getByRole('link', { name: 'Đã tổng kết' })).toBeVisible();
+});
+
+test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đặt; đường dẫn sâu vẫn tới được', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  const bar = page.getByRole('navigation', { name: 'Module' });
+  await bar.getByRole('link', { name: /Chi tiêu/ }).click();
+  await expect(page).toHaveURL(/#\/finance$/);
+  await bar.getByRole('link', { name: /Kế hoạch/ }).click();
+  await expect(page).toHaveURL(/#\/plan\/today$/);
+  await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/settings$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  await page.goto('/#/plan/week/demo-cycle/13');
+  await expect(page.getByText('Tuần 13 · Tổng kết').first()).toBeVisible();
+  const pills = page.getByRole('navigation', { name: 'Kế hoạch' });
+  await expect(pills.getByRole('link', { name: 'Tuần', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await pills.getByRole('link', { name: '12 tuần' }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycles$/);
+});
+
+test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ['#/plan/today', '#/plan/week', '#/plan/diary']) {
+    await page.goto('/' + path);
+    await expect(page.getByRole('navigation', { name: 'Kế hoạch' })).toBeVisible();
+    const m = await page.evaluate(() => {
+      const strip = document.querySelector('.subtabs') as HTMLElement;
+      const bar = document.querySelector('.bottom-bar') as HTMLElement;
+      const last = document.querySelector('.version') as HTMLElement;
+      return {
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        scrolls: strip.scrollWidth > strip.clientWidth,
+        overflowX: getComputedStyle(strip).overflowX,
+        barTop: bar.getBoundingClientRect().top,
+        lastBottom:
+          (window.scrollTo(0, document.body.scrollHeight),
+          last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(last).paddingBottom)),
+      };
+    });
+    expect(m.page).toBeLessThanOrEqual(0);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowX).toBe('auto');
+    expect(m.lastBottom).toBeLessThanOrEqual(m.barTop + 0.5);
+  }
 });
 
 test('4a-khóa tab: trang thứ hai cùng trình duyệt thấy thông báo, đóng trang đầu thì trang hai mở', async ({

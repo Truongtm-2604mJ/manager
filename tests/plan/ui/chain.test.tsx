@@ -87,7 +87,7 @@ test('FR-NAV-01 việc tuần dẫn tới việc ngày: hôm nay mở Hôm nay, 
   expect(hrefs.some((h) => /^#\/plan\/day\/\d{4}-\d{2}-\d{2}\/plan$/.test(h ?? ''))).toBe(true);
 });
 
-test('NFR-USE-03 thanh dưới sáu mục theo thứ tự, mỗi mục có nhãn chữ và ≥ 44 px', async () => {
+test('NFR-USE-03 thẻ con năm mục theo thứ tự, mỗi mục có nhãn chữ và ≥ 44 px', async () => {
   const services = await memoryServices(now);
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { name: 'Hôm nay' });
@@ -96,13 +96,11 @@ test('NFR-USE-03 thanh dưới sáu mục theo thứ tự, mỗi mục có nhãn
     within(bar)
       .getAllByRole('link')
       .map((a) => a.textContent),
-  ).toEqual(['Hôm nay', 'Tuần', 'Chu kỳ', 'Cuộc sống', 'Nhật ký', 'Cài đặt']);
+  ).toEqual(['Hôm nay', 'Tuần', '12 tuần', 'Cuộc sống', 'Nhật ký']);
   const css = readFileSync('src/styles.css', 'utf8');
-  const blocks = [...css.matchAll(/\.bar-item\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
+  const blocks = [...css.matchAll(/\.subtab\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
   expect(blocks).toMatch(/min-height:\s*44px/);
-  expect(blocks).toMatch(/flex:\s*1 1 0/);
-  expect(blocks).toMatch(/min-width:\s*0/);
-  expect(320 / 6).toBeGreaterThanOrEqual(44);
+  expect(blocks).toMatch(/min-width:\s*44px/);
   await userEvent.click(within(bar).getByRole('link', { name: 'Nhật ký' }));
   expect(await screen.findByRole('heading', { name: 'Nhật ký' })).toBeInTheDocument();
   expect(within(bar).getByRole('link', { name: 'Nhật ký' })).toHaveAttribute(

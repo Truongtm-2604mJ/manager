@@ -312,7 +312,7 @@ test('FR-SET-04 đổi ngôn ngữ cập nhật giao diện ngay, không tải l
   localStorage.clear();
   await open();
   await userEvent.click(screen.getByRole('button', { name: 'English' }));
-  expect(screen.getByRole('tab', { name: 'Plan' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Plan/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('lang', 'vi');
   expect(localStorage.getItem('manager.lang')).toBe('en');

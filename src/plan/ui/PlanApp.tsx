@@ -30,20 +30,23 @@ function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
   if (!st.connected) return null;
   const kind = st.running ? 'running' : st.status?.lastError ? 'error' : 'idle';
   return (
-    <p class={`sync-indicator sync-${kind}`} data-testid="sync-indicator" role="status">
+    <span
+      class={`pill sync-indicator sync-${kind} ${kind === 'idle' || kind === 'running' ? 'on' : 'off'}`}
+      data-testid="sync-indicator"
+      role="status"
+    >
       {t(`plan.settings.status.indicator.${kind}`)}
-    </p>
+    </span>
   );
 }
 
 type TabKey = 'today' | 'week' | 'cycles' | 'life' | 'diary' | 'settings';
-const TABS: { key: TabKey; path: string }[] = [
+const TABS: { key: Exclude<TabKey, 'settings'>; path: string }[] = [
   { key: 'today', path: '/plan/today' },
   { key: 'week', path: '/plan/week' },
   { key: 'cycles', path: '/plan/cycles' },
   { key: 'life', path: '/plan/life' },
   { key: 'diary', path: '/plan/diary' },
-  { key: 'settings', path: '/plan/settings' },
 ];
 
 /** Thẻ đang sáng theo đường dẫn; màn con (mục tiêu, nhiệm vụ…) thuộc thẻ cha của nó. */
@@ -52,7 +55,7 @@ function tabOf(path: string): TabKey {
   if (/^\/plan\/(cycles?|goal|tactic)(\/|$)/.test(path)) return 'cycles';
   if (/^\/plan\/(life|longgoal)(\/|$)/.test(path)) return 'life';
   if (/^\/plan\/diary(\/|$)/.test(path)) return 'diary';
-  if (path === '/plan/settings') return 'settings';
+  if (/^\/plan\/settings(\/|$)/.test(path)) return 'settings';
   return 'today';
 }
 
@@ -116,8 +119,40 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const tab = tabOf(path);
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
+      <div class="top" role="banner">
+        <div class="top-title">
+          <span class="app-title">
+            {t('app.title')} · {t('app.module.plan')}
+          </span>
+          <SyncIndicator runner={services.runner} />
+        </div>
+        <button
+          type="button"
+          class="gear"
+          aria-label={t('plan.nav.settings')}
+          aria-current={tab === 'settings' ? 'page' : undefined}
+          onClick={() => navigate('/plan/settings')}
+        >
+          <span aria-hidden="true">⚙</span>
+        </button>
+      </div>
+      <nav class="subtabs" aria-label={t('app.module.plan')}>
+        {TABS.map((item) => (
+          <a
+            key={item.key}
+            href={`#${item.path}`}
+            class="subtab"
+            aria-current={tab === item.key ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(item.path);
+            }}
+          >
+            {t(`plan.nav.${item.key}`)}
+          </a>
+        ))}
+      </nav>
       <section class="plan">
-        <SyncIndicator runner={services.runner} />
         {onSettings ? (
           <SettingsScreen />
         ) : planDate ? (
@@ -165,22 +200,6 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <TodayScreen />
         )}
       </section>
-      <nav class="bottom-bar" aria-label={t('app.module.plan')}>
-        {TABS.map((item) => (
-          <a
-            key={item.key}
-            href={`#${item.path}`}
-            class="bar-item"
-            aria-current={tab === item.key ? 'page' : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate(item.path);
-            }}
-          >
-            {t(`plan.nav.${item.key}`)}
-          </a>
-        ))}
-      </nav>
     </PlanServicesContext.Provider>
   );
 }

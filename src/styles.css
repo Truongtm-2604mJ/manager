@@ -111,30 +111,95 @@ button:disabled {
   min-height: 100vh;
   max-width: 640px;
   margin: 0 auto;
+  overflow-x: hidden;
 }
 
-.tabs {
+.top {
   display: flex;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px 0;
 }
 
-.tab {
-  flex: 1;
-  padding: 0 12px;
-  background: none;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  cursor: pointer;
+.top-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
 }
 
-.tab[aria-selected='true'] {
+.app-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pill {
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.pill.on {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.pill.off {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.gear {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.25rem;
+}
+
+.gear[aria-current='page'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.subtabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 0;
+  overflow-x: auto;
+}
+
+.subtab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.subtab[aria-current='page'] {
   font-weight: 600;
-  border-bottom-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent);
 }
 
 .content {
   flex: 1;
-  padding: 16px 16px 72px;
+  padding: 16px 16px 80px;
   overflow-wrap: anywhere;
 }
 
@@ -148,11 +213,13 @@ button:disabled {
   margin: 0 auto;
   background: var(--surface);
   border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .bar-item {
   display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   min-width: 0;
@@ -187,6 +254,11 @@ button:disabled {
 .bar-item[aria-current='page'] {
   font-weight: 600;
   color: var(--accent);
+}
+
+.bar-icon {
+  font-size: 1.25rem;
+  line-height: 1.1;
 }
 
 .version {
@@ -507,14 +579,7 @@ button.primary:disabled {
   padding: 0 8px;
 }
 
-.sync-indicator {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
 .sync-error {
-  color: var(--fg);
   font-weight: 600;
 }
 

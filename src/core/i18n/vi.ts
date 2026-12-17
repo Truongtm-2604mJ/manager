@@ -1,5 +1,7 @@
 export const vi = {
   app: {
+    title: 'Quản lý',
+    moduleNav: 'Module',
     module: { plan: 'Kế hoạch', finance: 'Chi tiêu' },
     waiting: 'Manager đang mở ở tab khác',
     loading: 'Đang mở…',
@@ -9,7 +11,7 @@ export const vi = {
     nav: {
       today: 'Hôm nay',
       week: 'Tuần',
-      cycles: 'Chu kỳ',
+      cycles: '12 tuần',
       life: 'Cuộc sống',
       diary: 'Nhật ký',
       settings: 'Cài đặt',
