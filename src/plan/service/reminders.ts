@@ -57,9 +57,14 @@ export function planReminders(ctx: PlanCtx, now: Date): Reminder[] {
   const from = todayYmd(now);
   const last = addDays(from, REMINDER_DAYS - 1);
   const out: Reminder[] = [];
+  const used = new Set<number>();
   const add = (key: string, at: Date, title: string, body: string, route: string): void => {
     if (at.getTime() <= now.getTime()) return;
-    out.push({ id: reminderId(key), key, at, title, body, route });
+    // Hai khóa trùng mã 31 bit sẽ ghi đè nhau trong hệ thống: giữ khóa đến trước, bỏ khóa sau.
+    const id = reminderId(key);
+    if (used.has(id)) return;
+    used.add(id);
+    out.push({ id, key, at, title, body, route });
   };
 
   for (const d of ctx.store.all<DayTask>('dayTasks')) {

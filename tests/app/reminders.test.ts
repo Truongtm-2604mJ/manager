@@ -129,6 +129,19 @@ test('FR-NOTI-08 bấm thông báo mở đúng màn hình', async () => {
   expect(route.value).toBe('/plan/day/2026-01-06/plan');
 });
 
+test('4c-lỗi sau một lần hẹn tốt thì số đã hẹn về 0', async () => {
+  const { ctx, notifier } = await env();
+  const h = startReminders({ ctx, notifier, now: clock });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(h.status.value.scheduled).toBe(1);
+  notifier.replaceAll = async () => {
+    throw new Error('boom');
+  };
+  await h.refresh();
+  expect(h.status.value).toMatchObject({ scheduled: 0, next: null, error: 'notify.failed' });
+  h.stop();
+});
+
 test('4c-lỗi khi hẹn không ném ra, ghi vào trạng thái', async () => {
   const { ctx, notifier } = await env();
   const spy = vi.spyOn(console, 'error');
@@ -141,6 +154,8 @@ test('4c-lỗi khi hẹn không ném ra, ghi vào trạng thái', async () => {
   const h = startReminders({ ctx, notifier, now: clock });
   await vi.advanceTimersByTimeAsync(0);
   expect(h.status.value.error).toBe('notify.failed');
+  // lần hẹn trước đã bị hủy trước khi lỗi, nên không còn nhắc nào đang hẹn
+  expect(h.status.value).toMatchObject({ scheduled: 0, next: null });
   await expect(h.refresh()).resolves.toBeUndefined();
   fail = false;
   await h.refresh();

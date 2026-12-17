@@ -200,6 +200,20 @@ describe('reminders', () => {
     );
   });
 
+  it('4c-hai khóa trùng mã 31 bit thì giữ khóa đầu, bỏ khóa sau, mã không lặp', async () => {
+    // day:c208110 và day:c954632 cùng băm ra 1609853805.
+    expect(reminderId('day:c208110')).toBe(reminderId('day:c954632'));
+    const { ctx, wt, task } = await withTask('14:00');
+    await ctx.store.put<DayTask>('dayTasks', { ...task, id: 'c208110', start: '14:00' });
+    await ctx.store.put<DayTask>('dayTasks', { ...task, id: 'c954632', start: '15:00' });
+    await ctx.store.trash('dayTasks', task.id);
+    void wt;
+    const list = planReminders(ctx, NOW);
+    const ids = list.map((r) => r.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(list.map((r) => r.key)).toEqual(['day:c208110']);
+  });
+
   it('4c-mã nhắc ổn định, dương, khác 0', () => {
     expect(reminderId('day:abc')).toBe(reminderId('day:abc'));
     expect(reminderId('day:abc')).not.toBe(reminderId('day:abd'));

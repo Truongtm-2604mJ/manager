@@ -48,7 +48,8 @@ export function startReminders(opts: {
     } catch (e) {
       if (stopped) return;
       const code = e instanceof Error && 'code' in e ? String((e as { code: unknown }).code) : '';
-      status.value = { ...status.value, error: code || 'notify.failed' };
+      // Bản Android đã hủy các lần hẹn cũ trước khi lỗi, nên không còn nhắc nào đang hẹn.
+      status.value = { scheduled: 0, next: null, error: code || 'notify.failed' };
     }
   }
 
