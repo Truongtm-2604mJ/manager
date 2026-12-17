@@ -455,6 +455,13 @@ test('FR-REV-04 từ tuần 13 vào tổng kết chu kỳ', async ({ page }) => 
   await page.goto('/#/plan/week/demo-cycle/13');
   await expect(page.getByText('Tuần 13 · Tổng kết').first()).toBeVisible();
   await expect(page.getByText('Tuần 13/12')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lên kế hoạch tuần' }).click();
+  const panel = page.getByRole('region', { name: 'Lên kế hoạch tuần 13' });
+  await expect(panel).toBeVisible();
+  await panel.getByRole('combobox', { name: 'Nhiệm vụ 12 tuần' }).selectOption({ index: 1 });
+  await panel.getByRole('button', { name: 'Thêm vào danh sách' }).click();
+  await panel.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu 1 việc tuần.')).toBeVisible();
   await page.getByRole('link', { name: 'Tổng kết chu kỳ' }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\/demo-cycle\/review$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chu kỳ' })).toBeVisible();

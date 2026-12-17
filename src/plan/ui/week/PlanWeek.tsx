@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Hm } from '../../../core/util/time';
 import type { Goal, Priority, Tactic, Weekday } from '../../model/types';
+import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { saveWeekTasks, suggestWeek } from '../../service/week';
 import { errorText } from '../errors';
@@ -203,7 +204,9 @@ export function PlanWeek({
         </p>
       ) : null}
       {rows.length === 0 ? (
-        <p>{t('plan.week.noSuggestions')}</p>
+        week === REVIEW_WEEK ? null : (
+          <p>{t('plan.week.noSuggestions')}</p>
+        )
       ) : (
         <ul class="suggestions">
           {rows.map((r) => (

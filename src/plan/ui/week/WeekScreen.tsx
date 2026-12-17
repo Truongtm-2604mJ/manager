@@ -256,7 +256,7 @@ export function WeekScreen() {
         </div>
       ) : null}
       <NoticeView notice={notice} />
-      {planning && ref_.week !== REVIEW_WEEK ? (
+      {planning ? (
         <PlanWeek
           key={`plan:${ref_.cycleId}/${ref_.week}`}
           cycleId={ref_.cycleId}
@@ -267,7 +267,7 @@ export function WeekScreen() {
             setNotice({ text: t('plan.week.planSaved', { count }), ok: true });
           }}
         />
-      ) : ref_.week === REVIEW_WEEK ? null : (
+      ) : (
         <button type="button" class="primary" onClick={() => setPlanning(true)}>
           {t('plan.week.planWeek')}
         </button>

@@ -215,13 +215,30 @@ test('FR-WEEK-05 tuần 13 hiện "Tuần 13 · Tổng kết", không có đề 
   expect(screen.getAllByText('Tuần 13 · Tổng kết').length).toBeGreaterThan(0);
   expect(screen.queryByText(/Tuần 13\/12/)).toBeNull();
   expect(screen.queryByRole('link', { name: 'Tổng kết tuần' })).toBeNull();
-  expect(screen.queryByRole('button', { name: /Lên kế hoạch tuần/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeDisabled();
   const link = screen.getByRole('link', { name: 'Tổng kết chu kỳ' });
   expect(link).toHaveAttribute('href', '#/plan/cycle/demo-cycle/review');
   await userEvent.click(link);
   expect(location.hash).toBe('#/plan/cycle/demo-cycle/review');
   expect(services.ctx).toBeTruthy();
+});
+
+test('FR-WEEK-02 tuần 13 vẫn mở bảng kế hoạch, thêm tay việc tuần và lưu; không có phần đề xuất', async () => {
+  const user = userEvent.setup();
+  const { ctx } = await open('/plan/week/demo-cycle/13');
+  await user.click(screen.getByRole('button', { name: 'Lên kế hoạch tuần' }));
+  const panel = await screen.findByRole('region', { name: 'Lên kế hoạch tuần 13' });
+  expect(within(panel).queryByText(/đề xuất/i)).toBeNull();
+  const t0 = ctx.store.all<Tactic>('tactics')[0];
+  await user.selectOptions(
+    within(panel).getByRole('combobox', { name: 'Nhiệm vụ 12 tuần' }),
+    t0.id,
+  );
+  await user.click(within(panel).getByRole('button', { name: 'Thêm vào danh sách' }));
+  await user.click(within(panel).getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.all<WeekTask>('weekTasks').filter((w) => w.week === 13)).toHaveLength(1),
+  );
 });
 
 test('FR-WEEK-05 từ tuần 12 bấm Tuần sau sang tuần 13', async () => {
