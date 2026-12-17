@@ -689,4 +689,5 @@ button.primary:disabled {
   width: 2px;
   margin-left: -1px;
   background: var(--fg);
+  box-shadow: 0 0 0 1px var(--surface);
 }

@@ -14,8 +14,9 @@ const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaE
 function parseThreshold(s: string): number | null | undefined {
   const v = s.trim().replace(',', '.');
   if (v === '') return null;
+  if (!/^\d+([.]\d+)?$/.test(v)) return undefined;
   const n = Number(v);
-  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined;
+  return n >= 0 && n <= 100 ? n : undefined;
 }
 
 /**

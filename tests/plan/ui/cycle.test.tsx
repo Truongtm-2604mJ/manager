@@ -165,3 +165,58 @@ test('FR-STAT-02 bảng 12 tuần có thanh và vạch ngưỡng, đạt / chưa
   });
   expect(measured).toBeGreaterThan(0);
 });
+
+test('FR-CYC-02 đổi ngày bắt đầu sang ngày giữa tuần thì hỏi giữ hay lùi, rồi mới hỏi số việc', async () => {
+  const { ctx } = await open('/plan/cycle/demo-cycle');
+  const input =
+    (await screen.findByRole('heading', { level: 1 })) &&
+    (document.querySelector('.start-change input[type="date"]') as HTMLInputElement);
+  await userEvent.clear(input);
+  await userEvent.type(input, '2026-06-10'); // thứ Tư
+  await userEvent.click(screen.getByRole('button', { name: 'Đổi ngày bắt đầu' }));
+  expect(screen.queryByText(/sẽ dời/)).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Lùi về đầu tuần' }));
+  expect(screen.getByText(/sẽ dời \d+ việc ngày/)).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Đổi ngày và dời việc' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.start).toBe('2026-06-08'),
+  );
+});
+
+test('FR-CYC-02 đổi ngày bắt đầu: giữ ngày giữa tuần được; hủy ở bước xác nhận không đổi gì', async () => {
+  const { ctx } = await open('/plan/cycle/demo-cycle');
+  const before = JSON.stringify(ctx.store.all<DayTask>('dayTasks'));
+  const input =
+    (await screen.findAllByRole('heading')) &&
+    (document.querySelector('.start-change input[type="date"]') as HTMLInputElement);
+  await userEvent.clear(input);
+  await userEvent.type(input, '2026-06-10');
+  await userEvent.click(screen.getByRole('button', { name: 'Đổi ngày bắt đầu' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Giữ ngày này' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.start).toBe('2026-06-01');
+  expect(JSON.stringify(ctx.store.all<DayTask>('dayTasks'))).toBe(before);
+});
+
+test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc định', async () => {
+  const { ctx } = await open('/plan/cycle/demo-cycle');
+  const field = await screen.findByLabelText(/Ngưỡng đạt .*Công việc/);
+  for (const bad of ['abc', '150', '0x10', '1e1', '-5']) {
+    await userEvent.clear(field);
+    await userEvent.type(field, bad);
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/từ 0 đến 100/);
+    expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBeNull();
+  }
+  await userEvent.clear(field);
+  await userEvent.type(field, '75,5');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBe(75.5),
+  );
+  await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Công việc/));
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBeNull(),
+  );
+});

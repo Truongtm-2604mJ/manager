@@ -6,6 +6,7 @@ import type { Cycle, Goal } from '../../model/types';
 import { countDescendants, restoreCascade } from '../../service/cascade';
 import { settings } from '../../service/context';
 import {
+  alignStart,
   closeCycle,
   cycleEnd,
   cycleStatus,
@@ -44,6 +45,7 @@ function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
   const { notice, run, busy } = useRun();
   const [start, setStart] = useState<Ymd>(cycle.start);
   const [count, setCount] = useState<number | null>(null);
+  const [ask, setAsk] = useState<Ymd | null>(null);
   const changed = start !== '' && start !== cycle.start;
   return (
     <div class="start-change">
@@ -55,14 +57,49 @@ function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
           onInput={(e) => {
             setStart((e.target as HTMLInputElement).value as Ymd);
             setCount(null);
+            setAsk(null);
           }}
         />
       </label>
-      {count === null ? (
+      {ask ? (
+        <div role="group" class="confirm" aria-label={t('plan.cycle.start')}>
+          <p>
+            {t('plan.cycle.notAligned', {
+              date: fmtDate(start, SHORT),
+              aligned: fmtDate(ask, SHORT),
+            })}
+          </p>
+          <div class="field-row">
+            <button
+              type="button"
+              onClick={() => {
+                setAsk(null);
+                setCount(previewStartChange(ctx, cycle.id, start).dayTasks);
+              }}
+            >
+              {t('plan.cycle.keepDate')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStart(ask);
+                setAsk(null);
+                setCount(previewStartChange(ctx, cycle.id, ask).dayTasks);
+              }}
+            >
+              {t('plan.cycle.alignBack')}
+            </button>
+          </div>
+        </div>
+      ) : count === null ? (
         <button
           type="button"
           disabled={!changed}
-          onClick={() => setCount(previewStartChange(ctx, cycle.id, start).dayTasks)}
+          onClick={() => {
+            const a = alignStart(start, settings(ctx).firstDay);
+            if (a.aligned) setAsk(a.date);
+            else setCount(previewStartChange(ctx, cycle.id, start).dayTasks);
+          }}
         >
           {t('plan.cycle.changeStart')}
         </button>
