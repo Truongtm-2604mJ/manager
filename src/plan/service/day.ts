@@ -41,10 +41,12 @@ const liveDay = (ctx: PlanCtx, date: Ymd): DayTask[] =>
 const clash = (a: DayTask, b: DayTask): boolean =>
   toMinutes(a.start) < toMinutes(b.end) && toMinutes(b.start) < toMinutes(a.end);
 
-export async function saveDayTask(
+/** Kiểm tra và dựng bản ghi; `pending` là các việc mới cùng lô, tính vào kiểm tra trùng giờ. */
+function prepareDayTask(
   ctx: PlanCtx,
   input: DayTaskInput,
-): Promise<{ task: DayTask; warnings: string[] }> {
+  pending: DayTask[],
+): { rec: Omit<DayTask, 'createdAt' | 'updatedAt'>; warnings: string[] } {
   const { store } = ctx;
   const cur = existing<DayTask>(ctx, 'dayTasks', input.id);
   const wt = input.weekTaskId ? store.get<WeekTask>('weekTasks', input.weekTaskId) : undefined;
@@ -80,11 +82,40 @@ export async function saveDayTask(
     warnings.push('plan.day.non_working_day');
   }
   const probe = rec as DayTask;
-  if (liveDay(ctx, input.date).some((o) => o.id !== rec.id && clash(probe, o))) {
-    warnings.push('plan.day.overlap');
-  }
-  const task = await store.put<DayTask>('dayTasks', rec);
+  const others = [...liveDay(ctx, input.date), ...pending.filter((p) => p.date === input.date)];
+  if (others.some((o) => o.id !== rec.id && clash(probe, o))) warnings.push('plan.day.overlap');
+  return { rec, warnings };
+}
+
+export async function saveDayTask(
+  ctx: PlanCtx,
+  input: DayTaskInput,
+): Promise<{ task: DayTask; warnings: string[] }> {
+  const { rec, warnings } = prepareDayTask(ctx, input, []);
+  const task = await ctx.store.put<DayTask>('dayTasks', rec);
   return { task, warnings };
+}
+
+/** Lưu nhiều việc ngày một lô: mọi việc phải hợp lệ thì mới ghi; `warnings[i]` của `inputs[i]`. */
+export async function saveDayTasks(
+  ctx: PlanCtx,
+  inputs: DayTaskInput[],
+): Promise<{ tasks: DayTask[]; warnings: string[][] }> {
+  const prepared: Array<{ rec: Omit<DayTask, 'createdAt' | 'updatedAt'>; warnings: string[] }> = [];
+  for (const input of inputs) {
+    prepared.push(
+      prepareDayTask(
+        ctx,
+        input,
+        prepared.map((p) => p.rec as DayTask),
+      ),
+    );
+  }
+  const tasks: DayTask[] = [];
+  await ctx.store.batch((tx) => {
+    for (const p of prepared) tasks.push(tx.put<DayTask>('dayTasks', p.rec));
+  });
+  return { tasks, warnings: prepared.map((p) => p.warnings) };
 }
 
 /** Cặp id việc ngày trùng giờ trong ngày; mỗi cặp theo thứ tự id (FR-DAY-04). */
@@ -101,6 +132,12 @@ function getDay(ctx: PlanCtx, id: string): DayTask {
   const d = ctx.store.get<DayTask>('dayTasks', id);
   if (!d) throw new AppError('record.not_found', `dayTasks/${id}`);
   return d;
+}
+
+/** Đưa việc ngày vào thùng rác (khôi phục được). */
+export async function deleteDayTask(ctx: PlanCtx, id: string): Promise<void> {
+  getDay(ctx, id);
+  await ctx.store.trash('dayTasks', id);
 }
 
 /** Dời việc chưa xong sang ngày khác: giữ cha, xóa đánh giá (FR-DAY-03); việc đã 100% không dời được. */
