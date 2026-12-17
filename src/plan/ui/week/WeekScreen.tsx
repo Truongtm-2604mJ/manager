@@ -279,7 +279,7 @@ export function WeekScreen() {
       {view === 'list' ? (
         <ListView ref_={ref_} onDeleted={onDeleted} />
       ) : (
-        <WeekCalendar ref_={ref_} />
+        <WeekCalendar key={`${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
       )}
       <BlocksSection key={`${ref_.cycleId}/${ref_.week}`} cycleId={ref_.cycleId} week={ref_.week} />
       {/* Chỗ cho tổng kết (tác vụ 6). */}

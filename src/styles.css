@@ -604,6 +604,7 @@ button.primary:disabled {
   font-size: 0.8em;
 }
 .cal-task {
+  /* Ngoại lệ có chủ ý về vùng chạm 44 px: ô việc ngắn có thể thấp hơn 44 px vì chế độ danh sách mở cùng TaskSheet. Bước kiểm tra ở tác vụ 12 loại `.cal-task`. */
   position: absolute;
   min-height: 0;
   padding: 2px 4px;

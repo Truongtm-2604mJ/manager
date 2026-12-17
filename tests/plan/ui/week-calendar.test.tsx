@@ -109,3 +109,36 @@ test('FR-WEEK-05 màn hẹp hiện một ngày, có nút ngày trước / sau', 
   await user.click(screen.getByRole('button', { name: 'Ngày trước' }));
   expect(screen.getByTestId('cal-day-2026-06-16')).toBeInTheDocument();
 });
+
+test('FR-WEEK-05 màn hẹp về đúng ngày khi đổi tuần', async () => {
+  mockMatchMedia(true);
+  const user = userEvent.setup();
+  await open('/plan/week/demo-cycle/3');
+  await user.click(screen.getByRole('button', { name: 'Lịch' }));
+  await user.click(screen.getByRole('button', { name: 'Ngày sau' }));
+  expect(screen.getByTestId('cal-day-2026-06-18')).toBeInTheDocument();
+  navigate('/plan/week/demo-cycle/4');
+  await screen.findByText(/Tuần 4\/12/);
+  // Tuần 4 không có hôm nay: về thứ hai (22/6/2026).
+  expect(screen.getAllByTestId(/^cal-day-/)).toHaveLength(1);
+  expect(screen.getByTestId('cal-day-2026-06-22')).toBeInTheDocument();
+});
+
+test('FR-WEEK-05 khối 23:30–23:59 có chiều cao dương, không NaN', async () => {
+  const { ctx } = await open('/plan/week/demo-cycle/3');
+  const { saveBlock } = await import('../../../src/plan/service/block');
+  const made = await saveBlock(ctx, {
+    cycleId: 'demo-cycle',
+    week: 3,
+    name: 'Late',
+    start: '23:30',
+    end: '23:59',
+    days: [3],
+  });
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Lịch' }));
+  const el = screen.getByTestId(`cal-block-${made.id}`);
+  const h = parseFloat(el.style.height);
+  expect(h).toBeGreaterThan(0);
+  expect(el.style.top).not.toMatch(/NaN/);
+  expect(el.style.height).not.toMatch(/NaN/);
+});
