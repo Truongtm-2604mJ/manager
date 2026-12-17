@@ -80,6 +80,28 @@ test('Đầu trang hiện "Quản lý · Kế hoạch" và chỉ báo đồng b�
   });
   expect(within(top).getByTestId('sync-indicator')).toHaveTextContent('Đang đồng bộ');
 });
+test('FR-DATA-05 viên đồng bộ luôn hiện bằng chữ: chưa kết nối, rảnh, đang chạy, lỗi', async () => {
+  const base = await memoryServices(() => new Date(2026, 5, 17, 9, 30));
+  const state = signal<RunnerState>({ connected: false, running: false, auto: true, status: null });
+  const runner = { ...base.runner, state } as unknown as SyncRunner;
+  render(<App services={Promise.resolve({ ...base, runner })} />);
+  const pill = async () => within(await screen.findByRole('banner')).getByTestId('sync-indicator');
+  const set = (v: Partial<RunnerState>) =>
+    act(async () => {
+      state.value = { ...state.value, ...v };
+    });
+  expect(await pill()).toHaveTextContent('Chỉ lưu trong máy');
+  expect(await pill()).not.toHaveClass('on', 'off');
+  await set({ connected: true });
+  expect(await pill()).toHaveTextContent('Đồng bộ: sẵn sàng');
+  expect(await pill()).toHaveClass('on');
+  await set({ running: true });
+  expect(await pill()).toHaveTextContent('Đang đồng bộ');
+  expect(await pill()).toHaveClass('on');
+  await set({ running: false, status: { dirty: true, lastError: { at: 'x', message: 'm' } } });
+  expect(await pill()).toHaveTextContent('Lỗi đồng bộ');
+  expect(await pill()).toHaveClass('off');
+});
 test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   const block = (sel: string) =>

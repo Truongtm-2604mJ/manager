@@ -482,6 +482,7 @@ export const en: Messages = {
         rejected: '{count} rows were rejected:',
         rejectedRow: '{sheet}, row {line}: {error}',
         indicator: {
+          local: 'On this device only',
           idle: 'Sync: ready',
           running: 'Syncing…',
           error: 'Sync error',

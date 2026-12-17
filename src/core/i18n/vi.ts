@@ -478,6 +478,7 @@ export const vi = {
         rejected: 'Có {count} dòng bị từ chối:',
         rejectedRow: '{sheet}, dòng {line}: {error}',
         indicator: {
+          local: 'Chỉ lưu trong máy',
           idle: 'Đồng bộ: sẵn sàng',
           running: 'Đang đồng bộ…',
           error: 'Lỗi đồng bộ',

@@ -27,13 +27,19 @@ import { WeekScreen } from './week/WeekScreen';
 /** Chỉ báo đồng bộ: chữ, không chỉ màu. Ẩn khi chưa kết nối. */
 function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
   const st = runner.state.value;
-  if (!st.connected) return null;
-  const kind = st.running ? 'running' : st.status?.lastError ? 'error' : 'idle';
+  const kind = !st.connected
+    ? 'local'
+    : st.running
+      ? 'running'
+      : st.status?.lastError
+        ? 'error'
+        : 'idle';
+  const tone = kind === 'error' ? 'off' : kind === 'local' ? '' : 'on';
   return (
     <span
-      class={`pill sync-indicator sync-${kind} ${kind === 'idle' || kind === 'running' ? 'on' : 'off'}`}
+      class={`pill sync-indicator sync-${kind} ${tone}`}
       data-testid="sync-indicator"
-      role="status"
+      aria-live="polite"
     >
       {t(`plan.settings.status.indicator.${kind}`)}
     </span>
