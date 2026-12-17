@@ -61,13 +61,20 @@ export function RemindersSection() {
 
   const key = (k: string): MessageKey => `plan.settings.reminders.${k}` as MessageKey;
 
+  /** Quyền được cấp sau khi đã hết giờ chờ: nạp lại trạng thái và hẹn lại. */
+  const onLate = (granted: boolean): void => {
+    setProblem(null);
+    void reload().then(() => (granted ? reminders.refresh() : undefined));
+  };
+
   const request = (): Promise<void> =>
     run(async () => {
       setProblem(null);
-      const ok = await notifier.request();
+      const ok = await notifier.request(onLate);
       await reload();
-      if (ok) await reminders.refresh();
-      if (!ok) setProblem(t('plan.settings.reminders.blocked'));
+      if (ok === 'timeout') setProblem(t('plan.settings.reminders.noReply'));
+      else if (ok) await reminders.refresh();
+      else setProblem(t('plan.settings.reminders.blocked'));
     });
 
   const sendTest = (): Promise<string | void> =>
@@ -79,7 +86,11 @@ export function RemindersSection() {
       }
       let st = await notifier.status();
       if (st.permission === 'prompt') {
-        await notifier.request();
+        if ((await notifier.request(onLate)) === 'timeout') {
+          setState(await notifier.status());
+          setProblem(t('plan.settings.reminders.noReply'));
+          return;
+        }
         st = await notifier.status();
         if (st.permission === 'granted') await reminders.refresh();
       }

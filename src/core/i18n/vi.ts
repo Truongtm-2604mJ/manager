@@ -549,6 +549,8 @@ export const vi = {
         scheduledNone: 'Đã hẹn {count} nhắc',
         blocked:
           'Thông báo đang bị chặn. Mở Cài đặt điện thoại → Ứng dụng → Manager → Thông báo để bật.',
+        noReply:
+          'Chưa có trả lời về quyền thông báo. Nếu hộp thoại còn mở, hãy chọn Cho phép; ứng dụng sẽ tự cập nhật.',
         exactBlocked:
           'Báo thức chính xác đang bị chặn. Mở Cài đặt điện thoại → Ứng dụng → Manager → Báo thức và lời nhắc để bật.',
         unsupported: 'Trình duyệt không hỗ trợ thông báo.',

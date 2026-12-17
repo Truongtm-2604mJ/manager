@@ -1,5 +1,5 @@
 import { t } from '../i18n/i18n';
-import { REQUEST_TIMEOUT_MS, withTimeout, type NotifierOptions } from './timeout';
+import { REQUEST_TIMEOUT_MS, requestWithTimeout, type NotifierOptions } from './timeout';
 import { CHANNEL_ID, type Notifier, type NotifyItem, type NotifyStatus } from './types';
 
 type Plugin = (typeof import('@capacitor/local-notifications'))['LocalNotifications'];
@@ -84,12 +84,12 @@ export function createCapacitorNotifier(opts: NotifierOptions = {}): Notifier {
         }
         return { permission, exact };
       }),
-    request: () =>
+    request: (onLate) =>
       run(async (p) =>
-        withTimeout(
+        requestWithTimeout(
           p.requestPermissions().then((r) => r.display === 'granted'),
           requestTimeoutMs,
-          false,
+          onLate,
         ),
       ),
     replaceAll: (list: readonly NotifyItem[]) =>

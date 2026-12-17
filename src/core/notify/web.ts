@@ -1,4 +1,4 @@
-import { REQUEST_TIMEOUT_MS, withTimeout, type NotifierOptions } from './timeout';
+import { REQUEST_TIMEOUT_MS, requestWithTimeout, type NotifierOptions } from './timeout';
 import type { Notifier, NotifyItem, NotifyStatus } from './types';
 
 const WINDOW_MS = 24 * 3600_000;
@@ -36,11 +36,14 @@ export function createWebNotifier(opts: NotifierOptions = {}): Notifier {
       const p = N.permission;
       return { permission: p === 'default' ? 'prompt' : p, exact: undefined };
     },
-    async request() {
+    async request(onLate) {
       const N = api();
       if (!N) return false;
-      const answer = await withTimeout(N.requestPermission(), requestTimeoutMs, 'default');
-      return answer === 'granted';
+      return requestWithTimeout(
+        N.requestPermission().then((a) => a === 'granted'),
+        requestTimeoutMs,
+        onLate,
+      );
     },
     async replaceAll(list: readonly NotifyItem[]) {
       for (const t of timers) clearTimeout(t);

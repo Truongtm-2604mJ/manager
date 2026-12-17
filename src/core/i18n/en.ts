@@ -553,6 +553,8 @@ export const en: Messages = {
         scheduledNone: '{count} reminders scheduled',
         blocked:
           'Notifications are blocked. Open phone Settings → Apps → Manager → Notifications to allow them.',
+        noReply:
+          'No reply about notification permission yet. If the dialog is still open, choose Allow; the app will update by itself.',
         exactBlocked:
           'Exact alarms are blocked. Open phone Settings → Apps → Manager → Alarms & reminders to allow them.',
         unsupported: 'This browser does not support notifications.',

@@ -179,3 +179,35 @@ test('FR-NOTI-07 dòng bị chặn đọc được bằng trình đọc màn hì
   const line = screen.getByText(/Thông báo để bật/);
   expect(line).toHaveAttribute('role', 'status');
 });
+
+test('FR-NOTI-07 hết giờ chờ quyền: báo chưa có trả lời, không phải bị chặn; cấp muộn thì nạp lại và hẹn lại', async () => {
+  const { notifier } = await open({ permission: 'prompt' });
+  let grant!: (cb: ((granted: boolean) => void) | undefined) => void;
+  let status: NotifyStatus = { permission: 'prompt' };
+  notifier.status = async () => status;
+  notifier.request = async (onLate) => {
+    grant = (cb) => {
+      status = { permission: 'granted' };
+      (cb ?? onLate)?.(true);
+    };
+    return 'timeout';
+  };
+  const before = replaceCount(notifier);
+  await userEvent.click(screen.getByRole('button', { name: 'Cho phép thông báo' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Chưa có trả lời');
+  expect(screen.queryByText(/đang bị chặn/)).not.toBeInTheDocument();
+  expect(replaceCount(notifier)).toBe(before);
+  await act(async () => grant(undefined));
+  await waitFor(() => expect(replaceCount(notifier)).toBeGreaterThan(before));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Cho phép thông báo' })).not.toBeInTheDocument(),
+  );
+});
+
+test('FR-NOTI-07 gửi thử gặp hết giờ chờ quyền: báo chưa có trả lời', async () => {
+  const { notifier } = await open({ permission: 'prompt' });
+  notifier.request = async () => 'timeout';
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi thử' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Chưa có trả lời');
+  expect(notifier.calls.test).toHaveLength(0);
+});

@@ -15,7 +15,11 @@ export interface NotifyStatus {
 export interface Notifier {
   support(): 'native' | 'web' | 'none';
   status(): Promise<NotifyStatus>;
-  request(): Promise<boolean>;
+  /**
+   * Xin quyền. `'timeout'` nghĩa là chưa có trả lời (hộp thoại có thể còn mở), khác với bị từ chối (`false`).
+   * Nếu câu trả lời đến sau khi hết giờ thì gọi `onLate(granted)`.
+   */
+  request(onLate?: (granted: boolean) => void): Promise<boolean | 'timeout'>;
   /** Hủy các lần hẹn trước của Manager rồi hẹn danh sách mới. Lỗi plugin trở thành lời từ chối. */
   replaceAll(list: readonly NotifyItem[]): Promise<void>;
   test(title: string, body: string): Promise<void>;

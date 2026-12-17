@@ -1,16 +1,33 @@
-/** Hạn chờ mặc định khi xin quyền thông báo: hộp thoại bị bỏ qua hoặc trình duyệt không trả lời. */
+/** Hạn chờ mặc định khi xin quyền thông báo. Hết hạn không có nghĩa là bị từ chối: hộp thoại có thể còn mở. */
 export const REQUEST_TIMEOUT_MS = 10_000;
 
 export interface NotifierOptions {
-  /** Thời gian tối đa chờ `request()`; hết giờ coi như không được cấp. Cho phép test thu ngắn. */
+  /** Thời gian tối đa chờ `request()`; hết giờ trả `'timeout'`. Cho phép test thu ngắn. */
   requestTimeoutMs?: number;
 }
 
-/** Chờ `p` tối đa `ms`; hết giờ thì trả `fallback`, không bao giờ treo. */
-export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+/**
+ * Chờ câu trả lời xin quyền tối đa `ms`. Hết giờ thì trả `'timeout'`; câu trả lời đến muộn (nếu có)
+ * được báo qua `onLate`. Lỗi đến muộn bị bỏ qua, không để lọt thành lỗi chưa bắt.
+ */
+export function requestWithTimeout(
+  p: Promise<boolean>,
+  ms: number,
+  onLate?: (granted: boolean) => void,
+): Promise<boolean | 'timeout'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<T>((resolve) => {
-    timer = setTimeout(() => resolve(fallback), ms);
+  let timedOut = false;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      resolve('timeout');
+    }, ms);
   });
+  p.then(
+    (granted) => {
+      if (timedOut) onLate?.(granted);
+    },
+    () => {},
+  );
   return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
 }
