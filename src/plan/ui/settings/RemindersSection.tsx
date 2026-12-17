@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { t, type MessageKey } from '../../../core/i18n/i18n';
+import { lang, t, type MessageKey } from '../../../core/i18n/i18n';
 import type { NotifyStatus } from '../../../core/notify/types';
 import type { Hm } from '../../../core/util/time';
 import type { DeepPartial } from '../../store';
@@ -15,6 +15,14 @@ const GROUPS: Group[] = ['work', 'self'];
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const CADENCE = ['planTomorrow', 'dayReview', 'weekReview', 'cycleReview'] as const;
+
+const NEXT_FMT: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
 
 const leadLabel = (m: number): string =>
   m === 0
@@ -131,7 +139,7 @@ export function RemindersSection() {
         {CADENCE.map((c) => {
           const name = t(key(c));
           return (
-            <div class="field-row" key={c}>
+            <div class="cadence" key={c}>
               <label class="check-row">
                 <input
                   type="checkbox"
@@ -141,12 +149,16 @@ export function RemindersSection() {
                 />
                 {name}
               </label>
-              <label class="field">
-                {t('plan.settings.reminders.timeOf', { name })}
+              <label class="field cadence-time">
+                <span aria-hidden="true">{t('plan.settings.reminders.time')}</span>
                 <input
                   type="time"
+                  aria-label={t('plan.settings.reminders.timeOf', { name })}
                   value={r[c].at}
-                  onChange={(e) => void save({ reminders: { [c]: { at: val(e) as Hm } } })}
+                  onChange={(e) => {
+                    const v = val(e);
+                    if (v) void save({ reminders: { [c]: { at: v as Hm } } });
+                  }}
                 />
               </label>
               {c === 'weekReview' ? (
@@ -218,14 +230,12 @@ export function RemindersSection() {
         ) : null}
         {problem ? <p role="alert">{problem}</p> : null}
         <NoticeView notice={notice} />
-        {info.error ? (
-          <p role="alert">{t('plan.settings.reminders.scheduleFailed', { code: info.error })}</p>
-        ) : null}
+        {info.error ? <p role="alert">{t('plan.settings.reminders.scheduleFailed')}</p> : null}
         <p role="status">
           {info.next
             ? t('plan.settings.reminders.scheduled', {
                 count: info.scheduled,
-                next: info.next.toLocaleString(),
+                next: info.next.toLocaleString(lang.value, NEXT_FMT),
               })
             : t('plan.settings.reminders.scheduledNone', { count: info.scheduled })}
         </p>

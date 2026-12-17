@@ -557,7 +557,8 @@ export const en: Messages = {
           'Exact alarms are blocked. Open phone Settings → Apps → Manager → Alarms & reminders to allow them.',
         unsupported: 'This browser does not support notifications.',
         failed: 'Could not send the notification. Try again later.',
-        scheduleFailed: 'The last scheduling failed ({code}). Try again later.',
+        scheduleFailed: 'The last scheduling failed. Try "Send a test" to see why.',
+        time: 'Time',
       },
       groups: { work: 'work', self: 'self' },
       days: {

@@ -133,3 +133,12 @@ test('FR-NOTI-03 cài đặt cũ chưa có wake vẫn đọc ra false', async ()
   expect(getSettings(ctx.store).reminders.wake).toBe(false);
   expect(getSettings(ctx.store).reminders.leadMinutes).toBe(5);
 });
+
+test('FR-NOTI-04 xóa trống ô giờ thì không lưu, giữ giờ cũ', async () => {
+  const { ctx } = await open();
+  const time = screen.getByLabelText('Giờ nhắc: Tổng kết ngày') as HTMLInputElement;
+  await userEvent.clear(time);
+  await act(() => new Promise<void>((r) => setTimeout(r, 50)));
+  expect(getSettings(ctx.store).reminders.dayReview.at).toBe('21:30');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});

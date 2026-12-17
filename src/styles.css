@@ -705,3 +705,20 @@ li > .tree {
   align-items: center;
   min-height: 44px;
 }
+
+.cadence {
+  margin: 8px 0;
+}
+
+.cadence-time {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.cadence-time input[type='time'] {
+  flex: 1 1 140px;
+  min-width: 140px;
+  max-width: 100%;
+}

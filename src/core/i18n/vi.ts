@@ -553,7 +553,8 @@ export const vi = {
           'Báo thức chính xác đang bị chặn. Mở Cài đặt điện thoại → Ứng dụng → Manager → Báo thức và lời nhắc để bật.',
         unsupported: 'Trình duyệt không hỗ trợ thông báo.',
         failed: 'Không gửi được thông báo. Hãy thử lại sau.',
-        scheduleFailed: 'Lần hẹn nhắc gần nhất bị lỗi ({code}). Hãy thử lại sau.',
+        scheduleFailed: 'Lần hẹn nhắc gần nhất bị lỗi. Thử Gửi thử để xem lý do.',
+        time: 'Giờ',
       },
       groups: { work: 'công việc', self: 'bản thân' },
       days: {

@@ -33,6 +33,29 @@ async function withTask(start: string, date = '2026-01-05') {
 }
 
 describe('reminders', () => {
+  it('FR-NOTI-06 việc ngày đặt Tắt rồi trả về Theo mặc định thì không lưu notify và được nhắc lại', async () => {
+    const { ctx, task, wt, store } = await withTask('14:00');
+    await saveDayTask(ctx, {
+      id: task.id,
+      weekTaskId: wt.id,
+      date: task.date,
+      start: '14:00',
+      end: '23:30',
+      notify: 'off',
+    });
+    expect(planReminders(ctx, NOW)).toEqual([]);
+    await saveDayTask(ctx, {
+      id: task.id,
+      weekTaskId: wt.id,
+      date: task.date,
+      start: '14:00',
+      end: '23:30',
+      notify: '',
+    });
+    expect(store.get<DayTask>('dayTasks', task.id)?.notify).toBeUndefined();
+    expect(planReminders(ctx, NOW)).toHaveLength(1);
+  });
+
   it('FR-NOTI-01 nhắc trước giờ bắt đầu việc chưa xong', async () => {
     const { ctx, task } = await withTask('14:00');
     const list = planReminders(ctx, NOW);

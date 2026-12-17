@@ -322,3 +322,25 @@ test('FR-NAV-01 từ việc ngày đi lên mục tiêu dài hạn', async ({ pag
     page.getByRole('heading', { level: 1, name: 'Mẫu: Trở thành trưởng nhóm' }),
   ).toBeVisible();
 });
+
+for (const width of [320, 360]) {
+  test(`FR-NOTI-04 ô giờ nhắc đủ rộng, không tràn ngang ở ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto('/#/plan/settings');
+    await expect(page.getByRole('heading', { name: 'Nhắc việc' })).toBeVisible();
+    for (const name of [
+      'Tổng kết ngày',
+      'Tổng kết tuần',
+      'Tổng kết chu kỳ',
+      'Lên kế hoạch cho ngày mai',
+    ]) {
+      const box = await page.getByLabel(`Giờ nhắc: ${name}`).boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(130);
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    }
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}
