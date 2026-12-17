@@ -132,6 +132,42 @@ describe('sync runner', () => {
     expect(await code(s.runner.restoreFromSheet())).toBe('sync.not_connected');
   });
 
+  it('FR-SET-06 kết nối sang Bảng tính khác thì quên mốc đồng bộ cũ; cùng URL thì giữ', async () => {
+    const s = await setup();
+    await s.runner.connect(CODE);
+    expect(s.calls.forget).toBe(0);
+    await s.runner.connect(`${URL_}#${'z'.repeat(20)}`);
+    expect(s.calls.forget).toBe(0);
+    await s.runner.connect(`https://script.google.com/macros/s/AKother/exec#${KEY}`);
+    expect(s.calls.forget).toBe(1);
+  });
+
+  it('FR-SET-06 ngắt kết nối khi đang đồng bộ thì chờ lượt đó xong rồi mới quên mốc', async () => {
+    const order: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const fk = fakeSync(async () => {
+      await gate;
+      order.push('sync-done');
+      return result();
+    });
+    vi.mocked(fk.sync.forgetSyncState).mockImplementation(async () => {
+      order.push('forget');
+    });
+    const s = await setup({ sync: fk.sync });
+    await s.runner.connect(CODE);
+    const run = s.runner.syncNow();
+    await vi.advanceTimersByTimeAsync(0);
+    const d = s.runner.disconnect();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(order).toEqual([]);
+    release();
+    await run;
+    await d;
+    expect(order).toEqual(['sync-done', 'forget']);
+    expect(fk.calls.syncNow).toBe(1);
+  });
+
   it('FR-DATA-04 sửa dữ liệu thì đồng bộ sau 4 giây kể từ lần sửa cuối, không đồng bộ nếu tắt tự động', async () => {
     const s = await setup();
     await s.runner.connect(CODE);

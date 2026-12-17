@@ -60,6 +60,11 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
   /** Có sửa khi lượt tự động đang chạy: chạy thêm một lượt sau khi nó xong. */
   let again = false;
   let autoRunning = false;
+  /** Lượt đang chạy (tay hoặc tự động): ngắt kết nối và đổi Bảng tính đợi nó xong trước khi quên mốc. */
+  let inFlight: Promise<unknown> | null = null;
+  const settled = async (): Promise<void> => {
+    while (inFlight) await inFlight.catch(() => undefined);
+  };
 
   const refreshStatus = async (): Promise<void> => {
     patch({ status: await sync.status() });
@@ -74,7 +79,20 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
   };
 
   /** Một lượt qua `sync.syncNow`; `afterSync` chạy sau khi lượt đã xong (ngoài khóa), không nằm trong nó. */
-  async function runOnce(manual: boolean): Promise<SyncResult> {
+  function runOnce(manual: boolean): Promise<SyncResult> {
+    const p = runOnceInner(manual);
+    const track = p.then(
+      () => undefined,
+      () => undefined,
+    );
+    inFlight = track;
+    void track.then(() => {
+      if (inFlight === track) inFlight = null;
+    });
+    return p;
+  }
+
+  async function runOnceInner(manual: boolean): Promise<SyncResult> {
     const c = need();
     const code = opts.canSync();
     if (code) throw new AppError(code);
@@ -142,6 +160,13 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
       if (!c) throw new AppError('sync.bad_code');
       const res = await callScript(c, { action: 'ping' }, { fetch: opts.fetch });
       if (res.service !== opts.service) throw new AppError('sync.wrong_service');
+      const old = (await kv.get<Connection>(CONNECTION_KEY)) ?? conn;
+      if (old && old.url !== c.url) {
+        // Bảng tính khác: mốc cũ làm phép gộp coi dòng của Bảng mới là đã xóa.
+        clearTimer();
+        await settled();
+        await sync.forgetSyncState();
+      }
       await kv.set(CONNECTION_KEY, c);
       conn = c;
       patch({ connected: true });
@@ -149,9 +174,12 @@ export function createSyncRunner(opts: SyncRunnerOptions): SyncRunner {
     },
 
     async disconnect() {
+      // Không còn kết nối thì không lượt tự động mới nào bắt đầu; đợi lượt đang chạy xong rồi mới quên mốc.
       clearTimer();
+      again = false;
       await kv.del(CONNECTION_KEY);
       conn = null;
+      await settled();
       await sync.forgetSyncState();
       patch({ connected: false });
       await refreshStatus().catch(() => undefined);
