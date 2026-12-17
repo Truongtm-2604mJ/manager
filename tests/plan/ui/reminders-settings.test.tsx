@@ -55,7 +55,7 @@ test('FR-NOTI-04 bật tắt và đặt giờ từng nhắc theo nhịp, thứ c
 
 test('FR-NOTI-06 bật tắt theo nhóm; việc ngày chọn Theo mặc định / Bật / Tắt', async () => {
   const { ctx } = await open();
-  await userEvent.click(screen.getByRole('switch', { name: 'Nhắc việc nhóm Bản thân' }));
+  await userEvent.click(screen.getByRole('switch', { name: 'Nhắc việc nhóm Cá nhân' }));
   await waitFor(() =>
     expect(getSettings(ctx.store).reminders.groups).toEqual({ work: true, self: false }),
   );

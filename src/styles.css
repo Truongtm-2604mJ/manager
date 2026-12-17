@@ -1,35 +1,71 @@
 :root {
-  --bg: #fafafa;
-  --fg: #1a1a1a;
-  --muted: #5c5c5c;
-  --border: #d4d4d4;
-  --accent: #1d4ed8;
+  --bg: #f6f7f5;
+  --fg: #1d2421;
+  --muted: #6b7571;
+  --muted-on-group: #565f5b;
+  --border: #dfe3e0;
+  --accent: #1f6f5c;
+  --accent-bg: #e6f2ee;
   --surface: #ffffff;
-  --danger: #b91c1c;
+  --danger: #b3261e;
+  --warn: #8a5a00;
+  --paper: #fffdf8;
+  --group-work: #2f6fb0;
+  --group-self: #b8741a;
+  --group-work-fg: #265a91;
+  --group-self-fg: #8a5410;
+  --group-work-bg: rgb(47 111 176 / 7%);
+  --group-self-bg: rgb(184 116 26 / 7%);
+  --group-work-line: rgb(47 111 176 / 30%);
+  --group-self-line: rgb(184 116 26 / 30%);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #121212;
-    --fg: #ececec;
-    --muted: #a8a8a8;
-    --border: #3a3a3a;
-    --accent: #7aa2ff;
-    --surface: #1c1c1c;
+    --bg: #121614;
+    --fg: #e8ece9;
+    --muted: #a3ada8;
+    --muted-on-group: #a3ada8;
+    --border: #333b37;
+    --accent: #5fc2a6;
+    --accent-bg: #1d332c;
+    --surface: #1b211e;
     --danger: #ff8a80;
+    --warn: #e0b25c;
+    --paper: #1f2420;
+    --group-work: #6fa8e6;
+    --group-self: #e0a050;
+    --group-work-fg: #8fbcf0;
+    --group-self-fg: #ecb872;
+    --group-work-bg: rgb(111 168 230 / 7%);
+    --group-self-bg: rgb(224 160 80 / 7%);
+    --group-work-line: rgb(111 168 230 / 30%);
+    --group-self-line: rgb(224 160 80 / 30%);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #121212;
-  --fg: #ececec;
-  --muted: #a8a8a8;
-  --border: #3a3a3a;
-  --accent: #7aa2ff;
-  --surface: #1c1c1c;
+  --bg: #121614;
+  --fg: #e8ece9;
+  --muted: #a3ada8;
+  --muted-on-group: #a3ada8;
+  --border: #333b37;
+  --accent: #5fc2a6;
+  --accent-bg: #1d332c;
+  --surface: #1b211e;
   --danger: #ff8a80;
+  --warn: #e0b25c;
+  --paper: #1f2420;
+  --group-work: #6fa8e6;
+  --group-self: #e0a050;
+  --group-work-fg: #8fbcf0;
+  --group-self-fg: #ecb872;
+  --group-work-bg: rgb(111 168 230 / 7%);
+  --group-self-bg: rgb(224 160 80 / 7%);
+  --group-work-line: rgb(111 168 230 / 30%);
+  --group-self-line: rgb(224 160 80 / 30%);
   color-scheme: dark;
 }
 
@@ -61,7 +97,7 @@ button {
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 button:disabled {
@@ -191,11 +227,53 @@ button:disabled {
   flex-wrap: wrap;
   gap: 4px 8px;
   align-items: center;
-  padding: 8px;
+  padding: 12px;
   margin-bottom: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
+}
+
+/* Chữ phụ trên nền nhóm đậm hơn một chút để đạt AA (muted v1 chỉ 4,3:1 trên nền nhạt). */
+.g-work .task-time,
+.g-self .task-time,
+.g-work .badge,
+.g-self .badge {
+  color: var(--muted-on-group);
+}
+
+/* Khung nhóm theo v1 (.frame.g-company / .g-personal): nền nhạt, viền màu nhóm. */
+.g-work {
+  background: var(--group-work-bg);
+  border-color: var(--group-work-line);
+}
+
+.g-self {
+  background: var(--group-self-bg);
+  border-color: var(--group-self-line);
+}
+
+.frame {
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.g-work .task-group.group-name,
+.g-work > .group-name {
+  color: var(--group-work-fg);
+}
+
+.g-self .task-group.group-name,
+.g-self > .group-name {
+  color: var(--group-self-fg);
+}
+
+.group-name {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .task-row.is-now {
@@ -370,8 +448,18 @@ button.primary {
   color: var(--surface);
   background: var(--accent);
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 12px;
   padding: 0 16px;
+}
+
+/* Nút lưu rộng hết dòng (v1 .big). */
+button.big {
+  width: 100%;
+  color: var(--surface);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  font-weight: 600;
 }
 
 button.primary:disabled {

@@ -236,6 +236,64 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`NFR-USE-06 màu nhóm đạt AA ở chế độ sáng và tối (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    const check = async (path: string, selector: string) => {
+      await page.goto('/' + path);
+      await expect(page.locator(selector).first()).toBeVisible();
+      return page.evaluate((sel) => {
+        type C = [number, number, number, number];
+        const parse = (c: string): C => {
+          const m = c.match(/[\d.]+/g)!.map(Number);
+          return [m[0], m[1], m[2], m[3] ?? 1];
+        };
+        const over = (top: C, base: C): C => [
+          top[0] * top[3] + base[0] * (1 - top[3]),
+          top[1] * top[3] + base[1] * (1 - top[3]),
+          top[2] * top[3] + base[2] * (1 - top[3]),
+          1,
+        ];
+        const lum = ([r, g, b]: number[]) => {
+          const f = (v: number) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        // Nền hiệu dụng: chồng các lớp nền từ gốc đến phần tử.
+        const backdrop = (el: Element): C => {
+          const chain: Element[] = [];
+          for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+          let acc: C = [255, 255, 255, 1];
+          for (const e of chain) acc = over(parse(getComputedStyle(e).backgroundColor), acc);
+          return acc;
+        };
+        const bad: string[] = [];
+        const groups = new Set<string>();
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+          const frame = el.closest('.g-work, .g-self');
+          if (!frame) continue;
+          groups.add(frame.classList.contains('g-work') ? 'work' : 'self');
+          const fg = over(parse(getComputedStyle(el).color), backdrop(el));
+          const l1 = lum(fg);
+          const l2 = lum(backdrop(el));
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          if (ratio < 4.5) bad.push(`${frame.className} "${el.textContent}" ${ratio.toFixed(2)}`);
+        }
+        return { bad, groups: [...groups].sort() };
+      }, selector);
+    };
+    const today = await check('#/plan/today', '.task-group, .task-time, .badge');
+    expect(today.groups).toEqual(['self', 'work']);
+    expect(today.bad).toEqual([]);
+    const week = await check('#/plan/week', '.task-group, .task-time, .badge');
+    expect(week.groups).toEqual(['self', 'work']);
+    expect(week.bad).toEqual([]);
+  });
+}
+
 test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) => {
   await openWithSample(page);
   await page.goto('/#/plan/week');
@@ -355,7 +413,7 @@ test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page
   const targets = [
     section.getByLabel('Báo trước'),
     section.getByLabel('Ngày nhắc tổng kết tuần'),
-    section.getByRole('switch', { name: 'Nhắc việc nhóm Công việc' }),
+    section.getByRole('switch', { name: 'Nhắc việc nhóm Công ty' }),
     section.getByRole('switch', { name: 'Tổng kết ngày' }),
     section.getByRole('switch', { name: 'Sáng màn hình' }),
     section.getByLabel('Giờ nhắc: Tổng kết ngày'),

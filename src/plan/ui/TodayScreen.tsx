@@ -95,14 +95,17 @@ export function TodayScreen() {
             const name = dayTaskName(task, wt);
             const late = !now && task.percent == null && hm(task.end) <= nowMin;
             return (
-              <li key={task.id} class={`task-row${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}>
+              <li
+                key={task.id}
+                class={`task-row${group ? ` g-${group}` : ''}${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}
+              >
                 <span class="task-time">
                   {task.start}–{task.end}
                 </span>
                 <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
                   {name}
                 </button>
-                {group ? <span class="task-group">{names[group]}</span> : null}
+                {group ? <span class="task-group group-name">{names[group]}</span> : null}
                 {now ? <span class="badge">{t('plan.today.now')}</span> : null}
                 {late ? <span class="badge">{t('plan.today.late')}</span> : null}
                 {clash.has(task.id) ? (

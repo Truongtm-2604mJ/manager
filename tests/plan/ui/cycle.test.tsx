@@ -46,7 +46,7 @@ test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () =
   await userEvent.clear(name);
   await userEvent.type(name, 'Quý 4 mới');
   await userEvent.type(screen.getByLabelText('Tầm nhìn'), 'Khỏe hơn');
-  await userEvent.type(screen.getByLabelText(/Ngưỡng đạt .*Công việc.*/), '80');
+  await userEvent.type(screen.getByLabelText(/Ngưỡng đạt .*Công ty.*/), '80');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', made!.id)).toMatchObject({
@@ -200,7 +200,7 @@ test('FR-CYC-02 đổi ngày bắt đầu: giữ ngày giữa tuần được; h
 
 test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc định', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const field = await screen.findByLabelText(/Ngưỡng đạt .*Công việc/);
+  const field = await screen.findByLabelText(/Ngưỡng đạt .*Công ty/);
   for (const bad of ['abc', '150', '0x10', '1e1', '-5']) {
     await userEvent.clear(field);
     await userEvent.type(field, bad);
@@ -214,7 +214,7 @@ test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc đị
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBe(75.5),
   );
-  await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Công việc/));
+  await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Công ty/));
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBeNull(),

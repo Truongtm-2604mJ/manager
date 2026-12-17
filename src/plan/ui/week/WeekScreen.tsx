@@ -112,6 +112,7 @@ function ListView({
   const several = cycles.length > 1;
   const shown = new Set(cycles.map((c) => c.id));
   const idx = planIndex(ctx.store);
+  const names = settings(ctx).groupNames;
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
 
   const weekTasks = ctx.store
@@ -138,16 +139,17 @@ function ListView({
                 <p class="task-time">{t('plan.week.noDayTasks')}</p>
               ) : (
                 <ul class="timeline">
-                  {items.map(({ task, cycle }) => {
+                  {items.map(({ task, cycle, group }) => {
                     const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
                     return (
-                      <li key={task.id} class="task-row">
+                      <li key={task.id} class={`task-row${group ? ` g-${group}` : ''}`}>
                         <span class="task-time">
                           {task.start}–{task.end}
                         </span>
                         <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
                           {dayTaskName(task, wt)}
                         </button>
+                        {group ? <span class="task-group group-name">{names[group]}</span> : null}
                         {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
                       </li>
                     );

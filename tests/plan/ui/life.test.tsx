@@ -38,11 +38,11 @@ const live = <T extends { deletedAt?: string }>(rows: T[]) => rows.filter((r) =>
 test('FR-LIFE-01 tầm nhìn mỗi nhóm còn sau khi mở lại', async () => {
   const services = await open('/plan/life', false);
   await screen.findByRole('heading', { name: 'Cuộc sống', level: 1 });
-  await userEvent.type(screen.getByLabelText('Tầm nhìn: Công việc'), 'Làm điều có ích');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu tầm nhìn: Công việc' }));
+  await userEvent.type(screen.getByLabelText('Tầm nhìn: Công ty'), 'Làm điều có ích');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu tầm nhìn: Công ty' }));
   await screen.findByText('Đã lưu tầm nhìn.');
-  await userEvent.type(screen.getByLabelText('Tầm nhìn: Bản thân'), 'Sống khỏe');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu tầm nhìn: Bản thân' }));
+  await userEvent.type(screen.getByLabelText('Tầm nhìn: Cá nhân'), 'Sống khỏe');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu tầm nhìn: Cá nhân' }));
   const stored = live(services.ctx.store.all<Vision>('visions'));
   expect(stored.map((v) => [v.group, v.text]).sort()).toEqual([
     ['self', 'Sống khỏe'],
@@ -51,10 +51,10 @@ test('FR-LIFE-01 tầm nhìn mỗi nhóm còn sau khi mở lại', async () => {
   cleanup();
   navigate('/plan/today');
   await show(services, '/plan/life');
-  expect(((await screen.findByLabelText('Tầm nhìn: Công việc')) as HTMLTextAreaElement).value).toBe(
+  expect(((await screen.findByLabelText('Tầm nhìn: Công ty')) as HTMLTextAreaElement).value).toBe(
     'Làm điều có ích',
   );
-  expect((screen.getByLabelText('Tầm nhìn: Bản thân') as HTMLTextAreaElement).value).toBe(
+  expect((screen.getByLabelText('Tầm nhìn: Cá nhân') as HTMLTextAreaElement).value).toBe(
     'Sống khỏe',
   );
 });
@@ -103,7 +103,7 @@ test('FR-LIFE-03 xóa lĩnh vực, mục tiêu chỉ mất nhãn', async () => {
   const { ctx } = await open('/plan/life');
   await screen.findByRole('heading', { name: 'Lĩnh vực', level: 2 });
   await userEvent.click(screen.getByRole('button', { name: 'Sửa Lĩnh vực' }));
-  const work = screen.getByRole('region', { name: 'Lĩnh vực: Công việc' });
+  const work = screen.getByRole('region', { name: 'Lĩnh vực: Công ty' });
   await userEvent.type(within(work).getByLabelText('Tên lĩnh vực'), 'Kỹ năng');
   await userEvent.click(within(work).getByRole('button', { name: 'Thêm lĩnh vực' }));
   await within(work).findByText('Đã thêm.');
@@ -178,7 +178,7 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
     current: 5,
     target: 10,
   });
-  const tree = await screen.findByRole('region', { name: 'Công việc' });
+  const tree = await screen.findByRole('region', { name: 'Công ty' });
   const lgLink = within(tree).getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' });
   expect(lgLink.getAttribute('href')).toBe('#/plan/longgoal/demo-lg-work');
   expect(within(tree).getByText(/Mốc 3 năm/)).toBeTruthy();
@@ -192,7 +192,7 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
   const unlinked = screen.getByRole('region', { name: 'Chưa gắn mục tiêu dài hạn' });
   expect(within(unlinked).getByRole('link', { name: 'Mẫu: Đọc nhiều hơn' })).toBeTruthy();
   expect(within(unlinked).queryByRole('link', { name: 'Mẫu: Khỏe hơn' })).toBeNull();
-  // các mục có thứ tự: Công việc, Bản thân, Chưa gắn
+  // các mục có thứ tự: Công ty, Cá nhân, Chưa gắn
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
     'Tầm nhìn',
     'Cây mục tiêu',
@@ -233,7 +233,7 @@ test('FR-LIFE-04 cha chỉ gồm mục tiêu ở mốc dài hơn hẳn, không g
 
 test('FR-LIFE-01 rời ô tầm nhìn thì lưu; ô theo giá trị đã lưu khi không sửa dở', async () => {
   const { ctx } = await open('/plan/life', false);
-  const box = (await screen.findByLabelText('Tầm nhìn: Công việc')) as HTMLTextAreaElement;
+  const box = (await screen.findByLabelText('Tầm nhìn: Công ty')) as HTMLTextAreaElement;
   await userEvent.type(box, 'Chưa bấm nút');
   await userEvent.tab();
   await screen.findByText('Đã lưu tầm nhìn.');
