@@ -7,9 +7,12 @@ import { formatSteps, parseSteps } from '../../service/steps';
 import { ConfirmButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 
-const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
-const PRIORITIES: { value: Priority; key: 'priorityHigh' | 'priorityMedium' | 'priorityLow' }[] = [
+export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export const WEEKDAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7];
+export const PRIORITIES: {
+  value: Priority;
+  key: 'priorityHigh' | 'priorityMedium' | 'priorityLow';
+}[] = [
   { value: 'high', key: 'priorityHigh' },
   { value: 'medium', key: 'priorityMedium' },
   { value: 'low', key: 'priorityLow' },

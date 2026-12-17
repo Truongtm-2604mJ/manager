@@ -13,6 +13,7 @@ import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
 import { labelWeek, useWeekRef, weeksIn, type WeekRef } from './use-week';
+import { PlanWeek, planWeekRequest } from './PlanWeek';
 import { WeekTaskItem } from './WeekTaskItem';
 
 function Link({ to, children }: { to: string; children: string }) {
@@ -168,14 +169,26 @@ function ListView({
 }
 
 /** Màn Tuần: đầu màn, vùng xem (danh sách; lịch ở tác vụ sau) và chỗ cho các bảng thêm (lên kế hoạch, khối giờ, tổng kết). */
-export function WeekScreen() {
+export function WeekScreen({ openPlan = false }: { openPlan?: boolean }) {
   const path = route.value;
   const ref_ = useWeekRef(path);
   const { ctx } = usePlan();
   const { notice, run, setNotice } = useRun();
   const [undo, setUndo] = useState<{ id: string; name: string; count: number } | null>(null);
 
-  useEffect(() => setUndo(null), [path]);
+  const [planning, setPlanning] = useState(openPlan);
+
+  useEffect(() => {
+    setUndo(null);
+    setPlanning(false);
+  }, [path]);
+  // Yêu cầu mở bảng từ nơi khác (requestPlanWeek); đọc xong thì xóa.
+  useEffect(() => {
+    if (planWeekRequest.value) {
+      planWeekRequest.value = false;
+      setPlanning(true);
+    }
+  }, [planWeekRequest.value]);
 
   if (ref_.missing) {
     return (
@@ -220,8 +233,24 @@ export function WeekScreen() {
         </div>
       ) : null}
       <NoticeView notice={notice} />
+      {planning ? (
+        <PlanWeek
+          key={`${ref_.cycleId}/${ref_.week}`}
+          cycleId={ref_.cycleId}
+          week={ref_.week}
+          onClose={() => setPlanning(false)}
+          onSaved={(count) => {
+            setPlanning(false);
+            setNotice({ text: t('plan.week.planSaved', { count }), ok: true });
+          }}
+        />
+      ) : (
+        <button type="button" class="primary" onClick={() => setPlanning(true)}>
+          {t('plan.week.planWeek')}
+        </button>
+      )}
       <ListView ref_={ref_} onDeleted={onDeleted} />
-      {/* Chỗ cho bảng lên kế hoạch tuần, khối giờ, lịch và tổng kết (tác vụ 4–6). */}
+      {/* Chỗ cho khối giờ, lịch và tổng kết (tác vụ 4–6). */}
     </section>
   );
 }
