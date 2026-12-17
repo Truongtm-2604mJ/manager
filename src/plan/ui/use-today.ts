@@ -19,7 +19,9 @@ export function useToday(now: () => Date = () => new Date()): Ymd {
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      // Preact chạy dọn hiệu ứng trễ bằng hẹn giờ; trong test, nó có thể đến sau khi jsdom đã đóng.
+      if (typeof document !== 'undefined')
+        document.removeEventListener('visibilitychange', onVisible);
     };
   }, [state, now]);
   return state.value.ymd;
