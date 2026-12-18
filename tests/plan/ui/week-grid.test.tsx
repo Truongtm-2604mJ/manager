@@ -4,11 +4,12 @@ import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
 import { closeCycle, updateCycle } from '../../../src/plan/service/cycle';
 import { loadSampleData } from '../../../src/plan/service/sample';
-import { weekTable } from '../../../src/plan/service/score';
+import type { DayTask } from '../../../src/plan/model/types';
 import { cellState } from '../../../src/plan/ui/cycle/WeekGrid';
 import { memoryServices } from '../../helpers/plan-app';
 
-const now = () => new Date(2026, 5, 17, 9, 30, 0, 0); // thứ Tư 2026-06-17, tuần 3 của chu kỳ mẫu
+const WED = new Date(2026, 5, 17, 9, 30, 0, 0); // thứ Tư 2026-06-17, tuần 3 của chu kỳ mẫu (bắt đầu 2026-06-01)
+const WEEK13 = new Date(2026, 7, 24, 9, 30, 0, 0); // ngày thứ 85 của chu kỳ: tuần 13
 
 beforeEach(() => {
   lang.value = 'vi';
@@ -16,12 +17,40 @@ beforeEach(() => {
   navigate('/plan/today');
 });
 
-async function open(
-  prep?: (ctx: Awaited<ReturnType<typeof memoryServices>>['ctx']) => Promise<void>,
-) {
-  const services = await memoryServices(now);
+type Ctx = Awaited<ReturnType<typeof memoryServices>>['ctx'];
+
+/** Thêm việc ngày vào chu kỳ mẫu: tuần 1 đạt cả hai nhóm (ok), tuần 2 nhóm cá nhân 0% (no),
+ *  tuần 11 chỉ nhóm công việc đạt (ok), tuần 12 nhóm công việc 0% (no). Tuần 3 mẫu: 50% / 0% (no). */
+async function addScores(ctx: Ctx) {
+  const put = (id: string, wt: string, date: string, percent: 0 | 100) =>
+    ctx.store.put<DayTask>('dayTasks', {
+      id,
+      weekTaskId: `demo-wt-${wt}`,
+      date: date as DayTask['date'],
+      start: '09:00',
+      end: '10:00',
+      name: '',
+      desc: '',
+      priority: 'medium',
+      percent,
+      feedback: '',
+    });
+  await put('t-1w', 'w1', '2026-06-01', 100);
+  await put('t-1s', 's1', '2026-06-01', 100);
+  await put('t-2w', 'w1', '2026-06-08', 100);
+  await put('t-2s', 's1', '2026-06-08', 0);
+  await put('t-11w', 'w1', '2026-08-10', 100);
+  await put('t-12w', 'w1', '2026-08-17', 0);
+}
+
+async function open(prep?: (ctx: Ctx) => Promise<void>, at: Date = WED) {
+  // Dữ liệu mẫu nạp vào ngày WED (chu kỳ bắt đầu 2026-06-01), rồi mới đặt giờ hiện tại là `at`.
+  let clock = WED;
+  const services = await memoryServices(() => clock);
   await loadSampleData(services.ctx);
+  await addScores(services.ctx);
   await prep?.(services.ctx);
+  clock = at;
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycle/demo-cycle');
@@ -49,42 +78,69 @@ test('FR-STAT-02 cellState: chỉ tuần đã xong mới tô màu', () => {
   expect(cellState(row(true, true), 5, null, false)).toBe('none');
 });
 
+const cls = (a: HTMLElement) =>
+  a.classList.contains('ok') ? 'ok' : a.classList.contains('no') ? 'no' : 'none';
+
 test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đạt, tuần 13 không chấm điểm', async () => {
-  const { services, grid, links } = await open();
+  const { grid, links } = await open();
   expect(links).toHaveLength(13);
-  const table = weekTable(services.ctx, 'demo-cycle');
   links.forEach((a, i) => {
     const n = i + 1;
     expect(a.getAttribute('href')).toBe(`#/plan/week/demo-cycle/${n}`);
     if (n === 13) return;
-    const r = table[i];
     expect(a.textContent).toContain(`Tuần ${n}`);
     expect(a.textContent).toMatch(/\d+\/\d+/);
-    for (const g of [r.work, r.self])
-      expect(a.textContent).toContain(g.value === null ? '·' : `${Math.round(g.value)}%`);
-    const state = cellState(r, n, 3, false);
-    expect(a.classList.contains('ok')).toBe(state === 'ok');
-    expect(a.classList.contains('no')).toBe(state === 'no');
-    if (state === 'ok') expect(a.textContent).toContain('Đạt');
-    if (state === 'no') expect(a.textContent).toContain('Chưa đạt');
-    if (state === 'none') expect(a.textContent).not.toMatch(/Đạt|Chưa đạt/);
     expect(a.classList.contains('future')).toBe(n > 3);
     expect(a.getAttribute('aria-current')).toBe(n === 3 ? 'true' : null);
   });
+  // Tuần đã qua: đạt -> ok, có nhóm chưa đạt -> no, chưa có điểm -> không màu.
+  expect(cls(links[0])).toBe('ok');
+  expect(links[0].textContent).toContain('100%');
+  expect(links[0].textContent).toContain('Đạt');
+  expect(links[0].textContent).not.toContain('Chưa đạt');
+  expect(cls(links[1])).toBe('no');
+  expect(links[1].textContent).toContain('Chưa đạt');
+  // Tuần hiện tại dưới ngưỡng (50% / 0%) vẫn không tô màu và không có chữ Đạt.
+  expect(cls(links[2])).toBe('none');
+  expect(links[2].textContent).toContain('50%');
+  expect(links[2].textContent).not.toMatch(/Đạt/);
+  // Tuần sau tuần hiện tại có điểm (11, 12) cũng không tô màu.
+  expect(cls(links[10])).toBe('none');
+  expect(cls(links[11])).toBe('none');
   const review = links[12];
   expect(review.classList.contains('review')).toBe(true);
   expect(review.textContent).toContain('Tuần 13 · Tổng kết');
   expect(review.textContent).not.toMatch(/%|Đạt/);
-  expect(review.classList.contains('ok') || review.classList.contains('no')).toBe(false);
+  expect(cls(review)).toBe('none');
   expect(grid.nextElementSibling?.className).toBe('grid-legend');
   expect(grid.nextElementSibling?.textContent).toMatch(/chữ xanh · .*: chữ cam · nền xanh lá/);
 });
 
-test('FR-STAT-02 chu kỳ đã đóng: tuần 12 chưa đạt tô hồng, không ô nào là hiện tại', async () => {
+test('FR-STAT-02 chu kỳ đã đóng: mọi tuần 1–12 đã xong nên tô màu, không ô nào là hiện tại', async () => {
   const { links } = await open((ctx) => closeCycle(ctx, 'demo-cycle').then(() => undefined));
+  expect(cls(links[0])).toBe('ok');
+  expect(cls(links[1])).toBe('no');
+  expect(cls(links[2])).toBe('no'); // tuần 3 chưa đạt, trước đó là tuần hiện tại nên không màu
+  expect(cls(links[3])).toBe('none'); // không có điểm
+  expect(cls(links[10])).toBe('ok');
+  expect(cls(links[11])).toBe('no');
+  expect(links[11].textContent).toContain('Chưa đạt');
   expect(links.some((a) => a.hasAttribute('aria-current'))).toBe(false);
   expect(links.some((a) => a.classList.contains('future'))).toBe(false);
-  expect(links[12].classList.contains('no') || links[12].classList.contains('ok')).toBe(false);
+  expect(cls(links[12])).toBe('none');
+});
+
+test('FR-STAT-02 hôm nay ở tuần 13: tuần 1–12 tô màu, ô 13 là hiện tại nhưng không tô màu', async () => {
+  const { links } = await open(undefined, WEEK13);
+  expect(cls(links[0])).toBe('ok');
+  expect(cls(links[1])).toBe('no');
+  expect(cls(links[2])).toBe('no');
+  expect(cls(links[10])).toBe('ok');
+  expect(cls(links[11])).toBe('no');
+  expect(links.slice(0, 12).some((a) => a.classList.contains('future'))).toBe(false);
+  expect(links.slice(0, 12).some((a) => a.hasAttribute('aria-current'))).toBe(false);
+  expect(links[12].getAttribute('aria-current')).toBe('true');
+  expect(cls(links[12])).toBe('none');
 });
 
 test('FR-STAT-02 chu kỳ sắp tới: không ô nào tô màu hay là hiện tại', async () => {
@@ -96,7 +152,7 @@ test('FR-STAT-02 chu kỳ sắp tới: không ô nào tô màu hay là hiện t�
 });
 
 test('FR-CYC-01 tiêu đề danh sách chu kỳ là "Các chu kỳ 12 tuần"', async () => {
-  const services = await memoryServices(now);
+  const services = await memoryServices(() => WED);
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycles');
