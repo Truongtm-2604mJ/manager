@@ -6,7 +6,6 @@ import { settings } from '../../service/context';
 import { dateOfWeek } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { usePlan } from '../plan-context';
-import { useStoreRev } from './use-store-rev';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
 import { useToday } from '../use-today';
 
@@ -15,8 +14,8 @@ const dm = (d: Ymd): string => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
 
 /** Sơ đồ tuần: cột là bảy ngày; mỗi nhiệm vụ tuần và mỗi khối một hàng. Chỉ để xem; chạm thanh việc mở chi tiết. */
 export function WeekTimeline({ cycleId, week }: { cycleId: string; week: number }) {
+  // `version` đổi sau mỗi lần ghi (PlanApp), nên đọc nó để vẽ lại.
   const { ctx } = usePlan();
-  useStoreRev(ctx);
   const today = useToday(ctx.now);
   const [open, setOpen] = useState<string | null>(null);
   const names = settings(ctx).groupNames;

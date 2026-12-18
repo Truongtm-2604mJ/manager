@@ -6,7 +6,6 @@ import { settings } from '../../service/context';
 import { runningCycles, weekOf } from '../../service/cycle';
 import { dayAgenda, overlaps } from '../../service/day';
 import { usePlan } from '../plan-context';
-import { useStoreRev } from './use-store-rev';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
 import { dayRange, hm, pct, ticks } from './axis';
 
@@ -24,8 +23,8 @@ interface Row {
 
 /** Sơ đồ ngày: mỗi việc ngày và mỗi khối thời gian một hàng trên trục giờ. Chỉ để xem; chạm thanh việc mở chi tiết. */
 export function DayTimeline({ date, nowMin }: { date: Ymd; nowMin: number | null }) {
+  // `version` đổi sau mỗi lần ghi (PlanApp), nên đọc nó để vẽ lại.
   const { ctx } = usePlan();
-  useStoreRev(ctx);
   const [open, setOpen] = useState<string | null>(null);
   const cfg = settings(ctx);
   const wd = weekday(date);
@@ -98,7 +97,7 @@ export function DayTimeline({ date, nowMin }: { date: Ymd; nowMin: number | null
             </div>
             {rows.map((r) => {
               const left = pct(hm(r.start), lo, hi);
-              const w = Math.max(1.5, pct(hm(r.end), lo, hi) - left);
+              const w = Math.min(100 - left, Math.max(1.5, pct(hm(r.end), lo, hi) - left));
               const style = { left: `${left}%`, width: `${w}%` };
               const range = `${r.start}–${r.end}`;
               return (
@@ -123,7 +122,7 @@ export function DayTimeline({ date, nowMin }: { date: Ymd; nowMin: number | null
                       <button
                         type="button"
                         class={`tl-bar ${r.group === 'self' ? 'self' : 'work'}${r.done ? ' done' : ''}${r.clash ? ' clash' : ''}`}
-                        style={{ ...style, '--w': w }}
+                        style={{ ...style, '--l': left, '--w': w }}
                         aria-label={`${r.name}, ${range}`}
                         onClick={() => setOpen(r.id)}
                       >

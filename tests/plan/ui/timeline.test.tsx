@@ -16,6 +16,9 @@ beforeEach(() => {
   navigate('/plan/today');
 });
 
+/** Đợi PlanApp đăng ký xong kho (useEffect chạy sau lần vẽ đầu); ghi quá sớm thì `version` chưa kịp đổi. */
+const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 300)));
+
 async function open(sample = true) {
   const services = await memoryServices(at);
   if (sample) await loadSampleData(services.ctx);
@@ -59,6 +62,7 @@ test('FR-DAY-05 Sơ đồ ngày: ngày khác không có vạch bây giờ, ngày
 
 test('FR-DAY-04 FR-REV-01 Sơ đồ ngày: việc 100% có lớp done, việc trùng giờ có lớp clash và chú thích', async () => {
   const { ctx } = await open();
+  await settled();
   await rateDayTask(ctx, 'demo-dt-1', 100);
   await saveDayTask(ctx, {
     weekTaskId: 'demo-wt-w1',
@@ -134,4 +138,22 @@ test('FR-CYC-01 Sơ đồ tuần: tuần 13 không có nhiệm vụ thì hiện 
   expect(
     within(weekCard()).getByText('Tuần này chưa có nhiệm vụ hay khối thời gian nào.'),
   ).toBeInTheDocument();
+});
+
+test('FR-DAY-05 Sơ đồ ngày: thanh sát mép phải (23:30–23:59) vẫn nằm trong khung 0–100%', async () => {
+  const { ctx } = await open();
+  await settled();
+  await saveDayTask(ctx, {
+    weekTaskId: 'demo-wt-w1',
+    date: '2026-06-17',
+    start: '23:30',
+    end: '23:59',
+  });
+  const bar = await within(dayCard()).findByRole('button', { name: /23:30–23:59/ });
+  const l = Number(bar.style.getPropertyValue('--l'));
+  const w = Number(bar.style.getPropertyValue('--w'));
+  expect(l).toBeGreaterThan(90);
+  expect(l + w).toBeLessThanOrEqual(100);
+  // Nút lùi trái bằng CSS (min(..., 100% - 44px)); ở đây chỉ chắc phần trăm thô không vượt khung.
+  expect(parseFloat(bar.style.left)).toBeCloseTo(l, 3);
 });

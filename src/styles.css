@@ -1087,6 +1087,8 @@ li > .tree {
 button.tl-bar {
   top: 0;
   bottom: 0;
+  /* Nút luôn nằm trong khung: lùi trái nếu thanh ở sát mép phải; `.tl-fill` bù lại để giữ đúng vị trí. */
+  left: min(calc(var(--l) * 1%), calc(100% - 44px));
   min-width: 44px;
   border-radius: 0;
   background: none;
@@ -1096,7 +1098,7 @@ button.tl-bar {
   position: absolute;
   top: 9px;
   bottom: 9px;
-  left: 0;
+  left: max(0px, calc(var(--l) * 1cqw + 44px - 100cqw));
   width: max(6px, calc(var(--w) * 1cqw));
   display: flex;
   align-items: center;
