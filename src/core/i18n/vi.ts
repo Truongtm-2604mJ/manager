@@ -372,7 +372,7 @@ export const vi = {
       readOnly: 'Chu kỳ đã kết thúc nên chỉ xem được.',
     },
     today: {
-      cycleWeek: '{name} · Tuần {week}',
+      cycleWeek: '{name}: {week}',
       outOfCycle: 'Ngoài chu kỳ',
       backToToday: 'Về hôm nay',
       prevDay: 'Ngày trước',

@@ -72,11 +72,11 @@ export function DiaryScreen() {
         </section>
       ) : (
         <>
-          <div class="field-row week-picker">
+          <div class="field-row month-picker">
             <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>
               {t('plan.diary.prevMonth')}
             </button>
-            <p class="week-title">
+            <p class="month-title">
               <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
             </p>
             <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>

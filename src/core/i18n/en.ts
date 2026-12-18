@@ -375,7 +375,7 @@ export const en: Messages = {
       readOnly: 'This cycle has ended, so it is read-only.',
     },
     today: {
-      cycleWeek: '{name} · Week {week}',
+      cycleWeek: '{name}: {week}',
       outOfCycle: 'Outside any cycle',
       backToToday: 'Back to today',
       prevDay: 'Previous day',

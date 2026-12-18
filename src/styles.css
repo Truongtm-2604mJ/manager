@@ -268,13 +268,6 @@ button:disabled {
   text-align: right;
 }
 
-.cycles {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-}
-
 .score-bar {
   display: flex;
   flex-wrap: wrap;
@@ -606,6 +599,18 @@ button.primary:disabled {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
+}
+
+.month-picker {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-picker .month-title {
+  flex: 1 1 auto;
+  margin: 0;
+  text-align: center;
 }
 
 .dayhead {

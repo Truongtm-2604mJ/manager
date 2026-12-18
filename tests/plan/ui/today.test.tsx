@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
-import type { DayTask } from '../../../src/plan/model/types';
+import type { Cycle, DayTask } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { completeDayReview } from '../../../src/plan/service/review';
 import { saveDayTask } from '../../../src/plan/service/day';
@@ -291,4 +291,16 @@ test('FR-DAY-05 qua nửa đêm: đã chuyển sang ngày khác thì giữ nguy�
   });
   expect(h1()).toHaveTextContent('18/06/2026');
   expect(screen.getByRole('button', { name: 'Về hôm nay' })).toBeInTheDocument();
+});
+
+test('FR-CYC-05 hai chu kỳ chạy song song: Hôm nay ghi tên và tuần của từng chu kỳ', async () => {
+  const services = await memoryServices(at(9, 30));
+  const { ctx } = services;
+  await loadSampleData(ctx);
+  const demo = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  await ctx.store.put<Cycle>('cycles', { ...demo, id: 'c2', name: 'Chu kỳ hai' });
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
+  const sub = h1().parentElement!.querySelector('p')!;
+  expect(sub).toHaveTextContent(`Hôm nay · ${demo.name}: Tuần 3/12 · Chu kỳ hai: Tuần 3/12`);
 });

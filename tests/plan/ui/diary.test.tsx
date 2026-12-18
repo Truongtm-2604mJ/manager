@@ -213,3 +213,10 @@ test('FR-DIARY-01 Lưu không bị khóa khi lưu-khi-rời-ô đang chạy, đ�
   release();
   await waitFor(() => expect(entry(ctx, '2026-06-10')?.title).toBe('Nhật ký thử'));
 });
+
+test('FR-DIARY-02 hàng chọn tháng giữ bố cục riêng (month-picker, month-title)', async () => {
+  await open('/plan/diary');
+  const title = await screen.findByText(/Tháng 6/);
+  expect(title.closest('.month-title')).not.toBeNull();
+  expect(title.closest('.month-picker')).not.toBeNull();
+});

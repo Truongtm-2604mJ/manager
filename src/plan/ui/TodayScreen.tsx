@@ -56,14 +56,18 @@ export function TodayScreen() {
   const clash = new Set(overlaps(ctx, date).flat());
   const nowDate = ctx.now();
   const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
-  const first = cycles[0];
-  const weekNo = first ? weekOf(first, date) : null;
+  const weekLabelOf = (c: (typeof cycles)[number]): string =>
+    weekOf(c, date) === REVIEW_WEEK
+      ? t('plan.week.reviewWeek')
+      : t('plan.week.weekOf', { week: weekOf(c, date) ?? 0 });
   const weekText =
-    first && weekNo != null
-      ? weekNo === REVIEW_WEEK
-        ? t('plan.week.reviewWeek')
-        : t('plan.week.weekOf', { week: weekNo })
-      : t('plan.today.outOfCycle');
+    cycles.length === 0
+      ? t('plan.today.outOfCycle')
+      : cycles.length === 1
+        ? weekLabelOf(cycles[0])
+        : cycles
+            .map((c) => t('plan.today.cycleWeek', { name: c.name, week: weekLabelOf(c) }))
+            .join(' · ');
   const move = (n: number): void => setPicked(addDays(date, n));
 
   return (

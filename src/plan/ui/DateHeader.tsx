@@ -27,7 +27,7 @@ export function dateLabel(ymd: Ymd, lang: string): string {
 
 /** Đầu màn kiểu v1: ‹ tiêu đề ở giữa › (ngày hoặc tuần). */
 export function DateHeader(p: DateHeaderProps): JSX.Element {
-  const H = `h${p.level ?? 1}` as 'h1';
+  const H: 'h1' | 'h2' | 'h3' = p.level === 2 ? 'h2' : p.level === 3 ? 'h3' : 'h1';
   return (
     <div class="dayhead">
       <button
