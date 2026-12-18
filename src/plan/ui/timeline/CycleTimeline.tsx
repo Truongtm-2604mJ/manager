@@ -12,11 +12,10 @@ export function cellOpacity(total: number, done: number): number {
 }
 
 const WEEKS = Array.from({ length: PLAN_WEEKS }, (_, i) => i + 1);
-const clamp = (n: number): number => Math.min(PLAN_WEEKS, Math.max(1, n));
 
-/** Sơ đồ 12 tuần: mỗi chiến thuật đang chạy một hàng, mỗi tuần một ô. Chỉ để xem; chạm ô mở tuần đó. Cột 13 (tổng kết) không bao giờ tô màu. */
+/** Sơ đồ 12 tuần: mỗi chiến thuật đang chạy một hàng, mỗi tuần một ô. Chỉ để xem: ô tuần không phải nút (đã có lưới tuần 44 px ngay trên); chạm tên chiến thuật để mở nó. Cột 13 (tổng kết) không bao giờ tô màu. */
 export function CycleTimeline({ cycle }: { cycle: Cycle }) {
-  // `version` đổi sau mỗi lần ghi (PlanApp), nên đọc nó để vẽ lại.
+  // `usePlan()` đăng ký theo `version` của kho (đổi sau mỗi lần ghi) nên sơ đồ tự vẽ lại.
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
   const current = weekOf(cycle, today);
@@ -65,19 +64,30 @@ export function CycleTimeline({ cycle }: { cycle: Cycle }) {
                     {n}
                   </span>
                 ))}
-                <span class="review" title={review} aria-label={review}>
+                <span class="review" role="img" title={review} aria-label={review}>
                   {PLAN_WEEKS + 1}
                 </span>
               </div>
             </div>
             {rows.map(({ tactic: x, group }) => {
               const goal = ctx.store.get<Goal>('goals', x.goalId);
-              const from = clamp(x.fromWeek);
-              const to = clamp(x.toWeek);
+              // Tuần 1..12; chiến thuật chỉ ở tuần 13 (hoặc ngoài khoảng) thì không vẽ ô nào.
+              const from = Math.max(1, x.fromWeek);
+              const to = Math.min(PLAN_WEEKS, x.toWeek);
               return (
                 <div class="tl-row tl-12-row" key={x.id}>
-                  <span class="tl-lab" title={x.name}>
-                    {x.name}
+                  <span class="tl-lab">
+                    <a
+                      class="tl-12-name"
+                      href={`#/plan/tactic/${x.id}`}
+                      title={x.name}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate(`/plan/tactic/${x.id}`);
+                      }}
+                    >
+                      {x.name}
+                    </a>
                     {goal ? <small>{goal.name}</small> : null}
                   </span>
                   <div class="tl-12">
@@ -85,22 +95,18 @@ export function CycleTimeline({ cycle }: { cycle: Cycle }) {
                       if (n < from || n > to) return <span key={n} class="tl-12-gap" />;
                       const c = counts.get(x.id)?.get(n) ?? { total: 0, done: 0 };
                       return (
-                        <a
+                        <span
                           key={n}
                           class={`tl-12-cell ${group}${!closed && current === n ? ' tl-today' : ''}`}
-                          href={`#/plan/week/${cycle.id}/${n}`}
+                          role="img"
                           aria-label={t('plan.cycle.timelineCell', {
                             week: n,
                             done: c.done,
                             total: c.total,
                           })}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate(`/plan/week/${cycle.id}/${n}`);
-                          }}
                         >
                           <span class="tl-c" style={{ opacity: cellOpacity(c.total, c.done) }} />
-                        </a>
+                        </span>
                       );
                     })}
                     <span class="tl-12-wk13" aria-hidden="true" />

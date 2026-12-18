@@ -44,6 +44,7 @@ test('tiêu đề cột 1…12, cột 13 tổng kết, đúng cột hôm nay', a
   expect(r.classList.contains('review')).toBe(true);
   expect(r.getAttribute('title')).toBe('Tuần 13 · Tổng kết');
   expect(r.getAttribute('aria-label')).toBe('Tuần 13 · Tổng kết');
+  expect(r.getAttribute('role')).toBe('img');
   const today = card.querySelectorAll('.tl-12-head .tl-today');
   expect(today).toHaveLength(1);
   expect(today[0].textContent).toBe('3');
@@ -53,18 +54,22 @@ test('tiêu đề cột 1…12, cột 13 tổng kết, đúng cột hôm nay', a
 test('mỗi chiến thuật một hàng, nhóm công việc trước, ô là liên kết có độ đậm theo việc xong', async () => {
   const { card } = await open();
   const rows = Array.from(card.querySelectorAll('.tl-12-row'));
-  expect(rows.map((r) => r.querySelector('.tl-lab')?.firstChild?.textContent)).toEqual([
+  expect(rows.map((r) => r.querySelector('a.tl-12-name')?.textContent)).toEqual([
     'Mẫu: Học một bài',
     'Mẫu: Làm việc sâu',
     'Mẫu: Đọc sách',
     'Mẫu: Tập thể dục',
   ]);
   expect(within(rows[1] as HTMLElement).getByText('Mẫu: Hoàn thành dự án A')).toBeTruthy();
-  const links = Array.from(rows[1].querySelectorAll('a'));
+  const links = Array.from(rows[1].querySelectorAll('.tl-12-cell'));
+  expect(rows[1].querySelectorAll('.tl-12 a')).toHaveLength(0);
+  const name = rows[1].querySelector('a.tl-12-name') as HTMLAnchorElement;
+  expect(name.getAttribute('href')).toBe('#/plan/tactic/demo-tactic-w1');
+  expect(name.textContent).toBe('Mẫu: Làm việc sâu');
   expect(links).toHaveLength(12);
-  expect(links[0].getAttribute('href')).toBe('#/plan/week/demo-cycle/1');
+  expect(links[0].getAttribute('role')).toBe('img');
   expect(links[0].classList.contains('work')).toBe(true);
-  expect(rows[2].querySelector('a')?.classList.contains('self')).toBe(true);
+  expect(rows[2].querySelector('.tl-12-cell')?.classList.contains('self')).toBe(true);
   const fill = (a: Element) => (a.querySelector('.tl-c') as HTMLElement).style.opacity;
   expect(fill(links[0])).toBe('0.18'); // tuần 1 chưa có việc ngày
   const w3 = links[2];
@@ -74,7 +79,7 @@ test('mỗi chiến thuật một hàng, nhóm công việc trước, ô là li�
   expect(total).toBeGreaterThan(0);
   expect(Number(fill(w3))).toBeCloseTo(cellOpacity(total, done), 5);
   expect(card.querySelectorAll('.tl-12-row .review a')).toHaveLength(0);
-  expect(rows[1].querySelector('.tl-12-wk13')?.querySelector('a')).toBeNull();
+  expect(rows[1].querySelector('.tl-12-wk13')?.querySelector('a, .tl-c')).toBeNull();
 });
 
 test('đếm đúng việc ngày xong theo chiến thuật và tuần', async () => {
@@ -102,7 +107,7 @@ test('đếm đúng việc ngày xong theo chiến thuật và tuần', async ()
   expect(mine.length).toBeGreaterThanOrEqual(2);
   const rows = Array.from(card.querySelectorAll('.tl-12-row'));
   const deep = rows.find((r) => r.textContent?.includes('Làm việc sâu')) as Element;
-  const cells = deep.querySelectorAll('a');
+  const cells = deep.querySelectorAll('.tl-12-cell');
   expect(cells[2].getAttribute('aria-label')).toBe(`Tuần 3: ${done}/${mine.length} việc xong`);
   expect((cells[2].querySelector('.tl-c') as HTMLElement).style.opacity).toBe(
     String(cellOpacity(mine.length, done)),
@@ -120,8 +125,20 @@ test('chiến thuật không hoạt động bị ẩn; tuần được cắt v�
   const rows = card.querySelectorAll('.tl-12-row');
   expect(rows).toHaveLength(3);
   const second = Array.from(rows).find((r) => r.textContent?.includes('Học một bài')) as Element;
-  expect(second.querySelectorAll('a')).toHaveLength(12);
-  expect(card.querySelector('.tl-12-wk13 a')).toBeNull();
+  expect(second.querySelectorAll('.tl-12-cell')).toHaveLength(12);
+  expect(card.querySelector('.tl-12-wk13 a, .tl-12 a')).toBeNull();
+});
+
+test('chiến thuật chỉ ở tuần 13 không vẽ ô nào', async () => {
+  const { card } = await open(async (ctx) => {
+    const tac = ctx.store.get<Tactic>('tactics', 'demo-tactic-w2') as Tactic;
+    await ctx.store.put<Tactic>('tactics', { ...tac, fromWeek: 13, toWeek: 13 });
+  });
+  const rows = Array.from(card.querySelectorAll('.tl-12-row'));
+  const r = rows.find((x) => x.textContent?.includes('Học một bài')) as HTMLElement;
+  expect(within(r).getByRole('link', { name: 'Mẫu: Học một bài' })).toBeTruthy();
+  expect(r.querySelectorAll('.tl-12-cell')).toHaveLength(0);
+  expect(r.querySelector('.tl-c')).toBeNull();
 });
 
 test('chu kỳ đã đóng không có cột hôm nay', async () => {

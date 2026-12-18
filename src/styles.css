@@ -1233,9 +1233,15 @@ button.tl-bar {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.tl-12-cell:focus-visible {
-  outline: 2px solid var(--accent);
-  border-radius: 4px;
+.tl-12-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  text-decoration: none;
 }
 .tl-12-wk13 {
   min-height: 44px;
