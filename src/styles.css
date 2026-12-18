@@ -18,6 +18,8 @@
   --group-self-bg: rgb(184 116 26 / 7%);
   --group-work-line: rgb(47 111 176 / 30%);
   --group-self-line: rgb(184 116 26 / 30%);
+  --grid-ok-bg: #eaf6ee;
+  --grid-no-bg: #fdeeee;
   color-scheme: light;
 }
 
@@ -42,6 +44,8 @@
     --group-self-bg: rgb(224 160 80 / 7%);
     --group-work-line: rgb(111 168 230 / 30%);
     --group-self-line: rgb(224 160 80 / 30%);
+    --grid-ok-bg: #1c3a2b;
+    --grid-no-bg: #40222a;
     color-scheme: dark;
   }
 }
@@ -66,6 +70,8 @@
   --group-self-bg: rgb(224 160 80 / 7%);
   --group-work-line: rgb(111 168 230 / 30%);
   --group-self-line: rgb(224 160 80 / 30%);
+  --grid-ok-bg: #1c3a2b;
+  --grid-no-bg: #40222a;
   color-scheme: dark;
 }
 
@@ -915,4 +921,56 @@ li > .tree {
   flex: 1 1 140px;
   min-width: 140px;
   max-width: 100%;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: 8px 0;
+}
+.week-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 5px 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+}
+.week-grid a.ok {
+  background: var(--grid-ok-bg);
+}
+.week-grid a.no {
+  background: var(--grid-no-bg);
+}
+.week-grid a.future {
+  background: var(--bg);
+  border-style: dotted;
+}
+.week-grid a[aria-current] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.week-grid a.review {
+  grid-column: 1 / -1;
+  border-style: dashed;
+}
+.week-grid .gw {
+  color: var(--group-work-fg);
+}
+.week-grid .gs {
+  color: var(--group-self-fg);
+}
+.grid-legend {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 12px;
 }

@@ -126,7 +126,7 @@ export const en: Messages = {
       },
     },
     cycle: {
-      title: 'Cycles',
+      title: '12-week cycles',
       add: 'Add cycle',
       empty: 'No cycles yet. Add your first cycle.',
       status: {
@@ -185,6 +185,10 @@ export const en: Messages = {
       reviewBack: 'Back to cycle',
       scoreTitle: '12-week score',
       scoreCaption: 'Score per week by group',
+      gridWeek: 'Week {week}',
+      gridReview: 'Week 13 · Review',
+      gridLegend:
+        '{work}: blue text · {self}: orange text · green: both passed · pink: a group missed',
       weekCol: 'Week',
       cell: '{percent}% · {status}',
       none: '—',

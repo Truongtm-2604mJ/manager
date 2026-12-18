@@ -124,7 +124,7 @@ export const vi = {
       },
     },
     cycle: {
-      title: 'Chu kỳ',
+      title: 'Các chu kỳ 12 tuần',
       add: 'Thêm chu kỳ',
       empty: 'Chưa có chu kỳ nào. Hãy thêm chu kỳ đầu tiên.',
       status: {
@@ -183,6 +183,10 @@ export const vi = {
       reviewBack: 'Về chu kỳ',
       scoreTitle: 'Điểm 12 tuần',
       scoreCaption: 'Điểm từng tuần theo nhóm',
+      gridWeek: 'Tuần {week}',
+      gridReview: 'Tuần 13 · Tổng kết',
+      gridLegend:
+        '{work}: chữ xanh · {self}: chữ cam · nền xanh lá: đạt cả hai · nền hồng: có nhóm chưa đạt',
       weekCol: 'Tuần',
       cell: '{percent}% · {status}',
       none: '—',

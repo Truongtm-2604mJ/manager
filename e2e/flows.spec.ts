@@ -167,7 +167,7 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
     { path: '#/plan/settings', ready: /^Cài đặt$/, min: 6 },
     { path: '#/plan/week', ready: /^Tuần \d/, min: 8 },
     { path: '#/plan/week', ready: /^Tuần \d/, min: 8, go: openCalendar },
-    { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 6 },
+    { path: '#/plan/cycles', ready: /^Các chu kỳ 12 tuần$/, min: 6 },
     { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 8 },
     { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 5, go: openFirstGoal },
     { path: '#/plan/life', ready: /^Cuộc sống$/, min: 8 },
@@ -270,7 +270,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const pages: { path: string; ready: RegExp; min: number; go?: (p: Page) => Promise<void> }[] = [
       { path: '#/plan/week', ready: /^Tuần \d/, min: 5 },
       { path: '#/plan/week', ready: /^Tuần \d/, min: 5, go: openCalendar },
-      { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 1 },
+      { path: '#/plan/cycles', ready: /^Các chu kỳ 12 tuần$/, min: 1 },
       { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 3 },
       { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 2, go: openFirstGoal },
       { path: '#/plan/life', ready: /^Cuộc sống$/, min: 2 },
@@ -399,6 +399,57 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(probe.onSurface).toBeGreaterThanOrEqual(4.5);
     expect(probe.workBorder).not.toBe(probe.selfBorder);
     expect(probe.workBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/); // có độ trong suốt = màu nhóm, không phải --border
+  });
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`NFR-USE-06 chữ trên ô lưới tuần .ok và .no đạt AA (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    await page.goto('/#/plan/cycle/demo-cycle');
+    await expect(page.locator('.week-grid a').first()).toBeVisible();
+    const res = await page.evaluate(() => {
+      const parse = (c: string): number[] => {
+        const m = c.match(/[\d.]+/g)!.map(Number);
+        return [m[0], m[1], m[2], m[3] ?? 1];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      // Thêm một ô ok và một ô no mẫu để luôn đo được cả hai màu nền.
+      const probe = document.createElement('div');
+      probe.className = 'week-grid';
+      probe.innerHTML = ['ok', 'no']
+        .map(
+          (k) =>
+            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><span><span class="gw">80%</span> <span class="gs">60%</span></span><span>Đạt</span></a>`,
+        )
+        .join('');
+      document.body.append(probe);
+      const bad: string[] = [];
+      const seen = new Set<string>();
+      for (const a of Array.from(
+        document.querySelectorAll<HTMLElement>('.week-grid .ok, .week-grid .no'),
+      )) {
+        const kind = a.classList.contains('ok') ? 'ok' : 'no';
+        seen.add(kind);
+        const bg = parse(getComputedStyle(a).backgroundColor);
+        const l2 = lum(bg);
+        for (const el of [a, ...Array.from(a.querySelectorAll<HTMLElement>('*'))]) {
+          const l1 = lum(parse(getComputedStyle(el).color));
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          if (ratio < 4.5) bad.push(`${kind} "${el.textContent}" ${ratio.toFixed(2)}`);
+        }
+      }
+      probe.remove();
+      return { bad, seen: [...seen].sort() };
+    });
+    expect(res.seen).toEqual(['no', 'ok']);
+    expect(res.bad).toEqual([]);
   });
 }
 
