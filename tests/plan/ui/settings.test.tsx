@@ -300,11 +300,11 @@ test('FR-SET-02 đổi tên nhóm thì Hôm nay hiện tên mới', async () => 
 
 test('FR-SET-03 đổi ngưỡng đạt từng nhóm', async () => {
   const { ctx } = await open();
-  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Công việc'), { target: { value: '70' } });
+  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Công ty'), { target: { value: '70' } });
   await waitFor(() => expect(getSettings(ctx.store).thresholds.work).toBe(70));
-  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Bản thân'), { target: { value: '60' } });
+  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Cá nhân'), { target: { value: '60' } });
   await waitFor(() => expect(getSettings(ctx.store).thresholds).toEqual({ work: 70, self: 60 }));
-  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Công việc'), { target: { value: '150' } });
+  fireEvent.change(screen.getByLabelText('Ngưỡng đạt: Công ty'), { target: { value: '150' } });
   expect(await screen.findByRole('alert')).toHaveTextContent('Cài đặt không hợp lệ');
 });
 
@@ -312,7 +312,7 @@ test('FR-SET-04 đổi ngôn ngữ cập nhật giao diện ngay, không tải l
   localStorage.clear();
   await open();
   await userEvent.click(screen.getByRole('button', { name: 'English' }));
-  expect(screen.getByRole('tab', { name: 'Plan' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Plan/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('lang', 'vi');
   expect(localStorage.getItem('manager.lang')).toBe('en');

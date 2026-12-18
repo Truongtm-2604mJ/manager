@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
-import { act, render, screen, waitFor } from '@testing-library/preact';
+import { readFileSync } from 'node:fs';
+import { act, render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/app/App';
 import { bootPlan } from '../../src/app/boot';
@@ -7,12 +8,14 @@ import { lang } from '../../src/core/i18n/i18n';
 import { memoryKv } from '../../src/core/storage/kv';
 import { memoryAdapter } from '../../src/core/storage/memory';
 import { navigate } from '../../src/core/ui/router';
+import type { RunnerState, SyncRunner } from '../../src/core/sync/runner';
 import { PLAN_DB_STORES } from '../../src/plan/store';
+import { memoryServices } from '../helpers/plan-app';
 
 beforeEach(() => {
   localStorage.clear();
   lang.value = 'vi';
-  location.hash = '#/plan/today';
+  navigate('/plan/today');
 });
 
 const services = () =>
@@ -21,27 +24,105 @@ const fail = (): never => {
   throw new Error('không được gọi mạng');
 };
 
-test('FR-NAV-02 chuyển giữa Kế hoạch và Chi tiêu bằng một chạm', async () => {
+test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đặt', async () => {
   render(<App services={services()} />);
-  expect(await screen.findByRole('tab', { name: 'Kế hoạch' })).toHaveAttribute(
-    'aria-selected',
-    'true',
+  const bar = await screen.findByRole('navigation', { name: 'Module' });
+  expect(
+    within(bar)
+      .getAllByRole('link')
+      .map((a) => a.textContent),
+  ).toEqual(['💰Chi tiêu', '🎯Kế hoạch']);
+  expect(within(bar).getByRole('link', { name: /Kế hoạch/ })).toHaveAttribute(
+    'aria-current',
+    'page',
   );
-  await userEvent.click(screen.getByRole('tab', { name: 'Chi tiêu' }));
-  expect(screen.getByRole('tab', { name: 'Chi tiêu' })).toHaveAttribute('aria-selected', 'true');
+  await userEvent.click(within(bar).getByRole('link', { name: /Chi tiêu/ }));
+  expect(within(bar).getByRole('link', { name: /Chi tiêu/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   expect(screen.getByRole('heading', { name: 'Chi tiêu' })).toBeInTheDocument();
   expect(location.hash).toBe('#/finance');
-  await userEvent.click(screen.getByRole('tab', { name: 'Kế hoạch' }));
+  await userEvent.click(within(bar).getByRole('link', { name: /Kế hoạch/ }));
   expect(location.hash).toBe('#/plan/today');
+  const gear = await screen.findByRole('button', { name: 'Cài đặt' });
+  await userEvent.click(gear);
+  expect(location.hash).toBe('#/plan/settings');
+  expect(await screen.findByRole('heading', { name: 'Cài đặt' })).toBeInTheDocument();
+  const pills = screen.getByRole('navigation', { name: 'Kế hoạch' });
+  expect(within(pills).queryByRole('link', { name: 'Cài đặt' })).toBeNull();
+  expect(within(pills).queryByRole('link', { current: 'page' })).toBeNull();
+});
+test('FR-NAV-02 thẻ con: Hôm nay · Tuần · 12 tuần · Cuộc sống · Nhật ký; đường dẫn sâu vẫn tới được', async () => {
+  navigate('/plan/week/demo-cycle/13');
+  render(<App services={services()} />);
+  const pills = await screen.findByRole('navigation', { name: 'Kế hoạch' });
+  expect(
+    within(pills)
+      .getAllByRole('link')
+      .map((a) => a.textContent),
+  ).toEqual(['Hôm nay', 'Tuần', '12 tuần', 'Cuộc sống', 'Nhật ký']);
+  expect(within(pills).getByRole('link', { name: 'Tuần' })).toHaveAttribute('aria-current', 'page');
+  await userEvent.click(within(pills).getByRole('link', { name: '12 tuần' }));
+  expect(location.hash).toBe('#/plan/cycles');
+});
+test('Đầu trang hiện "Quản lý · Kế hoạch" và chỉ báo đồng bộ bằng chữ', async () => {
+  const base = await memoryServices(() => new Date(2026, 5, 17, 9, 30));
+  const state = signal<RunnerState>({ connected: true, running: false, auto: true, status: null });
+  const runner = { ...base.runner, state } as unknown as SyncRunner;
+  render(<App services={Promise.resolve({ ...base, runner })} />);
+  const top = (await screen.findByRole('banner')) as HTMLElement;
+  expect(top).toHaveTextContent('Quản lý · Kế hoạch');
+  expect(within(top).getByTestId('sync-indicator')).toHaveTextContent('Đồng bộ: sẵn sàng');
+  expect(within(top).getByTestId('sync-indicator')).toHaveClass('pill', 'on');
+  await act(async () => {
+    state.value = { ...state.value, running: true };
+  });
+  expect(within(top).getByTestId('sync-indicator')).toHaveTextContent('Đang đồng bộ');
+});
+test('FR-DATA-05 viên đồng bộ luôn hiện bằng chữ: chưa kết nối, rảnh, đang chạy, lỗi', async () => {
+  const base = await memoryServices(() => new Date(2026, 5, 17, 9, 30));
+  const state = signal<RunnerState>({ connected: false, running: false, auto: true, status: null });
+  const runner = { ...base.runner, state } as unknown as SyncRunner;
+  render(<App services={Promise.resolve({ ...base, runner })} />);
+  const pill = async () => within(await screen.findByRole('banner')).getByTestId('sync-indicator');
+  const set = (v: Partial<RunnerState>) =>
+    act(async () => {
+      state.value = { ...state.value, ...v };
+    });
+  expect(await pill()).toHaveTextContent('Chỉ lưu trong máy');
+  expect(await pill()).not.toHaveClass('on', 'off');
+  await set({ connected: true });
+  expect(await pill()).toHaveTextContent('Đồng bộ: sẵn sàng');
+  expect(await pill()).toHaveClass('on');
+  await set({ running: true });
+  expect(await pill()).toHaveTextContent('Đang đồng bộ');
+  expect(await pill()).toHaveClass('on');
+  await set({ running: false, status: { dirty: true, lastError: { at: 'x', message: 'm' } } });
+  expect(await pill()).toHaveTextContent('Lỗi đồng bộ');
+  expect(await pill()).toHaveClass('off');
+});
+test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn', () => {
+  const css = readFileSync('src/styles.css', 'utf8');
+  const block = (sel: string) =>
+    [...css.matchAll(new RegExp(`(?:^|\\n)${sel}\\s*\\{([^}]*)\\}`, 'g'))]
+      .map((m) => m[1])
+      .join('\n');
+  expect(block('\\.subtabs')).toMatch(/overflow-x:\s*auto/);
+  expect(block('\\.subtab')).toMatch(/flex:\s*0 0 auto/);
+  expect(block('\\.subtab')).toMatch(/min-height:\s*44px/);
+  expect(block('\\.app')).toMatch(/overflow-x:\s*hidden|max-width:\s*100%/);
+  expect(block('\\.content')).toMatch(/padding:\s*16px 16px 80px/);
+  expect(block('\\.bottom-bar')).toMatch(/position:\s*fixed/);
 });
 test('Khung hiện nhãn phiên bản', async () => {
   render(<App services={services()} />);
   expect(await screen.findByText(/^v2\.0\./)).toBeInTheDocument();
 });
-test('4a-khung Kế hoạch có thanh dưới Hôm nay và Cài đặt', async () => {
+test('4a-khung Kế hoạch mở Cài đặt bằng nút ⚙', async () => {
   render(<App services={services()} />);
   expect(await screen.findByRole('heading', { name: 'Hôm nay' })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('link', { name: 'Cài đặt' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Cài đặt' }));
   expect(location.hash).toBe('#/plan/settings');
   expect(await screen.findByRole('heading', { name: 'Cài đặt' })).toBeInTheDocument();
 });

@@ -22,7 +22,7 @@ describe('settings', () => {
     ]);
     expect(s.freeFrom).toBe('19:00');
     expect(s.slotMinutes).toBe(30);
-    expect(s.groupNames).toEqual({ work: 'Công việc', self: 'Bản thân' });
+    expect(s.groupNames).toEqual({ work: 'Công ty', self: 'Cá nhân' });
     expect(s.thresholds).toEqual({ work: 85, self: 85 });
     expect([s.lang, s.theme, s.fontScale]).toEqual(['vi', 'system', 1]);
     expect(s.reminders).toEqual({
@@ -35,6 +35,15 @@ describe('settings', () => {
       wake: false,
     });
     expect(s).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('FR-SET-02 mặc định Công ty / Cá nhân, tên đã đặt giữ nguyên', async () => {
+    const store = await open();
+    expect(getSettings(store).groupNames).toEqual({ work: 'Công ty', self: 'Cá nhân' });
+    await saveSettings(store, { groupNames: { work: 'Việc nhà nước', self: 'Riêng' } });
+    expect(getSettings(store).groupNames).toEqual({ work: 'Việc nhà nước', self: 'Riêng' });
+    await saveSettings(store, { thresholds: { work: 70 } });
+    expect(getSettings(store).groupNames).toEqual({ work: 'Việc nhà nước', self: 'Riêng' });
   });
 
   it('FR-SET-03 sửa một phần giữ phần còn lại', async () => {

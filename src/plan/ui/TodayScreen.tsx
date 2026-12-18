@@ -1,3 +1,4 @@
+import { GroupFrames } from './GroupFrames';
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
@@ -89,8 +90,11 @@ export function TodayScreen() {
           <Link to={`/plan/day/${today}/plan`}>{t('plan.today.planToday')}</Link>
         </p>
       ) : (
-        <ul class="timeline" aria-label={t('plan.today.timeline')}>
-          {agenda.map(({ task, group, now }) => {
+        <GroupFrames
+          items={agenda}
+          names={names}
+          label={t('plan.today.timeline')}
+          render={({ task, now }) => {
             const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
             const name = dayTaskName(task, wt);
             const late = !now && task.percent == null && hm(task.end) <= nowMin;
@@ -102,7 +106,6 @@ export function TodayScreen() {
                 <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
                   {name}
                 </button>
-                {group ? <span class="task-group">{names[group]}</span> : null}
                 {now ? <span class="badge">{t('plan.today.now')}</span> : null}
                 {late ? <span class="badge">{t('plan.today.late')}</span> : null}
                 {clash.has(task.id) ? (
@@ -117,8 +120,8 @@ export function TodayScreen() {
                 />
               </li>
             );
-          })}
-        </ul>
+          }}
+        />
       )}
       <nav class="quick-links">
         <Link to={`/plan/day/${addDays(today, 1)}/plan`}>{t('plan.today.planTomorrow')}</Link>

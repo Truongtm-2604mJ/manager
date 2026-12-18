@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   freeFrom: '19:00',
   slotMinutes: 30,
-  groupNames: { work: 'Công việc', self: 'Bản thân' },
+  groupNames: { work: 'Công ty', self: 'Cá nhân' },
   thresholds: { work: 85, self: 85 },
   lang: 'vi',
   theme: 'system',

@@ -5,6 +5,8 @@ import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
 import { formatSteps, parseSteps } from '../../service/steps';
 import { ConfirmButton, NoticeView, useRun } from '../common';
+import { settings } from '../../service/context';
+import { planIndex } from '../../service/index';
 import { usePlan } from '../plan-context';
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -117,6 +119,8 @@ export function WeekTaskItem({
   const [stepDraft, setStepDraft] = useState('');
   const [newStep, setNewStep] = useState('');
   const guard = useRef(false);
+  const group = planIndex(ctx.store).groupOf('weekTasks', wt);
+  const groupName = group ? settings(ctx).groupNames[group] : null;
   const steps = parseSteps(wt.steps);
   const done = steps.filter((s) => s.done).length;
   const dayCount = countDescendants(ctx.store, 'weekTasks', wt.id).dayTasks ?? 0;
@@ -134,7 +138,8 @@ export function WeekTaskItem({
     ]);
 
   return (
-    <li class="week-task" data-testid={`week-task-${wt.id}`}>
+    <li class={`week-task frame${group ? ` g-${group}` : ''}`} data-testid={`week-task-${wt.id}`}>
+      {group ? <span class="task-group group-name">{groupName}</span> : null}
       <h3>
         {wt.name}
         {cycleName ? <small class="task-group"> · {cycleName}</small> : null}

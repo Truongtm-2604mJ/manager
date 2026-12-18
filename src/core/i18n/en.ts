@@ -2,6 +2,8 @@ import type { Messages } from './vi';
 
 export const en: Messages = {
   app: {
+    title: 'Manager',
+    moduleNav: 'Module',
     module: { plan: 'Plan', finance: 'Finance' },
     waiting: 'Manager is open in another tab',
     loading: 'Loading…',
@@ -11,7 +13,7 @@ export const en: Messages = {
     nav: {
       today: 'Today',
       week: 'Week',
-      cycles: 'Cycles',
+      cycles: '12 weeks',
       life: 'Life',
       diary: 'Diary',
       settings: 'Settings',
@@ -480,6 +482,7 @@ export const en: Messages = {
         rejected: '{count} rows were rejected:',
         rejectedRow: '{sheet}, row {line}: {error}',
         indicator: {
+          local: 'On this device only',
           idle: 'Sync: ready',
           running: 'Syncing…',
           error: 'Sync error',

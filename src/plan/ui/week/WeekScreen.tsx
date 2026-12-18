@@ -4,6 +4,7 @@ import { navigate, route } from '../../../core/ui/router';
 import { addDays, type Ymd } from '../../../core/util/date';
 import type { WeekTask } from '../../model/types';
 import { settings } from '../../service/context';
+import { GroupFrames } from '../GroupFrames';
 import { dayAgenda } from '../../service/day';
 import { restoreCascade } from '../../service/cascade';
 import { REVIEW_WEEK } from '../../service/cycle';
@@ -112,6 +113,7 @@ function ListView({
   const several = cycles.length > 1;
   const shown = new Set(cycles.map((c) => c.id));
   const idx = planIndex(ctx.store);
+  const names = settings(ctx).groupNames;
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
 
   const weekTasks = ctx.store
@@ -137,8 +139,11 @@ function ListView({
               {items.length === 0 ? (
                 <p class="task-time">{t('plan.week.noDayTasks')}</p>
               ) : (
-                <ul class="timeline">
-                  {items.map(({ task, cycle }) => {
+                <GroupFrames
+                  items={items}
+                  names={names}
+                  level={4}
+                  render={({ task, cycle }) => {
                     const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
                     return (
                       <li key={task.id} class="task-row">
@@ -151,8 +156,8 @@ function ListView({
                         {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
                       </li>
                     );
-                  })}
-                </ul>
+                  }}
+                />
               )}
             </li>
           );

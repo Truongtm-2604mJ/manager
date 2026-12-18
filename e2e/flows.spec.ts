@@ -73,8 +73,63 @@ test('FR-REV-02 hoàn tất tổng kết ngày', async ({ page }) => {
   await page.getByLabel('Ghi chú').fill('Không có');
   await page.getByRole('button', { name: 'Hoàn tất' }).click();
   await expect(page.getByRole('status')).toHaveText('Đã tổng kết');
-  await page.getByRole('link', { name: 'Hôm nay', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Kế hoạch' })
+    .getByRole('link', { name: 'Hôm nay', exact: true })
+    .click();
   await expect(page.getByRole('link', { name: 'Đã tổng kết' })).toBeVisible();
+});
+
+test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đặt; đường dẫn sâu vẫn tới được', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  const bar = page.getByRole('navigation', { name: 'Module' });
+  await bar.getByRole('link', { name: /Chi tiêu/ }).click();
+  await expect(page).toHaveURL(/#\/finance$/);
+  await bar.getByRole('link', { name: /Kế hoạch/ }).click();
+  await expect(page).toHaveURL(/#\/plan\/today$/);
+  await page.getByRole('button', { name: 'Cài đặt', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/settings$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+  await page.goto('/#/plan/week/demo-cycle/13');
+  await expect(page.getByText('Tuần 13 · Tổng kết').first()).toBeVisible();
+  const pills = page.getByRole('navigation', { name: 'Kế hoạch' });
+  await expect(pills.getByRole('link', { name: 'Tuần', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await pills.getByRole('link', { name: '12 tuần' }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycles$/);
+});
+
+test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ['#/plan/today', '#/plan/week', '#/plan/diary']) {
+    await page.goto('/' + path);
+    await expect(page.getByRole('navigation', { name: 'Kế hoạch' })).toBeVisible();
+    const m = await page.evaluate(() => {
+      const strip = document.querySelector('.subtabs') as HTMLElement;
+      const bar = document.querySelector('.bottom-bar') as HTMLElement;
+      const last = document.querySelector('.version') as HTMLElement;
+      return {
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        scrolls: strip.scrollWidth > strip.clientWidth,
+        overflowX: getComputedStyle(strip).overflowX,
+        barTop: bar.getBoundingClientRect().top,
+        lastBottom:
+          (window.scrollTo(0, document.body.scrollHeight),
+          last.getBoundingClientRect().bottom - parseFloat(getComputedStyle(last).paddingBottom)),
+      };
+    });
+    expect(m.page).toBeLessThanOrEqual(0);
+    expect(m.scrolls).toBe(true);
+    expect(m.overflowX).toBe('auto');
+    expect(m.lastBottom).toBeLessThanOrEqual(m.barTop + 0.5);
+  }
 });
 
 test('4a-khóa tab: trang thứ hai cùng trình duyệt thấy thông báo, đóng trang đầu thì trang hai mở', async ({
@@ -236,6 +291,113 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`NFR-USE-06 màu nhóm đạt AA ở chế độ sáng và tối (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    const check = async (path: string, selector: string) => {
+      await page.goto('/' + path);
+      await expect(page.locator(selector).first()).toBeVisible();
+      return page.evaluate((sel) => {
+        type C = [number, number, number, number];
+        const parse = (c: string): C => {
+          const m = c.match(/[\d.]+/g)!.map(Number);
+          return [m[0], m[1], m[2], m[3] ?? 1];
+        };
+        const over = (top: C, base: C): C => [
+          top[0] * top[3] + base[0] * (1 - top[3]),
+          top[1] * top[3] + base[1] * (1 - top[3]),
+          top[2] * top[3] + base[2] * (1 - top[3]),
+          1,
+        ];
+        const lum = ([r, g, b]: number[]) => {
+          const f = (v: number) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        // Nền hiệu dụng: chồng các lớp nền từ gốc đến phần tử.
+        const backdrop = (el: Element): C => {
+          const chain: Element[] = [];
+          for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+          let acc: C = [255, 255, 255, 1];
+          for (const e of chain) acc = over(parse(getComputedStyle(e).backgroundColor), acc);
+          return acc;
+        };
+        const bad: string[] = [];
+        const groups = new Set<string>();
+        for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+          const frame = el.closest('.g-work, .g-self');
+          if (!frame) continue;
+          groups.add(frame.classList.contains('g-work') ? 'work' : 'self');
+          const fg = over(parse(getComputedStyle(el).color), backdrop(el));
+          const l1 = lum(fg);
+          const l2 = lum(backdrop(el));
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          if (ratio < 4.5) bad.push(`${frame.className} "${el.textContent}" ${ratio.toFixed(2)}`);
+        }
+        return { bad, groups: [...groups].sort() };
+      }, selector);
+    };
+    const today = await check('#/plan/today', '.group-name, .task-group, .task-time, .badge');
+    expect(today.groups).toEqual(['self', 'work']);
+    expect(today.bad).toEqual([]);
+    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge');
+    expect(week.groups).toEqual(['self', 'work']);
+    expect(week.bad).toEqual([]);
+
+    // --muted (chữ phụ) phải đạt AA trên nền trang và nền thẻ; khung nhóm giữ viền màu nhóm.
+    await page.goto('/#/plan/today');
+    await expect(page.locator('.frame.g-work').first()).toBeVisible();
+    const probe = await page.evaluate(() => {
+      const lum = (c: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+      };
+      const rgb = (c: string) =>
+        c
+          .match(/[\d.]+/g)!
+          .slice(0, 3)
+          .map(Number);
+      const cr = (a: number[], b: number[]) => {
+        const x = lum(a);
+        const y = lum(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      };
+      const swatch = (v: string, prop: 'color' | 'backgroundColor') => {
+        const d = document.createElement('div');
+        d.style[prop] = `var(${v})`;
+        document.body.append(d);
+        const c = getComputedStyle(d)[prop];
+        d.remove();
+        return rgb(c);
+      };
+      const muted = swatch('--muted', 'color');
+      const border = (sel: string) => getComputedStyle(document.querySelector(sel)!).borderTopColor;
+      return {
+        onBg: cr(muted, rgb(getComputedStyle(document.body).backgroundColor)),
+        onSurface: cr(muted, swatch('--surface', 'backgroundColor')),
+        workBorder: border('.frame.g-work'),
+        selfBorder: border('.frame.g-self'),
+      };
+    });
+    await page.goto('/#/plan/week');
+    const wtBorder = await page
+      .locator('li.week-task.frame')
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderTopColor);
+    expect(wtBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    expect(probe.onBg).toBeGreaterThanOrEqual(4.5);
+    expect(probe.onSurface).toBeGreaterThanOrEqual(4.5);
+    expect(probe.workBorder).not.toBe(probe.selfBorder);
+    expect(probe.workBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/); // có độ trong suốt = màu nhóm, không phải --border
+  });
+}
+
 test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) => {
   await openWithSample(page);
   await page.goto('/#/plan/week');
@@ -355,7 +517,7 @@ test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page
   const targets = [
     section.getByLabel('Báo trước'),
     section.getByLabel('Ngày nhắc tổng kết tuần'),
-    section.getByRole('switch', { name: 'Nhắc việc nhóm Công việc' }),
+    section.getByRole('switch', { name: 'Nhắc việc nhóm Công ty' }),
     section.getByRole('switch', { name: 'Tổng kết ngày' }),
     section.getByRole('switch', { name: 'Sáng màn hình' }),
     section.getByLabel('Giờ nhắc: Tổng kết ngày'),

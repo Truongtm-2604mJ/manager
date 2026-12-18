@@ -57,22 +57,27 @@ export function App({
 
   return (
     <div class="app">
-      <div class="tabs" role="tablist">
-        {MODULES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="tab"
-            class="tab"
-            aria-selected={m.id === active}
-            onClick={() => navigate(HOME[m.id])}
-          >
-            {t(m.labelKey)}
-          </button>
-        ))}
-      </div>
       <main class="content">{body}</main>
       <footer class="version">{versionLabel()}</footer>
+      <nav class="bottom-bar" aria-label={t('app.moduleNav')}>
+        {[...MODULES].reverse().map((m) => (
+          <a
+            key={m.id}
+            href={`#${HOME[m.id]}`}
+            class="bar-item"
+            aria-current={m.id === active ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(HOME[m.id]);
+            }}
+          >
+            <span class="bar-icon" aria-hidden="true">
+              {m.icon}
+            </span>
+            {t(m.labelKey)}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 }
