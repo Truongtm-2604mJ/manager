@@ -50,7 +50,9 @@ test('FR-WEEK-04 tạo khối có màu, ngày, giờ; sao chép khối tuần tr
   await user.clear(screen.getByLabelText('Đến giờ'));
   await user.type(screen.getByLabelText('Đến giờ'), '12:00');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
-  await waitFor(() => expect(ctx.store.all<Block>('blocks').some((b) => b.name === 'Breakout')));
+  await waitFor(() =>
+    expect(ctx.store.all<Block>('blocks').some((b) => b.name === 'Breakout')).toBe(true),
+  );
   const made = ctx.store.all<Block>('blocks').find((b) => b.name === 'Breakout')!;
   expect(await screen.findByTestId(`block-${made.id}`)).toHaveTextContent(/Breakout/);
   expect(made).toMatchObject({ color: 'orange', start: '11:00', end: '12:00', week: 3 });

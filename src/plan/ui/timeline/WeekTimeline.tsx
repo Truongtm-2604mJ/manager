@@ -46,7 +46,7 @@ export function WeekTimeline({ cycleId, week }: { cycleId: string; week: number 
                 {dates.map((d, i) => (
                   <span key={d} class={d === today ? 'tl-today' : ''}>
                     {t(`plan.timeline.wd${i + 1}` as 'plan.timeline.wd1')}
-                    <small>{dm(d)}</small>
+                    <small title={dm(d)}>{Number(d.slice(8))}</small>
                   </span>
                 ))}
               </div>

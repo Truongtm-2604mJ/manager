@@ -1047,6 +1047,11 @@ li > .tree {
   transform: translateX(-50%);
   color: var(--muted);
   font-size: 11px;
+  white-space: nowrap;
+}
+/* Nhãn giờ cuối nằm ở mép phải, sẽ đè nhãn kế bên ở màn hẹp: ẩn đi (mép khung đã là cuối trục). */
+.tl-axis .tl-track:not(.tl-wk) > span:last-child {
+  visibility: hidden;
 }
 .tl-band {
   position: absolute;
@@ -1129,6 +1134,8 @@ button.tl-bar {
   position: static;
   transform: none;
   text-align: center;
+  white-space: nowrap;
+  font-size: 11px;
 }
 .tl-axis .tl-wk small {
   display: block;
@@ -1203,7 +1210,9 @@ button.tl-bar {
 .tl-12-head > span {
   text-align: center;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
 }
 .tl-12-head .tl-today {
   color: var(--accent);
@@ -1234,8 +1243,8 @@ button.tl-bar {
   outline-offset: 1px;
 }
 .tl-12-name {
-  display: flex;
-  align-items: center;
+  display: block;
+  line-height: 44px;
   min-height: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
