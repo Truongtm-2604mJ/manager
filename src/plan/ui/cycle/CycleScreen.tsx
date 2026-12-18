@@ -23,6 +23,7 @@ import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
+import { CycleTimeline } from '../timeline/CycleTimeline';
 import { ScoreTable } from './ScoreTable';
 import { WeekGrid } from './WeekGrid';
 
@@ -317,6 +318,7 @@ export function CycleScreen({ id }: { id: string }) {
 
       <h2>{t('plan.cycle.scoreTitle')}</h2>
       <WeekGrid cycle={cycle} />
+      <CycleTimeline cycle={cycle} />
       <ScoreTable cycle={cycle} />
 
       {readOnly ? null : (

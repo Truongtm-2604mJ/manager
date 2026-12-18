@@ -185,6 +185,11 @@ export const en: Messages = {
       reviewBack: 'Back to cycle',
       scoreTitle: '12-week score',
       scoreCaption: 'Score per week by group',
+      timeline: '12-week timeline',
+      timelineEmpty: 'No 12-week tactics yet.',
+      timelineCell: 'Week {week}: {done}/{total} tasks done',
+      timelineTip:
+        'Each cell is a week. Darker means more done; very light means no day tasks that week.',
       gridWeek: 'Week {week}',
       gridReview: 'Week 13 · Review',
       gridLegend:

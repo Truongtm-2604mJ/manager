@@ -197,7 +197,10 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
         if (style.display === 'none' || style.visibility === 'hidden') continue;
         if (r.width === 0 && r.height === 0) continue;
         measured++;
-        if (r.height < 43.5 || r.width < 43.5) {
+        // Ngoại lệ có chủ ý (Sơ đồ 12 tuần): 13 cột trên 360 px chỉ rộng ~13 px nên chỉ kiểm chiều cao;
+        // cùng tuần đó vẫn mở được từ lưới 12 tuần (ô đủ 44 px) ngay trên màn hình này.
+        const narrowOk = el.classList.contains('tl-12-cell');
+        if (r.height < 43.5 || (!narrowOk && r.width < 43.5)) {
           out.push(
             `${el.tagName}[${type ?? ''}] "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`,
           );

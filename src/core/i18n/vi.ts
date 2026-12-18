@@ -183,6 +183,11 @@ export const vi = {
       reviewBack: 'Về chu kỳ',
       scoreTitle: 'Điểm 12 tuần',
       scoreCaption: 'Điểm từng tuần theo nhóm',
+      timeline: 'Sơ đồ 12 tuần',
+      timelineEmpty: 'Chưa có chiến thuật 12 tuần nào.',
+      timelineCell: 'Tuần {week}: {done}/{total} việc xong',
+      timelineTip:
+        'Mỗi ô là một tuần. Ô càng đậm thì tuần đó càng nhiều việc đã xong; ô rất nhạt là tuần chưa có việc ngày.',
       gridWeek: 'Tuần {week}',
       gridReview: 'Tuần 13 · Tổng kết',
       gridLegend:

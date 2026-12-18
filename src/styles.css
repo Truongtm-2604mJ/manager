@@ -1193,3 +1193,52 @@ button.tl-bar {
 .tl-legend i.block-gray {
   border: 1px solid var(--border);
 }
+
+/* Sơ đồ 12 tuần: 12 cột đều cộng cột 13 hẹp (tổng kết, kẻ sọc, không tô màu). Hàng cao 44 px; ô hẹp theo màn hình. */
+.tl-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr) minmax(16px, 0.5fr);
+  gap: 2px;
+}
+.tl-12-head > span {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tl-12-head .tl-today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tl-12-head .review {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px);
+  border-radius: 4px;
+}
+.tl-12-cell {
+  display: block;
+  position: relative;
+  min-height: 44px;
+}
+.tl-12-cell .tl-c {
+  position: absolute;
+  inset: 9px 0;
+  border-radius: 4px;
+}
+.tl-12-cell.work .tl-c {
+  background: var(--group-work);
+}
+.tl-12-cell.self .tl-c {
+  background: var(--group-self);
+}
+.tl-12-cell.tl-today .tl-c {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tl-12-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 4px;
+}
+.tl-12-wk13 {
+  min-height: 44px;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px);
+  border-radius: 4px;
+}
