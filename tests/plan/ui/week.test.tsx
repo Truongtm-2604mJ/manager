@@ -191,7 +191,11 @@ test('FR-CYC-05 chu kỳ bắt đầu giữa tuần vẫn hiện việc ngày v�
   const li = await item('cb-wt');
   expect(li).toHaveTextContent('Chu kỳ B');
   expect(li).toHaveTextContent('Tuần 1/12');
-  expect(screen.getByText('16:00–17:00').closest('li')).toHaveTextContent('Chu kỳ B');
+  const row = screen
+    .getAllByText('16:00–17:00')
+    .map((e) => e.closest('li'))
+    .find((e) => e !== null);
+  expect(row).toHaveTextContent('Chu kỳ B');
   expect(screen.getByRole('combobox', { name: 'Chu kỳ' })).toHaveTextContent('Chu kỳ B');
 });
 

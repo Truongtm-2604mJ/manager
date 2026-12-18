@@ -14,6 +14,7 @@ import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
 import { ScoreBar } from './ScoreBar';
 import { dayTaskName, TaskSheet } from './TaskSheet';
+import { DayTimeline } from './timeline/DayTimeline';
 import { useToday } from './use-today';
 
 function Link({ to, children }: { to: string; children: string }) {
@@ -100,6 +101,9 @@ export function TodayScreen() {
         </p>
       ) : null}
       <ScoreBar score={score} names={names} />
+      {cycles.length > 0 ? (
+        <DayTimeline date={date} nowMin={date === today ? nowMin : null} />
+      ) : null}
       {agenda.length === 0 ? (
         <p>
           {t('plan.today.noTasks')}{' '}

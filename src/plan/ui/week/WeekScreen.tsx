@@ -19,6 +19,7 @@ import { labelWeek, useWeekRef, weeksIn, type WeekRef } from './use-week';
 import { PlanWeek, planWeekRequest } from './PlanWeek';
 import { WeekTaskItem } from './WeekTaskItem';
 import { BlocksSection } from './Blocks';
+import { WeekTimeline } from '../timeline/WeekTimeline';
 import { WeekCalendar } from './WeekCalendar';
 
 function Link({ to, children }: { to: string; children: string }) {
@@ -284,6 +285,11 @@ export function WeekScreen() {
           {t('plan.week.viewCalendar')}
         </button>
       </div>
+      <WeekTimeline
+        key={`tl:${ref_.cycleId}/${ref_.week}`}
+        cycleId={ref_.cycleId}
+        week={ref_.week}
+      />
       {view === 'list' ? (
         <ListView ref_={ref_} onDeleted={onDeleted} />
       ) : (

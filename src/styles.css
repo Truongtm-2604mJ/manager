@@ -974,3 +974,220 @@ li > .tree {
   font-size: 12px;
   margin: 0 0 12px;
 }
+
+/* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */
+.paper {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.timeline-card h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.tl {
+  --on-work: #fff;
+  --on-self: #000;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tl {
+    --on-work: #000;
+  }
+}
+:root[data-theme='dark'] .tl {
+  --on-work: #000;
+}
+.tl-axis,
+.tl-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.tl-row {
+  min-height: 44px;
+}
+.tl-lab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.tl-lab small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tl-track {
+  position: relative;
+  height: 44px;
+  container-type: inline-size;
+}
+.tl-row .tl-track::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  right: 0;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.tl-axis .tl-track {
+  height: 22px;
+}
+.tl-axis .tl-track > span {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 11px;
+}
+.tl-band {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  background: var(--border);
+  opacity: 0.6;
+}
+.tl-grid {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: var(--border);
+}
+.tl-now {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--danger);
+  z-index: 3;
+}
+.tl-bar {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  z-index: 2;
+}
+.tl-bar.block {
+  border: 1px solid var(--border);
+}
+/* Thanh việc là nút cao 44 px (rộng ≥ 44 px); phần tô màu `.tl-fill` bên trong mới là thanh nhìn thấy. */
+button.tl-bar {
+  top: 0;
+  bottom: 0;
+  min-width: 44px;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.tl-fill {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: max(6px, calc(var(--w) * 1cqw));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.tl-bar.work .tl-fill {
+  background: var(--group-work);
+  color: var(--on-work);
+}
+.tl-bar.self .tl-fill {
+  background: var(--group-self);
+  color: var(--on-self);
+}
+.tl-bar.done .tl-fill {
+  opacity: 1;
+}
+.tl-bar.clash .tl-fill {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.tl-wk {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.tl-axis .tl-wk > span {
+  position: static;
+  transform: none;
+  text-align: center;
+}
+.tl-axis .tl-wk small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+.tl-axis .tl-today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tl-cell {
+  position: relative;
+  container-type: inline-size;
+  border-left: 1px solid var(--border);
+}
+.tl-cell:first-child {
+  border-left: 0;
+}
+.tl-cell .tl-bar {
+  left: 2px;
+  right: 2px;
+}
+.tl-cell button.tl-bar {
+  left: 50%;
+  right: auto;
+  width: 44px;
+  transform: translateX(-50%);
+}
+.tl-cell button.tl-bar .tl-fill {
+  left: 50%;
+  width: max(6px, calc(100cqw - 4px));
+  transform: translateX(-50%);
+}
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tl-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.tl-legend i.work {
+  background: var(--group-work);
+}
+.tl-legend i.self {
+  background: var(--group-self);
+}
+.tl-legend i.band {
+  background: var(--border);
+}
+.tl-legend i.clash {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.tl-legend i.block-gray {
+  border: 1px solid var(--border);
+}
