@@ -7,6 +7,7 @@ import { settings } from '../../service/context';
 import { weekOf } from '../../service/cycle';
 import { dayAgenda } from '../../service/day';
 import { usePlan } from '../plan-context';
+import { DateHeader } from '../DateHeader';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
 import { useToday } from '../use-today';
 import type { WeekRef } from './use-week';
@@ -130,19 +131,16 @@ export function WeekCalendar({ ref_ }: { ref_: WeekRef }) {
   return (
     <div class="week-calendar">
       {narrow ? (
-        <div class="field-row week-picker">
-          <button type="button" disabled={dayIdx <= 0} onClick={() => setDayIdx(dayIdx - 1)}>
-            {t('plan.week.prevDay')}
-          </button>
-          <p class="week-title">
-            <strong>
-              {fmt(visible[0], { weekday: 'long', day: 'numeric', month: 'numeric' })}
-            </strong>
-          </p>
-          <button type="button" disabled={dayIdx >= 6} onClick={() => setDayIdx(dayIdx + 1)}>
-            {t('plan.week.nextDay')}
-          </button>
-        </div>
+        <DateHeader
+          level={3}
+          title={fmt(visible[0], { weekday: 'long', day: 'numeric', month: 'numeric' })}
+          prevLabel={t('plan.week.prevDay')}
+          nextLabel={t('plan.week.nextDay')}
+          prevDisabled={dayIdx <= 0}
+          nextDisabled={dayIdx >= 6}
+          onPrev={() => setDayIdx(dayIdx - 1)}
+          onNext={() => setDayIdx(dayIdx + 1)}
+        />
       ) : (
         <div class="cal-head">
           <span class="cal-gutter" />

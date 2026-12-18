@@ -268,11 +268,6 @@ button:disabled {
   text-align: right;
 }
 
-.today h1 {
-  margin: 0 0 4px;
-}
-
-.today-date,
 .cycles {
   margin: 0 0 8px;
   padding: 0;
@@ -613,16 +608,48 @@ button.primary:disabled {
   list-style: none;
 }
 
-.week-picker {
-  flex-wrap: nowrap;
+.dayhead {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 8px;
 }
 
-.week-picker .week-title {
-  flex: 1 1 auto;
-  margin: 0;
+.dayhead .nav {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 18px;
+  background: var(--surface);
+}
+
+.dayhead .ttl {
+  flex: 1;
   text-align: center;
+}
+
+.dayhead .ttl :is(h1, h2, h3) {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dayhead .ttl p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+button.link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
 }
 
 /* Khối giờ: nền nhạt (sáng) hoặc tối; chữ luôn dùng màu chữ thường để đủ tương phản AA. */

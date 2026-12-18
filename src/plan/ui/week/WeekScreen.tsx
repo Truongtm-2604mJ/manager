@@ -4,6 +4,7 @@ import { navigate, route } from '../../../core/ui/router';
 import { addDays, type Ymd } from '../../../core/util/date';
 import type { WeekTask } from '../../model/types';
 import { settings } from '../../service/context';
+import { DateHeader } from '../DateHeader';
 import { GroupFrames } from '../GroupFrames';
 import { dayAgenda } from '../../service/day';
 import { restoreCascade } from '../../service/cascade';
@@ -57,7 +58,19 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
   };
   return (
     <header class="week-header">
-      <h1>{t('plan.week.title')}</h1>
+      <DateHeader
+        title={weekLabel(week)}
+        sub={`${t('plan.week.range', {
+          from: fmt(from, { day: 'numeric', month: 'numeric' }),
+          to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
+        })} · ${cycle.name}`}
+        prevLabel={t('plan.week.prev')}
+        nextLabel={t('plan.week.next')}
+        prevDisabled={week <= 1}
+        nextDisabled={week >= REVIEW_WEEK}
+        onPrev={() => go(week - 1)}
+        onNext={() => go(week + 1)}
+      />
       {cycles.length > 1 ? (
         <label class="field">
           {t('plan.week.cycle')}
@@ -70,24 +83,6 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
           </select>
         </label>
       ) : null}
-      <div class="field-row week-picker">
-        <button type="button" disabled={week <= 1} onClick={() => go(week - 1)}>
-          {t('plan.week.prev')}
-        </button>
-        <p class="week-title">
-          <strong>{weekLabel(week)}</strong> · {cycle.name}
-          <br />
-          <span class="task-time">
-            {t('plan.week.range', {
-              from: fmt(from, { day: 'numeric', month: 'numeric' }),
-              to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
-            })}
-          </span>
-        </p>
-        <button type="button" disabled={week >= REVIEW_WEEK} onClick={() => go(week + 1)}>
-          {t('plan.week.next')}
-        </button>
-      </div>
       <ScoreBar score={score} names={names} week />
       {week === REVIEW_WEEK ? (
         <Link to={`/plan/cycle/${cycleId}/review`}>{t('plan.cycle.review')}</Link>

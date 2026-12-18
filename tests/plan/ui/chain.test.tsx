@@ -90,7 +90,7 @@ test('FR-NAV-01 việc tuần dẫn tới việc ngày: hôm nay mở Hôm nay, 
 test('NFR-USE-03 thẻ con năm mục theo thứ tự, mỗi mục có nhãn chữ và ≥ 44 px', async () => {
   const services = await memoryServices(now);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   const bar = screen.getByRole('navigation', { name: 'Kế hoạch' });
   expect(
     within(bar)

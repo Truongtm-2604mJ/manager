@@ -2,12 +2,13 @@ import { GroupFrames } from './GroupFrames';
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
-import { addDays } from '../../core/util/date';
+import { addDays, type Ymd } from '../../core/util/date';
 import type { Percent, WeekTask } from '../model/types';
 import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { dayAgenda, overlaps, rateDayTask } from '../service/day';
 import { dayReviewView } from '../service/review';
 import { settings } from '../service/context';
+import { DateHeader, dateLabel } from './DateHeader';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
@@ -35,6 +36,8 @@ const hm = (s: string): number => Number(s.slice(0, 2)) * 60 + Number(s.slice(3,
 export function TodayScreen() {
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
+  const [picked, setPicked] = useState<Ymd | null>(null);
+  const date = picked ?? today;
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const rate = async (id: string, p: Percent): Promise<void> => {
@@ -47,36 +50,45 @@ export function TodayScreen() {
   };
 
   const names = settings(ctx).groupNames;
-  const cycles = runningCycles(ctx, today);
-  const agenda = dayAgenda(ctx, today);
-  const { score, review } = dayReviewView(ctx, today);
-  const clash = new Set(overlaps(ctx, today).flat());
+  const cycles = runningCycles(ctx, date);
+  const agenda = dayAgenda(ctx, date);
+  const { score, review } = dayReviewView(ctx, date);
+  const clash = new Set(overlaps(ctx, date).flat());
   const nowDate = ctx.now();
   const nowMin = nowDate.getHours() * 60 + nowDate.getMinutes();
-  const date = new Date(today + 'T12:00:00').toLocaleDateString(document.documentElement.lang, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric',
-  });
+  const first = cycles[0];
+  const weekNo = first ? weekOf(first, date) : null;
+  const weekText =
+    first && weekNo != null
+      ? weekNo === REVIEW_WEEK
+        ? t('plan.week.reviewWeek')
+        : t('plan.week.weekOf', { week: weekNo })
+      : t('plan.today.outOfCycle');
+  const move = (n: number): void => setPicked(addDays(date, n));
 
   return (
     <section class="today">
-      <h1>{t('plan.nav.today')}</h1>
-      <p class="today-date">{date}</p>
-      {cycles.length === 0 ? (
-        <p>{t('plan.today.noCycle')}</p>
-      ) : (
-        <ul class="cycles">
-          {cycles.map((c) => (
-            <li key={c.id}>
-              {weekOf(c, today) === REVIEW_WEEK
-                ? `${c.name} · ${t('plan.week.reviewWeek')}`
-                : t('plan.today.cycleWeek', { name: c.name, week: weekOf(c, today) ?? 0 })}
-            </li>
-          ))}
-        </ul>
-      )}
+      <DateHeader
+        title={dateLabel(date, document.documentElement.lang)}
+        sub={
+          <>
+            {date === today ? (
+              t('plan.nav.today')
+            ) : (
+              <button type="button" class="link" onClick={() => setPicked(null)}>
+                {t('plan.today.backToToday')}
+              </button>
+            )}
+            {' · '}
+            {weekText}
+          </>
+        }
+        prevLabel={t('plan.today.prevDay')}
+        nextLabel={t('plan.today.nextDay')}
+        onPrev={() => move(-1)}
+        onNext={() => move(1)}
+      />
+      {cycles.length === 0 ? <p>{t('plan.today.noCycle')}</p> : null}
       {error ? (
         <p role="alert">
           {error.message}
@@ -87,7 +99,7 @@ export function TodayScreen() {
       {agenda.length === 0 ? (
         <p>
           {t('plan.today.noTasks')}{' '}
-          <Link to={`/plan/day/${today}/plan`}>{t('plan.today.planToday')}</Link>
+          <Link to={`/plan/day/${date}/plan`}>{t('plan.today.planToday')}</Link>
         </p>
       ) : (
         <GroupFrames
@@ -124,11 +136,11 @@ export function TodayScreen() {
         />
       )}
       <nav class="quick-links">
-        <Link to={`/plan/day/${addDays(today, 1)}/plan`}>{t('plan.today.planTomorrow')}</Link>
+        <Link to={`/plan/day/${addDays(date, 1)}/plan`}>{t('plan.today.planTomorrow')}</Link>
         {review?.doneAt ? (
-          <Link to={`/plan/day/${today}/review`}>{t('plan.today.reviewed')}</Link>
+          <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewed')}</Link>
         ) : (
-          <Link to={`/plan/day/${today}/review`}>{t('plan.today.reviewDay')}</Link>
+          <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewDay')}</Link>
         )}
       </nav>
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}

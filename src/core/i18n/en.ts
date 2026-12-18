@@ -376,6 +376,10 @@ export const en: Messages = {
     },
     today: {
       cycleWeek: '{name} · Week {week}',
+      outOfCycle: 'Outside any cycle',
+      backToToday: 'Back to today',
+      prevDay: 'Previous day',
+      nextDay: 'Next day',
       scoreLabel: 'Day score',
       score: '{name}: {done}/{planned} · {percent}%',
       scoreNone: '{name}: —',

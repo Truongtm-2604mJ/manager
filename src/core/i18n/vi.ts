@@ -373,6 +373,10 @@ export const vi = {
     },
     today: {
       cycleWeek: '{name} · Tuần {week}',
+      outOfCycle: 'Ngoài chu kỳ',
+      backToToday: 'Về hôm nay',
+      prevDay: 'Ngày trước',
+      nextDay: 'Ngày sau',
       scoreLabel: 'Điểm ngày',
       score: '{name}: {done}/{planned} · {percent}%',
       scoreNone: '{name}: —',

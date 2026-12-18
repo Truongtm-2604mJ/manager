@@ -20,7 +20,7 @@ async function open(week: number) {
   const services = await memoryServices(now);
   await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(`/plan/week/demo-cycle/${week}/review`);
   await screen.findByRole('heading', { name: 'Tổng kết tuần', level: 1 });
   return services;

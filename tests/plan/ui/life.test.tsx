@@ -22,7 +22,7 @@ type Services = Awaited<ReturnType<typeof memoryServices>>;
 
 async function show(services: Services, path: string) {
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
 }
 

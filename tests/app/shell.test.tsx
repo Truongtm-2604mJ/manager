@@ -121,7 +121,9 @@ test('Khung hiện nhãn phiên bản', async () => {
 });
 test('4a-khung Kế hoạch mở Cài đặt bằng nút ⚙', async () => {
   render(<App services={services()} />);
-  expect(await screen.findByRole('heading', { name: 'Hôm nay' })).toBeInTheDocument();
+  expect(
+    await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ }),
+  ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cài đặt' }));
   expect(location.hash).toBe('#/plan/settings');
   expect(await screen.findByRole('heading', { name: 'Cài đặt' })).toBeInTheDocument();
@@ -132,7 +134,7 @@ test('4a-khóa tab: tab chờ hiện "Manager đang mở ở tab khác"', async 
 });
 test('4a-định tuyến chuyển route thì khung đổi theo', async () => {
   render(<App services={services()} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   await act(async () => navigate('/finance'));
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Chi tiêu' })).toBeInTheDocument(),
