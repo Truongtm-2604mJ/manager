@@ -151,6 +151,25 @@ test('FR-STEP-21 script chưa có trang Bước thì hiện câu nhắc dán l�
   expect(within(status).getByText(/chưa có trang Bước.*Dán lại script mới/)).toBeInTheDocument();
 });
 
+test('FR-DATA-05 hiện phiên bản app và phiên bản script trên Sheet (lần đồng bộ gần nhất)', async () => {
+  await open({
+    status: {
+      dirty: false,
+      lastOk: '2026-06-17T08:00:00.000Z',
+      lastReport: { rejected: 0, rejectedRows: [], scriptVersion: '2.0.0-ab12cd34' } as never,
+    },
+  });
+  const status = screen.getByRole('region', { name: 'Trạng thái đồng bộ' });
+  expect(within(status).getByText(/^Phiên bản app: v2\.0\./)).toBeInTheDocument();
+  expect(within(status).getByText('Script trên Sheet: 2.0.0-ab12cd34')).toBeInTheDocument();
+});
+
+test('FR-DATA-05 chưa đồng bộ thì script trên Sheet ghi chưa rõ', async () => {
+  await open({ status: { dirty: false } });
+  const status = screen.getByRole('region', { name: 'Trạng thái đồng bộ' });
+  expect(within(status).getByText('Script trên Sheet: chưa rõ (chưa đồng bộ)')).toBeInTheDocument();
+});
+
 test('NFR-USE-05 lỗi gần nhất có mã quen thì hiện câu dễ hiểu, không hiện chữ thô', async () => {
   await open({
     status: {

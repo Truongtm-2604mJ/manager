@@ -538,6 +538,9 @@ export const en: Messages = {
       },
       status: {
         title: 'Sync status',
+        appVersion: 'App version: {v}',
+        scriptVersion: 'Sheet script: {v}',
+        scriptUnknown: 'Sheet script: unknown (not synced yet)',
         never: 'Never synced yet.',
         lastOk: 'Last successful sync: {at}',
         lastError: 'Last error ({at}): {message}',

@@ -7,7 +7,7 @@ import { errorText } from '../plan/ui/errors';
 import { PlanApp } from '../plan/ui/PlanApp';
 import type { PlanServices } from '../plan/ui/plan-context';
 import { MODULES, type ModuleId } from './modules';
-import { versionLabel } from './version';
+import { versionLabel } from '../core/version';
 
 const HOME: Record<ModuleId, string> = { plan: '/plan/today', finance: '/finance' };
 

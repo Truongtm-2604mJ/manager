@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { lang, t, tryT } from '../../../core/i18n/i18n';
+import { versionLabel } from '../../../core/version';
 import { usePlan } from '../plan-context';
 import { ConfirmButton, NoticeView, useRun } from '../common';
 
@@ -28,6 +29,12 @@ function StatusView() {
       ) : (
         <p>{t('plan.settings.status.never')}</p>
       )}
+      <p>{t('plan.settings.status.appVersion', { v: versionLabel() })}</p>
+      <p>
+        {status?.lastReport?.scriptVersion
+          ? t('plan.settings.status.scriptVersion', { v: status.lastReport.scriptVersion })
+          : t('plan.settings.status.scriptUnknown')}
+      </p>
       {status?.lastError ? (
         <p>
           {t('plan.settings.status.lastError', {

@@ -534,6 +534,9 @@ export const vi = {
       },
       status: {
         title: 'Trạng thái đồng bộ',
+        appVersion: 'Phiên bản app: {v}',
+        scriptVersion: 'Script trên Sheet: {v}',
+        scriptUnknown: 'Script trên Sheet: chưa rõ (chưa đồng bộ)',
         never: 'Chưa đồng bộ lần nào.',
         lastOk: 'Lần thành công gần nhất: {at}',
         lastError: 'Lỗi gần nhất ({at}): {message}',
