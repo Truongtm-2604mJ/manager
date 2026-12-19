@@ -22,6 +22,7 @@ export function RatingControl({
         class="rating-trigger"
         aria-expanded="false"
         aria-label={t('plan.rating.label', { name: label })}
+        title={t('plan.rating.label', { name: label })}
         onClick={() => setOpen(true)}
       >
         {value === null ? '○' : `${value}%`}
