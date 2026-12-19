@@ -1326,3 +1326,27 @@ button.tl-bar {
 .backbar-btn {
   flex: 0 0 auto;
 }
+
+/* Nút biểu tượng như v1 (.ib): chỉ hiện biểu tượng, tên và gợi ý là chữ hành động. */
+button.ib {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.ib.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+button.ib.accent,
+button.ib[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}

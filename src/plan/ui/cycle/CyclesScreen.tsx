@@ -5,6 +5,7 @@ import type { Cycle } from '../../model/types';
 import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
+import { AddText } from '../common';
 import { CycleForm } from './CycleForm';
 import { fmtDate, newCycleRequest, SHORT, STATUS_ORDER } from './cycle-util';
 
@@ -43,7 +44,7 @@ export function CyclesScreen() {
         />
       ) : (
         <button type="button" class="primary" onClick={() => setAdding(true)}>
-          {t('plan.cycle.add')}
+          <AddText>{t('plan.cycle.add')}</AddText>
         </button>
       )}
       {cycles.length === 0 ? <p>{t('plan.cycle.empty')}</p> : null}

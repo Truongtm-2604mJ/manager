@@ -17,7 +17,7 @@ import {
 } from '../../service/cycle';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
-import { Link, NoticeView, useRun } from '../common';
+import { AddText, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
@@ -321,7 +321,7 @@ export function CycleScreen({ id }: { id: string }) {
               />
             ) : (
               <button type="button" onClick={() => setAdding(g)}>
-                {t('plan.goal.add')}
+                <AddText>{t('plan.goal.add')}</AddText>
               </button>
             )}
           </section>

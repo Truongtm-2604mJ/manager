@@ -12,7 +12,7 @@ import {
   setGoalCurrent,
 } from '../../service/goal';
 import { ChainNav } from '../ChainNav';
-import { Link, NoticeView, useRun } from '../common';
+import { AddText, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
@@ -292,7 +292,7 @@ export function GoalScreen({ id }: { id: string }) {
         />
       ) : (
         <button type="button" onClick={() => setAddingTactic(true)}>
-          {t('plan.goal.addTactic')}
+          <AddText>{t('plan.goal.addTactic')}</AddText>
         </button>
       )}
 

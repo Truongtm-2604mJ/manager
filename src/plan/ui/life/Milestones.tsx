@@ -8,7 +8,7 @@ import {
   reorderMilestones,
   seedMilestones,
 } from '../../service/life';
-import { ConfirmButton, NoticeView, useRun } from '../common';
+import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { sortedMilestones } from './LongGoalScreen';
 
@@ -77,6 +77,7 @@ function Row({
           ↓
         </button>
         <ConfirmButton
+          icon="🗑"
           label={t('plan.life.deleteMilestone', { name: m.name })}
           confirmLabel={t('plan.life.confirmDelete')}
           disabled={busy}
@@ -126,7 +127,7 @@ function AddMilestone() {
             });
           }}
         >
-          {t('plan.life.addMilestone')}
+          <AddText>{t('plan.life.addMilestone')}</AddText>
         </button>
       </div>
       <NoticeView notice={notice} />
@@ -194,14 +195,12 @@ export function Milestones() {
       )}
       {editing ? <AddMilestone /> : null}
       <NoticeView notice={notice} />
-      <button
-        type="button"
-        aria-pressed={editing}
-        aria-label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.milestones')}`}
+      <IconButton
+        icon={editing ? '✓' : '✏️'}
+        label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.milestones')}`}
+        pressed={editing}
         onClick={() => setEditing(!editing)}
-      >
-        {editing ? t('plan.life.done') : t('plan.life.edit')}
-      </button>
+      />
     </section>
   );
 }

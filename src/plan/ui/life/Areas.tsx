@@ -4,7 +4,7 @@ import type { Area, Group } from '../../model/types';
 import { settings } from '../../service/context';
 import { addArea, deleteArea, renameArea } from '../../service/life';
 import { GROUPS } from '../../service/score';
-import { ConfirmButton, NoticeView, useRun } from '../common';
+import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 
 function Row({ area }: { area: Area }) {
@@ -31,6 +31,7 @@ function Row({ area }: { area: Area }) {
           {t('plan.life.save')}
         </button>
         <ConfirmButton
+          icon="🗑"
           label={t('plan.life.deleteArea', { name: area.name })}
           confirmLabel={t('plan.life.confirmDelete')}
           disabled={busy}
@@ -64,7 +65,7 @@ function AddArea({ group }: { group: Group }) {
             })
           }
         >
-          {t('plan.life.addArea')}
+          <AddText>{t('plan.life.addArea')}</AddText>
         </button>
       </div>
       <NoticeView notice={notice} />
@@ -97,14 +98,12 @@ export function Areas() {
           </section>
         );
       })}
-      <button
-        type="button"
-        aria-pressed={editing}
-        aria-label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.areas')}`}
+      <IconButton
+        icon={editing ? '✓' : '✏️'}
+        label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.areas')}`}
+        pressed={editing}
         onClick={() => setEditing(!editing)}
-      >
-        {editing ? t('plan.life.done') : t('plan.life.edit')}
-      </button>
+      />
     </section>
   );
 }

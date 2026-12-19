@@ -5,7 +5,7 @@ import type { Group, Vision } from '../../model/types';
 import { settings } from '../../service/context';
 import { setVision } from '../../service/life';
 import { GROUPS } from '../../service/score';
-import { NoticeView, useRun } from '../common';
+import { AddText, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { Areas } from './Areas';
 import { GoalTree } from './GoalTree';
@@ -84,7 +84,7 @@ export function LifeScreen() {
           />
         ) : (
           <button type="button" onClick={() => setAdding(true)}>
-            {t('plan.life.addLongGoal')}
+            <AddText>{t('plan.life.addLongGoal')}</AddText>
           </button>
         )}
         <GoalTree />
