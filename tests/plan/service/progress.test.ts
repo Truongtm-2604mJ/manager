@@ -268,7 +268,7 @@ describe('tiến độ cộng dồn', () => {
     expect(progressIndex(ctx).of('tactics', 't').value).toBe(50);
   });
 
-  it('FR-STEP-14 tên không trỏ tới bước sống bị bỏ qua: việc ngày dùng percent, việc tuần dùng TB việc ngày', async () => {
+  it('FR-STEP-13b tên không trỏ tới bước sống bị bỏ qua: việc ngày dùng percent, việc tuần dùng TB việc ngày', async () => {
     const { ctx } = await setup();
     await goal(ctx, 'g');
     await tactic(ctx, 't', 'g');
