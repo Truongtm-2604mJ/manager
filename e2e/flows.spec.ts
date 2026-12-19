@@ -944,3 +944,25 @@ test('FR-ADD-02 thêm việc tuần bằng ＋ rồi thêm việc ngày từ th�
   await item.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveCount(0);
 });
+
+test('FR-ADD-10 FR-ADD-11 Hôm nay ＋ tạo việc tuần và nhiệm vụ lồng, rồi việc ngày hiện ở Hôm nay', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  await page.getByRole('button', { name: 'Thêm việc ngày' }).click();
+  const outer = page.locator('form.task-form');
+  await outer.locator('select').first().selectOption('__new');
+  const week = page.locator('form.week-task-form');
+  await week.getByLabel('Nhiệm vụ 12 tuần').selectOption('__new');
+  const tactic = page.locator('form.tactic-form');
+  await tactic.getByLabel('Thuộc mục tiêu').selectOption({ index: 0 });
+  await tactic.getByLabel('Tên nhiệm vụ').fill('Đọc 2 quyển sách');
+  await tactic.getByRole('button', { name: 'Tạo nhiệm vụ' }).click();
+  await expect(week.getByLabel('Nhiệm vụ 12 tuần')).toHaveValue(/.+/);
+  await week.getByLabel('Tên việc tuần').fill('Đọc sách ABC');
+  await week.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.locator('form.week-task-form')).toHaveCount(0);
+  await outer.getByLabel('Tên riêng (tùy chọn)').fill('Đọc sách ABC chương 3');
+  await outer.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đọc sách ABC chương 3').first()).toBeVisible();
+});
