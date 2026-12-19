@@ -786,7 +786,8 @@ button.link {
   flex: 1 1 100%;
 }
 .block-text {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .block-swatch {
   width: 20px;
@@ -1378,6 +1379,12 @@ button.ib[aria-pressed='true'] {
 .info-sheet {
   border-radius: 12px;
   margin: auto 12px;
+  /* Hộp có thể nằm trong dòng chữ đậm (ScoreBar): đặt lại kiểu chữ thường. */
+  font-weight: 400;
+  text-align: start;
+}
+.info-sheet h2 {
+  font-weight: 700;
 }
 
 .sheet-backdrop:has(.info-sheet) {

@@ -183,7 +183,6 @@ export const vi = {
       reviewClosedNote:
         'Chu kỳ đã đóng mà chưa tổng kết nên chỉ xem được. Mở lại chu kỳ nếu muốn sửa.',
       reviewCreateNew: 'Tạo chu kỳ mới',
-      reviewBack: 'Về chu kỳ',
       scoreTitle: 'Điểm 12 tuần',
       scoreCaption: 'Điểm từng tuần theo nhóm',
       timeline: 'Sơ đồ 12 tuần',

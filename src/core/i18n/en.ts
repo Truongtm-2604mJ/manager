@@ -185,7 +185,6 @@ export const en: Messages = {
       reviewClosedNote:
         'This cycle was closed without a review, so it is read-only. Reopen the cycle to edit.',
       reviewCreateNew: 'Create a new cycle',
-      reviewBack: 'Back to cycle',
       scoreTitle: '12-week score',
       scoreCaption: 'Score per week by group',
       timeline: '12-week timeline',
