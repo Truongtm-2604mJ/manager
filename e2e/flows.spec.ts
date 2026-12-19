@@ -819,6 +819,80 @@ test('NFR-USE-03 tên chu kỳ 60 ký tự ở 360 px: tiêu đề Tuần không
   expect(w.sw).toBeGreaterThan(w.cw);
 });
 
+// Nhãn điểm và danh sách tuần của tab 12 tuần: chữ đạt AA ở chế độ hệ thống × giao diện chọn tay.
+for (const [scheme, theme, effective] of themeCombos) {
+  test(`NFR-USE-06 nhãn điểm và danh sách tuần ở tab 12 tuần đạt AA (hệ thống ${scheme}, giao diện ${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    await page.goto('/#/plan/cycles');
+    await expect(page.locator('.week-row')).toHaveCount(13);
+    const res = await page.evaluate((themeAttr) => {
+      if (themeAttr !== 'system') document.documentElement.dataset.theme = themeAttr;
+      type C = [number, number, number, number];
+      const parse = (c: string): C => {
+        const m = c.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number);
+        const k = c.startsWith('color(') ? 255 : 1;
+        return [m[0] * k, m[1] * k, m[2] * k, m[3] ?? 1];
+      };
+      const over = (top: C, base: C): C => [
+        top[0] * top[3] + base[0] * (1 - top[3]),
+        top[1] * top[3] + base[1] * (1 - top[3]),
+        top[2] * top[3] + base[2] * (1 - top[3]),
+        1,
+      ];
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const backdrop = (el: Element): C => {
+        const chain: Element[] = [];
+        for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+        let acc: C = [255, 255, 255, 1];
+        for (const e of chain) acc = over(parse(getComputedStyle(e).backgroundColor), acc);
+        return acc;
+      };
+      const bad: string[] = [];
+      const seen = { chip: new Set<string>(), text: 0, note: 0, task: 0 };
+      const leaves = Array.from(
+        document.querySelectorAll<HTMLElement>('.week-row *, .week-row'),
+      ).filter(
+        (el) =>
+          !el.closest('.sr-only') &&
+          Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== ''),
+      );
+      for (const el of leaves) {
+        const bg = backdrop(el);
+        const ratio =
+          (Math.max(lum(over(parse(getComputedStyle(el).color), bg)), lum(bg)) + 0.05) /
+          (Math.min(lum(over(parse(getComputedStyle(el).color), bg)), lum(bg)) + 0.05);
+        const chip = el.closest('.chip');
+        if (chip) seen.chip.add(chip.classList.contains('g-work') ? 'work' : 'self');
+        if (el.matches('.week-none')) seen.note++;
+        if (el.closest('.week-list-task')) seen.task++;
+        seen.text++;
+        if (ratio < 4.5) bad.push(`"${el.textContent}" ${ratio.toFixed(2)}`);
+      }
+      return {
+        bad,
+        chips: [...seen.chip].sort(),
+        note: seen.note,
+        task: seen.task,
+        text: seen.text,
+      };
+    }, theme);
+    expect(effective).toMatch(/light|dark/);
+    expect(res.chips).toEqual(['self', 'work']);
+    expect(res.note).toBeGreaterThan(0);
+    expect(res.task).toBeGreaterThan(0);
+    expect(res.bad).toEqual([]);
+  });
+}
+
 test('NFR-USE-03 tab 12 tuần ở 360 px: 13 hàng tóm tắt, hàng tuần hiện tại đánh dấu, không tràn ngang, đích chạm ≥ 44 px', async ({
   page,
 }) => {

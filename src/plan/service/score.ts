@@ -14,6 +14,9 @@ export type CycleScore = { average: number | null; weeksPassed: number };
 
 export const GROUPS: Group[] = ['work', 'self'];
 
+/** Việc ngày xong = 100%; điểm và dấu ✓ ở danh sách tuần dùng chung quy tắc này. */
+export const isDayDone = (task: Pick<DayTask, 'percent'>): boolean => task.percent === 100;
+
 const score = (planned: number, done: number): Score => ({
   planned,
   done,
@@ -24,7 +27,7 @@ function tally(rows: { group: Group; task: DayTask }[]): Record<Group, Score> {
   const out = { work: [0, 0], self: [0, 0] };
   for (const { group, task } of rows) {
     out[group][0] += 1;
-    if (task.percent === 100) out[group][1] += 1;
+    if (isDayDone(task)) out[group][1] += 1;
   }
   return {
     work: score(...(out.work as [number, number])),

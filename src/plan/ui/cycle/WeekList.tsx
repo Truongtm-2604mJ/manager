@@ -5,7 +5,7 @@ import { REVIEW_WEEK } from '../../model/weeks';
 import { settings } from '../../service/context';
 import { cycleStatus, weekOf } from '../../service/cycle';
 import { planIndex } from '../../service/index';
-import { weekTable } from '../../service/score';
+import { isDayDone, weekTable } from '../../service/score';
 import { navigate } from '../../../core/ui/router';
 import { GroupFrames } from '../GroupFrames';
 import { usePlan } from '../plan-context';
@@ -38,7 +38,7 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
       return {
         wt,
         group: idx.groupOf('weekTasks', wt),
-        done: days.length > 0 && days.every((d) => d.percent === 100),
+        done: days.length > 0 && days.every(isDayDone),
       };
     })
     .sort((a, b) => a.wt.name.localeCompare(b.wt.name));
@@ -72,7 +72,8 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
             })
           : null;
         const tasks = weekTasks.filter((x) => x.wt.week === n);
-        const scored = chips?.some((c) => c.value !== null) ?? false;
+        const scoredChips = chips?.some((c) => c.value !== null) ? chips : null;
+        const scored = scoredChips !== null;
         const empty = n === REVIEW_WEEK || (!scored && tasks.length === 0);
         const href = `/plan/week/${cycle.id}/${n}`;
         return (
@@ -108,7 +109,7 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
                 {t('plan.cycle.openWeek')}
               </a>
             </div>
-            {scored ? <ScoreChips items={chips!} /> : null}
+            {scoredChips ? <ScoreChips items={scoredChips} /> : null}
             {tasks.length === 0 || n === REVIEW_WEEK ? null : (
               <GroupFrames
                 items={tasks}
@@ -119,9 +120,7 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
                     <span aria-hidden="true">{done ? '✓' : '○'}</span> <span>{wt.name}</span>
                     <span class="sr-only">
                       {' '}
-                      {t(done ? 'plan.cycle.weekTaskDone' : 'plan.cycle.weekTaskOpen', {
-                        name: wt.name,
-                      })}
+                      {t(done ? 'plan.cycle.weekTaskDone' : 'plan.cycle.weekTaskOpen')}
                     </span>
                   </li>
                 )}

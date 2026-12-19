@@ -28,10 +28,11 @@ async function open(
 }
 
 const card = (name: string) => screen.getByRole('region', { name });
-const rowsOf = (c: HTMLElement) =>
-  within(within(c).getByRole('list', { name: 'Tóm tắt từng tuần' }))
-    .getAllByRole('listitem', {})
-    .filter((li) => li.matches('.week-row'));
+const rowsOf = (c: HTMLElement) => [
+  ...within(c)
+    .getByRole('list', { name: 'Tóm tắt từng tuần' })
+    .querySelectorAll<HTMLElement>(':scope > .week-row'),
+];
 
 test('FR-CYC-01 tab 12 tuần: thẻ chu kỳ đang chạy có lưới tuần và đúng 13 hàng tóm tắt', async () => {
   await open();
@@ -71,7 +72,8 @@ test('FR-CYC-01 tuần chưa có việc tuần ghi «Chưa có việc tuần.»;
   const rows = rowsOf(card('Mẫu: Chu kỳ 12 tuần'));
   expect(within(rows[1]!).getByText(/Chưa có việc tuần\./)).toBeInTheDocument();
   expect(rows[1]!.querySelectorAll('.score-chips')).toHaveLength(0);
-  expect(rows[1]!.querySelectorAll('.week-row-body')).toHaveLength(0);
+  expect(rows[1]!).toHaveClass('compact');
+  expect(within(rows[1]!).queryByRole('region')).toBeNull();
   const last = rows[12]!;
   expect(last.textContent).toMatch(/Tuần 13/);
   expect(last.querySelectorAll('.score-chips')).toHaveLength(0);
@@ -148,7 +150,7 @@ test('FR-CYC-01 chu kỳ sắp tới và đã đóng giữ hàng liên kết cũ
   });
   expect(screen.getByRole('link', { name: /Sắp tới/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Đã đóng/ })).toBeInTheDocument();
-  expect(document.querySelectorAll('.week-list')).toHaveLength(1);
+  expect(screen.getAllByRole('list', { name: 'Tóm tắt từng tuần' })).toHaveLength(1);
 });
 
 test('FR-CYC-01 tuần có điểm mà không có việc tuần: có nhãn điểm, không có chữ «Chưa có việc tuần.»', async () => {

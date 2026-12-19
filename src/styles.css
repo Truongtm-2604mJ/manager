@@ -1738,9 +1738,6 @@ button.ib[aria-pressed='true'] {
   margin: 0;
   font-size: 0.85rem;
 }
-.week-row .timeline {
-  margin: 0;
-}
 .week-list-task {
   padding: 2px 0;
   overflow-wrap: anywhere;
