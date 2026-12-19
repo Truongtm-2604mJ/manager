@@ -212,7 +212,7 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
           </button>
         </div>
       ) : (
-        <button type="submit" disabled={saving}>
+        <button type="submit" class="big" disabled={saving}>
           {t('plan.task.save')}
         </button>
       )}

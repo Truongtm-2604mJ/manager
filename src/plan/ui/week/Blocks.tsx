@@ -127,7 +127,7 @@ function BlockForm({
       </label>
       <NoticeView notice={notice} />
       <div class="field-row">
-        <button type="submit" class="primary" disabled={busy}>
+        <button type="submit" class="big" disabled={busy}>
           {t('plan.week.save')}
         </button>
         <button type="button" onClick={onDone}>

@@ -228,7 +228,7 @@ export function LongGoalForm({
         </p>
       ) : null}
       <div class="field-row">
-        <button type="submit" class="primary" disabled={milestones.length === 0}>
+        <button type="submit" class="big" disabled={milestones.length === 0}>
           {longGoal ? t('plan.longgoal.save') : t('plan.longgoal.create')}
         </button>
         <button type="button" onClick={onCancel}>

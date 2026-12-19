@@ -6,6 +6,7 @@ import { saveTactic } from '../../service/tactic';
 import { PLAN_WEEKS } from '../../service/cycle';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { Seg } from '../Seg';
 import { DAY_KEYS, WEEKDAYS } from '../week/WeekTaskItem';
 
 const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
@@ -98,25 +99,29 @@ export function TacticForm({
         {t('plan.tactic.desc')}
         <textarea value={desc} onInput={(e) => setDesc(text(e))} />
       </label>
-      <label class="field">
-        {t('plan.tactic.kind')}
-        <select value={kind} onChange={(e) => setKind(text(e) as TacticKind)}>
-          <option value="weekly">{t('plan.tactic.kindWeekly')}</option>
-          <option value="habit">{t('plan.tactic.kindHabit')}</option>
-        </select>
-      </label>
+      <Seg<TacticKind>
+        label={t('plan.tactic.kind')}
+        value={kind}
+        options={[
+          { value: 'weekly', label: t('plan.tactic.kindWeekly') },
+          { value: 'habit', label: t('plan.tactic.kindHabit') },
+        ]}
+        onChange={setKind}
+      />
       <div class="field-row">
         {weekSelect(t('plan.tactic.fromWeek'), fromWeek, setFromWeek)}
         {weekSelect(t('plan.tactic.toWeek'), toWeek, setToWeek)}
       </div>
-      <label class="field">
-        {t('plan.tactic.priority')}
-        <select value={priority} onChange={(e) => setPriority(text(e) as Priority)}>
-          <option value="high">{t('plan.day.priorityHigh')}</option>
-          <option value="medium">{t('plan.day.priorityMedium')}</option>
-          <option value="low">{t('plan.day.priorityLow')}</option>
-        </select>
-      </label>
+      <Seg<Priority>
+        label={t('plan.tactic.priority')}
+        value={priority}
+        options={[
+          { value: 'high', label: t('plan.day.priorityHigh') },
+          { value: 'medium', label: t('plan.day.priorityMedium') },
+          { value: 'low', label: t('plan.day.priorityLow') },
+        ]}
+        onChange={setPriority}
+      />
       <fieldset>
         <legend>{t('plan.tactic.days')}</legend>
         {WEEKDAYS.map((d) => (
@@ -166,7 +171,7 @@ export function TacticForm({
         </p>
       ) : null}
       <div class="field-row">
-        <button type="submit" class="primary">
+        <button type="submit" class="big">
           {tactic ? t('plan.tactic.save') : t('plan.tactic.create')}
         </button>
         <button type="button" onClick={onCancel}>

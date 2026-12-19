@@ -153,7 +153,7 @@ export function CycleForm({
         </div>
       ) : (
         <div class="field-row">
-          <button type="submit" class="primary">
+          <button type="submit" class="big">
             {cycle ? t('plan.cycle.save') : t('plan.cycle.create')}
           </button>
           {onCancel ? (

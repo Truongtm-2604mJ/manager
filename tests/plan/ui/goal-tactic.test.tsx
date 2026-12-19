@@ -163,7 +163,9 @@ test('FR-GOAL-05 xóa mục tiêu báo số con, Hoàn tác khôi phục đúng 
 test('FR-TACT-01 tạo nhiệm vụ kế thừa nhóm, ưu tiên mặc định từ cha', async () => {
   const { ctx } = await open('/plan/goal/demo-goal-4'); // nhóm self, chưa có nhiệm vụ
   await userEvent.click(await screen.findByRole('button', { name: 'Thêm nhiệm vụ' }));
-  expect((screen.getByLabelText('Ưu tiên') as HTMLSelectElement).value).toBe('medium');
+  expect(
+    within(screen.getByRole('radiogroup', { name: 'Ưu tiên' })).getByRole('radio', { name: 'Vừa' }),
+  ).toHaveProperty('ariaChecked', 'true');
   expect(screen.queryByLabelText('Nhóm')).toBeNull();
   await userEvent.type(screen.getByLabelText('Tên nhiệm vụ'), 'Đọc 20 trang');
   await userEvent.selectOptions(screen.getByLabelText('Từ tuần'), '2');
@@ -234,7 +236,11 @@ test('FR-TACT-01 xóa giờ bắt đầu và kết thúc của nhiệm vụ', as
 test('FR-GOAL-01 đổi nhóm mục tiêu gỡ cha khác nhóm và báo', async () => {
   const { ctx } = await open('/plan/goal/demo-goal-1'); // work, cha demo-lg-work
   await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu' }));
-  await userEvent.selectOptions(screen.getByLabelText('Nhóm'), 'Cá nhân');
+  await userEvent.click(
+    within(screen.getByRole('radiogroup', { name: 'Nhóm' })).getByRole('radio', {
+      name: 'Cá nhân',
+    }),
+  );
   expect((await screen.findByRole('note')).textContent).toMatch(/khác nhóm/);
   expect((screen.getByLabelText('Mục tiêu dài hạn') as HTMLSelectElement).value).toBe('');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -263,4 +269,33 @@ test('FR-CYC-06 màn nhiệm vụ chỉ xem khi chu kỳ đã kết thúc', asyn
   for (const name of ['Sửa nhiệm vụ', 'Tạm dừng', 'Tiếp tục', 'Xóa nhiệm vụ']) {
     expect(screen.queryByRole('button', { name })).toBeNull();
   }
+});
+
+test('FR-TACT-01 loại và ưu tiên là công tắc hai nửa, đổi rồi lưu', async () => {
+  const { ctx } = await open('/plan/tactic/demo-tactic-w1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa nhiệm vụ' }));
+  const kind = screen.getByRole('radiogroup', { name: 'Loại' });
+  expect(
+    within(kind)
+      .getAllByRole('radio')
+      .map((r) => r.textContent),
+  ).toEqual(['Theo tuần', 'Thói quen']);
+  const prio = screen.getByRole('radiogroup', { name: 'Ưu tiên' });
+  expect(
+    within(prio)
+      .getAllByRole('radio')
+      .map((r) => r.textContent),
+  ).toEqual(['Cao', 'Vừa', 'Thấp']);
+  await userEvent.click(within(prio).getByRole('radio', { name: 'Thấp' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Tactic>('tactics', 'demo-tactic-w1')!.priority).toBe('low'),
+  );
+});
+
+test('biểu mẫu nhiệm vụ và mục tiêu: nút Lưu có lớp big', async () => {
+  await open('/plan/tactic/demo-tactic-w1');
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa nhiệm vụ' }));
+  expect(screen.getByRole('button', { name: 'Lưu' }).classList.contains('big')).toBe(true);
+  expect(screen.getByRole('button', { name: 'Hủy' }).classList.contains('big')).toBe(false);
 });
