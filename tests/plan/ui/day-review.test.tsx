@@ -20,7 +20,7 @@ async function open() {
   const services = await memoryServices(now);
   await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(`/plan/day/${TODAY}/review`);
   await screen.findByRole('heading', { name: 'Tổng kết ngày' });
   return services;
@@ -56,7 +56,7 @@ test('FR-REV-02 lưu điều biết ơn, một câu, ghi chú; mở lại vẫn 
     notes: 'Mai dậy sớm',
   });
   navigate('/plan/today');
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(`/plan/day/${TODAY}/review`);
   expect(await screen.findByLabelText('Điều biết ơn')).toHaveValue('Gia đình');
   expect(screen.getByLabelText('Ghi chú')).toHaveValue('Mai dậy sớm');

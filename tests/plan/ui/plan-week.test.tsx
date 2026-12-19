@@ -20,9 +20,9 @@ async function open(path = '/plan/week/demo-cycle/4') {
   const services = await memoryServices(now);
   await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần \d/, level: 1 });
   return services;
 }
 
@@ -56,7 +56,8 @@ test('FR-WEEK-01 đề xuất giữ, bỏ, sửa từng việc trước khi lưu
   expect(saved.find((w) => w.tacticId === first.id)!.name).toBe('Tên đã sửa');
   expect(saved.some((w) => w.tacticId === second.id)).toBe(false);
   expect(screen.queryByRole('region', { name: 'Lên kế hoạch tuần 4' })).toBeNull();
-  expect(await screen.findByText('Tên đã sửa')).toBeInTheDocument();
+  const list = document.querySelector('.week-view') as HTMLElement;
+  expect(await within(list).findByText('Tên đã sửa')).toBeInTheDocument();
 });
 
 test('FR-WEEK-01 bấm Lưu hai lần không tạo việc trùng', async () => {
@@ -150,9 +151,9 @@ test('FR-WEEK-01 đề xuất chỉ có giờ bắt đầu vẫn lưu được',
   const [first] = ctx.store.all<Tactic>('tactics');
   await ctx.store.put<Tactic>('tactics', { ...first, start: '19:00' });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week/demo-cycle/4');
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần \d/, level: 1 });
   const panel = await openPanel(user);
   await user.click(within(panel).getByRole('button', { name: 'Lưu' }));
   await waitFor(() => expect(inWeek(ctx, 4).length).toBeGreaterThan(0));
@@ -168,9 +169,9 @@ test('FR-TACT-02 thêm tay không liệt kê nhiệm vụ tạm dừng', async (
   const [paused] = services.ctx.store.all<Tactic>('tactics');
   await services.ctx.store.put<Tactic>('tactics', { ...paused, active: false });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week/demo-cycle/4');
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần \d/, level: 1 });
   const panel = await openPanel(user);
   const select = within(panel).getByRole('combobox', { name: 'Nhiệm vụ 12 tuần' });
   expect(within(select).queryByRole('option', { name: paused.name })).toBeNull();
@@ -183,9 +184,9 @@ test('FR-TACT-02 nhiệm vụ tạm dừng không có trong đề xuất', async
   const [paused] = services.ctx.store.all<Tactic>('tactics');
   await services.ctx.store.put<Tactic>('tactics', { ...paused, active: false });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week/demo-cycle/4');
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần \d/, level: 1 });
   const panel = await openPanel(user);
   expect(within(panel).queryByRole('checkbox', { name: `Giữ «${paused.name}»` })).toBeNull();
   expect(within(panel).getAllByRole('checkbox', { name: /^Giữ / })).toHaveLength(

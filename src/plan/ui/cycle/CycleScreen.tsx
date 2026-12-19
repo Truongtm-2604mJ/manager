@@ -23,7 +23,9 @@ import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
+import { CycleTimeline } from '../timeline/CycleTimeline';
 import { ScoreTable } from './ScoreTable';
+import { WeekGrid } from './WeekGrid';
 
 /** Đổi ngày bắt đầu: báo số việc ngày bị dời theo rồi mới hỏi xác nhận (FR-CYC-03). */
 function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
@@ -315,6 +317,8 @@ export function CycleScreen({ id }: { id: string }) {
       })}
 
       <h2>{t('plan.cycle.scoreTitle')}</h2>
+      <WeekGrid cycle={cycle} />
+      <CycleTimeline cycle={cycle} />
       <ScoreTable cycle={cycle} />
 
       {readOnly ? null : (

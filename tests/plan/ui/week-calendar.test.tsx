@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/preact';
+import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
@@ -33,9 +33,9 @@ async function open(path = '/plan/week') {
   const services = await memoryServices(now);
   await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần/, level: 1 });
   return services;
 }
 
@@ -50,8 +50,11 @@ test('FR-WEEK-04 tạo khối có màu, ngày, giờ; sao chép khối tuần tr
   await user.clear(screen.getByLabelText('Đến giờ'));
   await user.type(screen.getByLabelText('Đến giờ'), '12:00');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
-  await screen.findByText(/Breakout/);
+  await waitFor(() =>
+    expect(ctx.store.all<Block>('blocks').some((b) => b.name === 'Breakout')).toBe(true),
+  );
   const made = ctx.store.all<Block>('blocks').find((b) => b.name === 'Breakout')!;
+  expect(await screen.findByTestId(`block-${made.id}`)).toHaveTextContent(/Breakout/);
   expect(made).toMatchObject({ color: 'orange', start: '11:00', end: '12:00', week: 3 });
   expect(made.days).toEqual([1, 2, 3, 4, 5]);
 

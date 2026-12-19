@@ -25,7 +25,7 @@ async function openWithSample(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Nạp dữ liệu mẫu' }).click();
   await expect(page.getByRole('button', { name: 'Xóa dữ liệu mẫu' })).toBeVisible();
   await page.goto('/#/plan/today');
-  await expect(page.getByRole('heading', { name: 'Hôm nay' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ })).toBeVisible();
 }
 
 async function openCalendar(page: Page): Promise<void> {
@@ -137,13 +137,17 @@ test('4a-khóa tab: trang thứ hai cùng trình duyệt thấy thông báo, đ�
 }) => {
   const first = await context.newPage();
   await first.goto('/#/plan/today');
-  await expect(first.getByRole('heading', { name: 'Hôm nay' })).toBeVisible();
+  await expect(first.getByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ })).toBeVisible();
   const second = await context.newPage();
   await second.goto('/#/plan/today');
   await expect(second.getByText('Manager đang mở ở tab khác')).toBeVisible();
-  await expect(second.getByRole('heading', { name: 'Hôm nay' })).toHaveCount(0);
+  await expect(second.getByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ })).toHaveCount(
+    0,
+  );
   await first.close();
-  await expect(second.getByRole('heading', { name: 'Hôm nay' })).toBeVisible();
+  await expect(
+    second.getByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ }),
+  ).toBeVisible();
 });
 
 test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, Lên kế hoạch, Tổng kết, Cài đặt', async ({
@@ -157,13 +161,13 @@ test('NFR-USE-03 không có vùng chạm nào nhỏ hơn 44 px trên Hôm nay, L
     open?: string;
     go?: (page: Page) => Promise<void>;
   }[] = [
-    { path: '#/plan/today', ready: /^Hôm nay$/, min: 6 },
+    { path: '#/plan/today', ready: /\d{2}\/\d{2}\/\d{4}/, min: 6 },
     { path: '#/plan/day/2026-12-17/plan', ready: /^Lên kế hoạch/, min: 6, open: 'Thêm việc' },
     { path: '#/plan/day/2026-12-16/review', ready: /^Tổng kết ngày$/, min: 5 },
     { path: '#/plan/settings', ready: /^Cài đặt$/, min: 6 },
-    { path: '#/plan/week', ready: /^Tuần$/, min: 8 },
-    { path: '#/plan/week', ready: /^Tuần$/, min: 8, go: openCalendar },
-    { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 6 },
+    { path: '#/plan/week', ready: /^Tuần \d/, min: 8 },
+    { path: '#/plan/week', ready: /^Tuần \d/, min: 8, go: openCalendar },
+    { path: '#/plan/cycles', ready: /^Các chu kỳ 12 tuần$/, min: 6 },
     { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 8 },
     { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 5, go: openFirstGoal },
     { path: '#/plan/life', ready: /^Cuộc sống$/, min: 8 },
@@ -264,9 +268,9 @@ for (const scheme of ['light', 'dark'] as const) {
     expect(settings.bad).toEqual([]);
 
     const pages: { path: string; ready: RegExp; min: number; go?: (p: Page) => Promise<void> }[] = [
-      { path: '#/plan/week', ready: /^Tuần$/, min: 5 },
-      { path: '#/plan/week', ready: /^Tuần$/, min: 5, go: openCalendar },
-      { path: '#/plan/cycles', ready: /^Chu kỳ$/, min: 1 },
+      { path: '#/plan/week', ready: /^Tuần \d/, min: 5 },
+      { path: '#/plan/week', ready: /^Tuần \d/, min: 5, go: openCalendar },
+      { path: '#/plan/cycles', ready: /^Các chu kỳ 12 tuần$/, min: 1 },
       { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: Chu kỳ 12 tuần$/, min: 3 },
       { path: '#/plan/cycle/demo-cycle', ready: /^Mẫu: /, min: 2, go: openFirstGoal },
       { path: '#/plan/life', ready: /^Cuộc sống$/, min: 2 },
@@ -398,10 +402,61 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`NFR-USE-06 chữ trên ô lưới tuần .ok và .no đạt AA (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    await page.goto('/#/plan/cycle/demo-cycle');
+    await expect(page.locator('.week-grid a').first()).toBeVisible();
+    const res = await page.evaluate(() => {
+      const parse = (c: string): number[] => {
+        const m = c.match(/[\d.]+/g)!.map(Number);
+        return [m[0], m[1], m[2], m[3] ?? 1];
+      };
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      // Thêm một ô ok và một ô no mẫu để luôn đo được cả hai màu nền.
+      const probe = document.createElement('div');
+      probe.className = 'week-grid';
+      probe.innerHTML = ['ok', 'no']
+        .map(
+          (k) =>
+            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><span><span class="gw">80%</span> <span class="gs">60%</span></span><span>Đạt</span></a>`,
+        )
+        .join('');
+      document.body.append(probe);
+      const bad: string[] = [];
+      const seen = new Set<string>();
+      for (const a of Array.from(
+        document.querySelectorAll<HTMLElement>('.week-grid .ok, .week-grid .no'),
+      )) {
+        const kind = a.classList.contains('ok') ? 'ok' : 'no';
+        seen.add(kind);
+        const bg = parse(getComputedStyle(a).backgroundColor);
+        const l2 = lum(bg);
+        for (const el of [a, ...Array.from(a.querySelectorAll<HTMLElement>('*'))]) {
+          const l1 = lum(parse(getComputedStyle(el).color));
+          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+          if (ratio < 4.5) bad.push(`${kind} "${el.textContent}" ${ratio.toFixed(2)}`);
+        }
+      }
+      probe.remove();
+      return { bad, seen: [...seen].sort() };
+    });
+    expect(res.seen).toEqual(['no', 'ok']);
+    expect(res.bad).toEqual([]);
+  });
+}
+
 test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) => {
   await openWithSample(page);
   await page.goto('/#/plan/week');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tuần' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Tuần \d/ })).toBeVisible();
   await page.getByRole('button', { name: 'Tuần sau', exact: true }).click();
   await expect(page.getByText('Tuần 4/12')).toBeVisible();
   await expect(page.getByText('Tuần này chưa có việc tuần.')).toBeVisible();
@@ -421,7 +476,7 @@ test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) =
 test('FR-REV-03 tổng kết tuần dẫn sang kế hoạch tuần sau', async ({ page }) => {
   await openWithSample(page);
   await page.goto('/#/plan/week');
-  await expect(page.getByRole('heading', { level: 1, name: 'Tuần' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Tuần \d/ })).toBeVisible();
   await page.getByRole('link', { name: 'Tổng kết tuần', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/week\/demo-cycle\/3\/review$/);
   await page.getByLabel('Điều làm tốt').fill('Giữ nhịp tốt');

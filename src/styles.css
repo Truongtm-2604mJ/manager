@@ -18,6 +18,8 @@
   --group-self-bg: rgb(184 116 26 / 7%);
   --group-work-line: rgb(47 111 176 / 30%);
   --group-self-line: rgb(184 116 26 / 30%);
+  --grid-ok-bg: #eaf6ee;
+  --grid-no-bg: #fdeeee;
   color-scheme: light;
 }
 
@@ -42,6 +44,8 @@
     --group-self-bg: rgb(224 160 80 / 7%);
     --group-work-line: rgb(111 168 230 / 30%);
     --group-self-line: rgb(224 160 80 / 30%);
+    --grid-ok-bg: #1c3a2b;
+    --grid-no-bg: #40222a;
     color-scheme: dark;
   }
 }
@@ -66,6 +70,8 @@
   --group-self-bg: rgb(224 160 80 / 7%);
   --group-work-line: rgb(111 168 230 / 30%);
   --group-self-line: rgb(224 160 80 / 30%);
+  --grid-ok-bg: #1c3a2b;
+  --grid-no-bg: #40222a;
   color-scheme: dark;
 }
 
@@ -266,18 +272,6 @@ button:disabled {
   font-size: 0.75rem;
   color: var(--muted);
   text-align: right;
-}
-
-.today h1 {
-  margin: 0 0 4px;
-}
-
-.today-date,
-.cycles {
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
 }
 
 .score-bar {
@@ -613,16 +607,60 @@ button.primary:disabled {
   list-style: none;
 }
 
-.week-picker {
+.month-picker {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
 }
 
-.week-picker .week-title {
+.month-picker .month-title {
   flex: 1 1 auto;
   margin: 0;
   text-align: center;
+}
+
+.dayhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+.dayhead .nav {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 18px;
+  background: var(--surface);
+}
+
+.dayhead .ttl {
+  flex: 1;
+  text-align: center;
+}
+
+.dayhead .ttl :is(h1, h2, h3) {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dayhead .ttl p {
+  margin: 0;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+button.link {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
 }
 
 /* Khối giờ: nền nhạt (sáng) hoặc tối; chữ luôn dùng màu chữ thường để đủ tương phản AA. */
@@ -883,4 +921,339 @@ li > .tree {
   flex: 1 1 140px;
   min-width: 140px;
   max-width: 100%;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin: 8px 0;
+}
+.week-grid a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 5px 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+}
+.week-grid a.ok {
+  background: var(--grid-ok-bg);
+}
+.week-grid a.no {
+  background: var(--grid-no-bg);
+}
+.week-grid a.future {
+  background: var(--bg);
+  border-style: dotted;
+}
+.week-grid a[aria-current] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.week-grid a.review {
+  grid-column: 1 / -1;
+  border-style: dashed;
+}
+.week-grid .gw {
+  color: var(--group-work-fg);
+}
+.week-grid .gs {
+  color: var(--group-self-fg);
+}
+.grid-legend {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0 0 12px;
+}
+
+/* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */
+.paper {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.timeline-card h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+.tl {
+  --on-work: #fff;
+  --on-self: #000;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tl {
+    --on-work: #000;
+  }
+}
+:root[data-theme='dark'] .tl {
+  --on-work: #000;
+}
+.tl-axis,
+.tl-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.tl-row {
+  min-height: 44px;
+}
+.tl-lab {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+.tl-lab small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tl-track {
+  position: relative;
+  height: 44px;
+  container-type: inline-size;
+}
+.tl-row .tl-track::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  right: 0;
+  background: var(--bg);
+  border-radius: 6px;
+}
+.tl-axis .tl-track {
+  height: 22px;
+}
+.tl-axis .tl-track > span {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+/* Nhãn giờ cuối nằm ở mép phải, sẽ đè nhãn kế bên ở màn hẹp: ẩn đi (mép khung đã là cuối trục). */
+.tl-axis .tl-track:not(.tl-wk) > span:last-child {
+  visibility: hidden;
+}
+.tl-band {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  background: var(--border);
+  opacity: 0.6;
+}
+.tl-grid {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  width: 1px;
+  background: var(--border);
+}
+.tl-now {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--danger);
+  z-index: 3;
+}
+.tl-bar {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  min-width: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  z-index: 2;
+}
+.tl-bar.block {
+  border: 1px solid var(--border);
+}
+/* Thanh việc là nút cao 44 px (rộng ≥ 44 px); phần tô màu `.tl-fill` bên trong mới là thanh nhìn thấy. */
+button.tl-bar {
+  top: 0;
+  bottom: 0;
+  /* Nút luôn nằm trong khung: lùi trái nếu thanh ở sát mép phải; `.tl-fill` bù lại để giữ đúng vị trí. */
+  left: min(calc(var(--l) * 1%), calc(100% - 44px));
+  min-width: 44px;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+.tl-fill {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: max(0px, calc(var(--l) * 1cqw + 44px - 100cqw));
+  width: max(6px, calc(var(--w) * 1cqw));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.tl-bar.work .tl-fill {
+  background: var(--group-work);
+  color: var(--on-work);
+}
+.tl-bar.self .tl-fill {
+  background: var(--group-self);
+  color: var(--on-self);
+}
+.tl-bar.done .tl-fill {
+  opacity: 1;
+}
+.tl-bar.clash .tl-fill {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.tl-wk {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.tl-axis .tl-wk > span {
+  position: static;
+  transform: none;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.tl-axis .tl-wk small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+.tl-axis .tl-today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tl-cell {
+  position: relative;
+  container-type: inline-size;
+  border-left: 1px solid var(--border);
+}
+.tl-cell:first-child {
+  border-left: 0;
+}
+.tl-cell .tl-bar {
+  left: 2px;
+  right: 2px;
+}
+.tl-cell button.tl-bar {
+  left: 50%;
+  right: auto;
+  width: 44px;
+  transform: translateX(-50%);
+}
+.tl-cell button.tl-bar .tl-fill {
+  left: 50%;
+  width: max(6px, calc(100cqw - 4px));
+  transform: translateX(-50%);
+}
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tl-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.tl-legend i.work {
+  background: var(--group-work);
+}
+.tl-legend i.self {
+  background: var(--group-self);
+}
+.tl-legend i.band {
+  background: var(--border);
+}
+.tl-legend i.clash {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+.tl-legend i.block-gray {
+  border: 1px solid var(--border);
+}
+
+/* Sơ đồ 12 tuần: 12 cột đều cộng cột 13 hẹp (tổng kết, kẻ sọc, không tô màu). Hàng cao 44 px; ô hẹp theo màn hình. */
+.tl-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr) minmax(16px, 0.5fr);
+  gap: 2px;
+}
+.tl-12-head > span {
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+.tl-12-head .tl-today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tl-12-head .review {
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px);
+  border-radius: 4px;
+}
+.tl-12-cell {
+  display: block;
+  position: relative;
+  min-height: 44px;
+}
+.tl-12-cell .tl-c {
+  position: absolute;
+  inset: 9px 0;
+  border-radius: 4px;
+}
+.tl-12-cell.work .tl-c {
+  background: var(--group-work);
+}
+.tl-12-cell.self .tl-c {
+  background: var(--group-self);
+}
+.tl-12-cell.tl-today .tl-c {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tl-12-name {
+  display: block;
+  line-height: 44px;
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--accent);
+  text-decoration: none;
+}
+.tl-12-wk13 {
+  min-height: 44px;
+  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px);
+  border-radius: 4px;
 }

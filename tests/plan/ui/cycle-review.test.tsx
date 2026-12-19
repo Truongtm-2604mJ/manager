@@ -20,7 +20,7 @@ async function open(start: string) {
   const services = await memoryServices(now);
   const c = await createCycle(services.ctx, { name: 'Chu kỳ thử', start: start as never });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(`/plan/cycle/${c.id}/review`);
   await screen.findByRole('heading', { name: 'Tổng kết chu kỳ', level: 1 });
   return { services, id: c.id };
@@ -68,7 +68,7 @@ test('FR-REV-04 chu kỳ đóng tay chưa tổng kết thì chỉ xem và nhắc
 test('FR-REV-04 chu kỳ không có thì báo thân thiện', async () => {
   const services = await memoryServices(now);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycle/nope/review');
   await screen.findByText('Không tìm thấy chu kỳ này.');
 });

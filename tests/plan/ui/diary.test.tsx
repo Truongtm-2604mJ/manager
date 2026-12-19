@@ -25,7 +25,7 @@ async function open(
   if (sample) await loadSampleData(services.ctx);
   if (seed) await seed(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
   return services;
 }
@@ -212,4 +212,11 @@ test('FR-DIARY-01 Lưu không bị khóa khi lưu-khi-rời-ô đang chạy, đ�
   expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled();
   release();
   await waitFor(() => expect(entry(ctx, '2026-06-10')?.title).toBe('Nhật ký thử'));
+});
+
+test('FR-DIARY-02 hàng chọn tháng giữ bố cục riêng (month-picker, month-title)', async () => {
+  await open('/plan/diary');
+  const title = await screen.findByText(/Tháng 6/);
+  expect(title.closest('.month-title')).not.toBeNull();
+  expect(title.closest('.month-picker')).not.toBeNull();
 });

@@ -22,9 +22,9 @@ async function open(path = '/plan/week', sample = true) {
   const services = await memoryServices(now);
   if (sample) await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
-  await screen.findByRole('heading', { name: 'Tuần', level: 1 });
+  await screen.findByRole('heading', { name: /^Tuần/, level: 1 });
   return services;
 }
 
@@ -113,7 +113,7 @@ test('FR-CYC-05 hai chu kỳ chạy song song: Tuần gộp việc, ghi rõ chu 
     percent: 100,
   });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week');
   const first = await item('demo-wt-w1');
   const second = await item('c2-wt');
@@ -186,12 +186,16 @@ test('FR-CYC-05 chu kỳ bắt đầu giữa tuần vẫn hiện việc ngày v�
     end: '17:00',
   });
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week/demo-cycle/3');
   const li = await item('cb-wt');
   expect(li).toHaveTextContent('Chu kỳ B');
   expect(li).toHaveTextContent('Tuần 1/12');
-  expect(screen.getByText('16:00–17:00').closest('li')).toHaveTextContent('Chu kỳ B');
+  const row = screen
+    .getAllByText('16:00–17:00')
+    .map((e) => e.closest('li'))
+    .find((e) => e !== null);
+  expect(row).toHaveTextContent('Chu kỳ B');
   expect(screen.getByRole('combobox', { name: 'Chu kỳ' })).toHaveTextContent('Chu kỳ B');
 });
 
@@ -245,4 +249,24 @@ test('FR-WEEK-05 từ tuần 12 bấm Tuần sau sang tuần 13', async () => {
   await open('/plan/week/demo-cycle/12');
   await userEvent.click(screen.getByRole('button', { name: 'Tuần sau' }));
   await waitFor(() => expect(location.hash).toBe('#/plan/week/demo-cycle/13'));
+});
+
+test('FR-WEEK-05 đầu tuần: h1 Tuần 3/12, dòng phụ có khoảng ngày và tên chu kỳ, ‹ › có nhãn', async () => {
+  await open('/plan/week/demo-cycle/3');
+  const h = screen.getByRole('heading', { level: 1 });
+  expect(h).toHaveTextContent('Tuần 3/12');
+  expect(h.parentElement!.querySelector('p')).toHaveTextContent(/\d+\/\d+ – \d+\/\d+ · /);
+  expect(screen.getByRole('button', { name: 'Tuần trước' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeEnabled();
+});
+
+test('FR-WEEK-05 tuần 1 khóa nút Tuần trước', async () => {
+  await open('/plan/week/demo-cycle/1');
+  expect(screen.getByRole('button', { name: 'Tuần trước' })).toBeDisabled();
+});
+
+test('FR-WEEK-05 tuần 13: h1 ghi Tuần 13 · Tổng kết, khóa nút Tuần sau', async () => {
+  await open('/plan/week/demo-cycle/13');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tuần 13 · Tổng kết');
+  expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeDisabled();
 });

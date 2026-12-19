@@ -4,11 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
-import type { DayTask } from '../../../src/plan/model/types';
+import type { Cycle, DayTask } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { completeDayReview } from '../../../src/plan/service/review';
 import { saveDayTask } from '../../../src/plan/service/day';
 import { saveSettings } from '../../../src/plan/store';
+import { dateLabel } from '../../../src/plan/ui/DateHeader';
 import { memoryServices } from '../../helpers/plan-app';
 
 const at =
@@ -27,7 +28,7 @@ async function open(now = at(9, 30), sample = true) {
   const services = await memoryServices(now);
   if (sample) await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   return services;
 }
 
@@ -217,7 +218,89 @@ test('FR-DAY-05 Hôm nay ghi Tuần 13 · Tổng kết', async () => {
   await loadSampleData(services.ctx);
   clock = () => new Date(2026, 7, 26, 9, 30);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   expect(await screen.findByText(/Tuần 13 · Tổng kết/)).toBeInTheDocument();
   expect(screen.queryByText(/Tuần 13\/12/)).toBeNull();
+});
+
+const h1 = () => screen.getByRole('heading', { level: 1 });
+
+test('FR-DAY-05 đầu Hôm nay: h1 là thứ + ngày, dòng phụ ghi Hôm nay và tuần của chu kỳ', async () => {
+  await open();
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-17', 'vi'));
+  expect(h1()).toHaveTextContent('Thứ Tư, 17/06/2026');
+  const sub = h1().parentElement!.querySelector('p')!;
+  expect(sub).toHaveTextContent('Hôm nay · Tuần 3/12');
+});
+
+test('FR-DAY-05 bấm Ngày sau xem ngày mai (việc, điểm), có nút Về hôm nay để quay lại', async () => {
+  const user = userEvent.setup();
+  await open();
+  await user.click(screen.getByRole('button', { name: 'Ngày sau' }));
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-18', 'vi'));
+  expect(screen.getByRole('group', { name: 'Điểm ngày' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Lên kế hoạch ngày mai' })).toHaveAttribute(
+    'href',
+    '#/plan/day/2026-06-19/plan',
+  );
+  await user.click(screen.getByRole('button', { name: 'Về hôm nay' }));
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-17', 'vi'));
+  expect(screen.queryByRole('button', { name: 'Về hôm nay' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Ngày trước' }));
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-16', 'vi'));
+});
+
+test('FR-DAY-05 ngày ngoài mọi chu kỳ hoặc chưa có chu kỳ: đầu vẫn chạy, ghi Ngoài chu kỳ', async () => {
+  const user = userEvent.setup();
+  await open(at(9, 30), false);
+  const sub = () => h1().parentElement!.querySelector('p')!;
+  expect(sub()).toHaveTextContent('Hôm nay · Ngoài chu kỳ');
+  await user.click(screen.getByRole('button', { name: 'Ngày sau' }));
+  expect(sub()).toHaveTextContent('Về hôm nay · Ngoài chu kỳ');
+});
+
+test('FR-DAY-05 qua nửa đêm: đang xem hôm nay thì màn theo sang ngày mới', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let clock = at(23, 59);
+  const services = await memoryServices(() => clock());
+  await loadSampleData(services.ctx);
+  render(<App services={Promise.resolve(services)} />);
+  await waitFor(() => expect(h1()).toHaveTextContent('17/06/2026'));
+  clock = () => new Date(2026, 5, 18, 0, 1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(31_000);
+  });
+  await waitFor(() => expect(h1()).toHaveTextContent('18/06/2026'));
+  expect(h1().parentElement!.querySelector('p')).toHaveTextContent('Hôm nay');
+});
+
+test('FR-DAY-05 qua nửa đêm: đã chuyển sang ngày khác thì giữ nguyên ngày đó', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  let clock = at(23, 59);
+  const services = await memoryServices(() => clock());
+  await loadSampleData(services.ctx);
+  render(<App services={Promise.resolve(services)} />);
+  await waitFor(() => expect(h1()).toHaveTextContent('17/06/2026'));
+  await act(async () => {
+    screen.getByRole('button', { name: 'Ngày sau' }).click();
+  });
+  expect(h1()).toHaveTextContent('18/06/2026');
+  clock = () => new Date(2026, 5, 19, 0, 1);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(31_000);
+  });
+  expect(h1()).toHaveTextContent('18/06/2026');
+  expect(screen.getByRole('button', { name: 'Về hôm nay' })).toBeInTheDocument();
+});
+
+test('FR-CYC-05 hai chu kỳ chạy song song: Hôm nay ghi tên và tuần của từng chu kỳ', async () => {
+  const services = await memoryServices(at(9, 30));
+  const { ctx } = services;
+  await loadSampleData(ctx);
+  const demo = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  await ctx.store.put<Cycle>('cycles', { ...demo, id: 'c2', name: 'Chu kỳ hai' });
+  render(<App services={Promise.resolve(services)} />);
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
+  const sub = h1().parentElement!.querySelector('p')!;
+  expect(sub).toHaveTextContent(`Hôm nay · ${demo.name}: Tuần 3/12 · Chu kỳ hai: Tuần 3/12`);
 });

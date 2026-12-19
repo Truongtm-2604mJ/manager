@@ -21,7 +21,7 @@ async function open(path: string, sample = true) {
   const services = await memoryServices(now);
   if (sample) await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  await screen.findByRole('heading', { name: 'Hôm nay' });
+  await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate(path);
   return services;
 }
