@@ -103,7 +103,7 @@ describe('normalizeSteps', () => {
     expect(await normalizeSteps(ctx)).toBe(0);
   });
 
-  it('FR-STEP-19 bước của nhiệm vụ mất tích không bị gộp hay xóa', async () => {
+  it('FR-STEP-16b bước của nhiệm vụ mất tích không bị gộp hay xóa', async () => {
     const { ctx, store } = await base();
     for (const id of ['x1', 'x2'])
       await store.put<Step>('steps', {
