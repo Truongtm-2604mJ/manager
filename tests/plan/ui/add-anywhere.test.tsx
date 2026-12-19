@@ -204,8 +204,18 @@ test('FR-ADD-05 ngày ngoài chu kỳ: Hôm nay không có ＋ Thêm việc ngà
 test('FR-ADD-05 chu kỳ đã đóng: không có ＋ nhiệm vụ (chu kỳ, mục tiêu) và ＋ việc tuần', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const cycle = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  // Đối chứng: trước khi đóng, nút ＋ nhiệm vụ có mặt trên hàng mục tiêu.
+  expect(
+    await screen.findByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` }),
+  ).toBeInTheDocument();
   await ctx.store.put<Cycle>('cycles', { ...cycle, closedAt: '2026-06-16T00:00:00.000Z' });
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` })).toBeNull(),
+  );
   const page = await screen.findByRole('heading', { level: 1, name: cycle.name });
+  expect(
+    within(page.closest('section')!.parentElement!).getByRole('link', { name: GOAL }),
+  ).toBeInTheDocument();
   expect(
     within(page.closest('section')!.parentElement!).queryByRole('button', {
       name: /^Thêm nhiệm vụ cho/,
