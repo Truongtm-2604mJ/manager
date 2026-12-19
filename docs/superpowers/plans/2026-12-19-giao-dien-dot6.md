@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`) syntax.
 
-**Goal:** Eight approved UI improvements plus the 12-week tab showing each running cycle's week grid, where tapping a week opens that week's summary inside the same card.
+**Goal:** Eight approved UI improvements plus the 12-week tab showing each running cycle's week grid and an always-visible summary row per week.
 
 **Architecture:** UI only (Preact components, CSS, i18n). No service/model/sync/Sheet change; reuse existing services (`weekTable`, `weekScore`, `dayAgenda`, existing week-task queries). Branch `feat/giao-dien-dot6` from main 90f40a7.
 
@@ -17,7 +17,7 @@
 6. Week header subtitle: dates on one line, cycle name on its own line, ellipsis when too long (full name in `title`).
 7. Time ranges (e.g. "14:00–16:00") never break mid-range (`white-space: nowrap` on the range).
 8. Settings "Dữ liệu"/prefs card split into cards "Lịch làm việc" (work days, work hours, free-from, week start, slot length), "Nhóm & ngưỡng" (group names, thresholds), "Giao diện" (language, theme, font size); language becomes a proper control (Seg or select), not a small button.
-9. 12-week tab (`CyclesScreen`): each running cycle shows its week grid (12 weeks + week 13) in its card. Tapping a week selects it and opens a week panel inside the same card under the grid: date range, per-group chips (as item 3), the week's week tasks grouped by group (read-only names with done state), and "Mở tuần này ›" → `#/plan/week/<cycleId>/<week>`. Tapping the selected week again closes it; nothing selected by default (hint "Chạm một tuần để xem."). Week 13 panel: dates + link only (never scored). The cycle page's `CycleScoreGrid` uses the same select + inline panel behaviour (replacing the direct link). Other cycle statuses (upcoming/closed) keep their current list rows.
+9. 12-week tab (`CyclesScreen`) — revised by the user ("shows the information fixed, not tap then show"): each running cycle's card shows its week grid (12 weeks + week 13, cells stay links to the week page) and under it an always-visible list `ol.week-list` of one compact row per week (1–12, then 13): "Tuần n · dd/mm–dd/mm", per-group chips (as item 3), that week's week tasks grouped by group (names with done state ✓/○, read-only), and "Mở tuần ›" → `#/plan/week/<cycleId>/<week>`. The current week row is highlighted (`aria-current`); week 13 row: dates + link only (never scored); a week with no week tasks shows a muted "Chưa có việc tuần." No tap/selection, no hint. The cycle page's `CycleScoreGrid` is unchanged (links). Other cycle statuses (upcoming/closed) keep their current list rows.
 
 ## Subagent
 
@@ -39,7 +39,7 @@
 1. Deleting a task is still possible after item 2 (from the edit screen, with confirmation) for week tasks and day tasks; keyboard users can open edit (card name is a button/link, not a div with onClick).
 2. A week task with steps (checklist) still shows and toggles its steps after the card redesign.
 3. Chips: a group with no planned tasks shows no chip or a neutral "—", never "0% ✗".
-4. Week panel on the 12-week tab with several running cycles: selection is per cycle (selecting week 3 in cycle A doesn't open week 3 in cycle B).
+4. 12-week tab with several running cycles: each cycle's week list shows only its own week tasks.
 5. At 360 px nothing overflows horizontally (tab bar, chips, header, settings controls).
 
 ---
@@ -68,16 +68,16 @@
 - [ ] Step 4: gates + screenshots.
 - [ ] Step 5: commit `feat(ui): thanh thẻ không cắt chữ, tiêu đề tuần gọn, giờ không ngắt dòng, tách thẻ cài đặt`.
 
-### Task 3: 12-week tab with week grid and inline week panel (item 9)
+### Task 3: 12-week tab with grid and fixed week list (item 9)
 
-**Files:** `src/plan/ui/cycle/CyclesScreen.tsx`, `src/plan/ui/cycle/CycleScoreGrid.tsx`, new `src/plan/ui/cycle/WeekPanel.tsx`, `src/styles.css`, i18n, tests.
+**Files:** `src/plan/ui/cycle/CyclesScreen.tsx`, new `src/plan/ui/cycle/WeekList.tsx`, `src/styles.css`, i18n, tests.
 
 **Interfaces:**
-- Consumes: `ScoreChips` (Task 1), `PeriodGrid` `onSelect`/`selected`, `weekTable`, week-task queries used by `WeekScreen`.
-- Produces: `CycleScoreGrid({ cycle, selected, onSelect })` with selection state owned per cycle (module-level `Map<cycleId, week|null>` signal, `resetWeekSelection()` test export) and `WeekPanel({ cycle, week })`.
+- Consumes: `ScoreChips` (Task 1), `CycleScoreGrid({ cycle })` unchanged, `weekTable`, week-task queries used by `WeekScreen`.
+- Produces: `WeekList({ cycle })`.
 
-- [ ] Step 1: failing tests — 12-week tab: running cycle card contains the grid; no panel by default + hint; tap week 2 → panel with dates, chips, grouped week tasks, link `#/plan/week/<id>/2`; tap again closes; week 13 panel has no chips; two running cycles keep separate selections (Review Focus 4); cycle page grid behaves the same; existing tests that relied on grid links updated.
+- [ ] Step 1: failing tests — 12-week tab: running cycle card contains the grid and a week list with exactly 13 rows; row 2 shows dates, chips, its week tasks grouped, link `#/plan/week/<id>/2`; current week row has `aria-current`; week 13 row has no chips; week with no week tasks shows "Chưa có việc tuần."; two running cycles each have their own list (Review Focus 4: rows belong to the right cycle); upcoming/closed cycles unchanged.
 - [ ] Step 2: run, see fail.
 - [ ] Step 3: implement.
-- [ ] Step 4: gates + screenshots (12-week tab with a week open; light/dark).
-- [ ] Step 5: commit `feat(ui): tab 12 tuần có lưới tuần, chạm một tuần để xem tóm tắt ngay trong thẻ`.
+- [ ] Step 4: gates + screenshots (12-week tab; light/dark).
+- [ ] Step 5: commit `feat(ui): tab 12 tuần có lưới tuần và danh sách tóm tắt từng tuần`.
