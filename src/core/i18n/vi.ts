@@ -67,7 +67,9 @@ export const vi = {
       viewCalendar: 'Lịch',
       prevDay: 'Ngày trước',
       nextDay: 'Ngày sau',
-      byDay: 'Theo ngày',
+      daysCaption: 'Điểm từng ngày trong tuần',
+      tapDay: 'Chạm một ngày để xem việc của ngày đó.',
+      openDay: 'Mở ngày này ›',
       noDayTasks: 'Chưa có việc ngày.',
       weekTasks: 'Việc tuần',
       noWeekTasks: 'Tuần này chưa có việc tuần.',
@@ -193,12 +195,10 @@ export const vi = {
       gridWeek: 'Tuần {week}',
       gridReview: 'Tuần 13 · Tổng kết',
       gridLegend:
-        '{work}: chữ xanh · {self}: chữ cam · nền xanh lá: đạt cả hai · nền hồng: có nhóm chưa đạt',
-      weekCol: 'Tuần',
-      cell: '{percent}% · {status}',
+        '{work}: nửa trên · {self}: nửa dưới · xanh lá: đạt ngưỡng · cam: chưa đạt nhưng từ 50% · đỏ: chưa đạt và dưới 50% · xám: chưa xong',
       none: '—',
       legend: 'Vạch đứng trên thanh là ngưỡng đạt của nhóm.',
-      barLabel: '{name}, tuần {week}: {text}, ngưỡng {threshold}%',
+      gridMeter: '{name}: {percent}%, ngưỡng {threshold}%',
       count: {
         goals: '{n} mục tiêu',
         blocks: '{n} khối giờ',
@@ -624,7 +624,7 @@ export const vi = {
       },
       cycleScore: {
         title: 'Điểm 12 tuần',
-        text: 'Mỗi tuần một ô. Tuần đã qua có nền xanh lá khi mọi nhóm đạt ngưỡng, nền hồng khi có nhóm chưa đạt. Tuần đang chạy chỉ có viền.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
+        text: 'Mỗi tuần một ô. Mỗi ô chia hai nửa: Công ty ở trên, Cá nhân ở dưới. Mỗi nửa tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam khi chưa đạt nhưng từ 50%, đỏ khi chưa đạt và dưới 50%; phần chưa tô có nền nhạt cùng màu. Tuần chưa xong tô màu xám.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
       },
       cycleStart: {
         title: 'Chu kỳ 12 tuần',

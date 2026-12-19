@@ -73,58 +73,62 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
   return (
     <section class="diary-entry">
       <BackBar title={t('plan.diary.entryOf', { date })} parent="/plan/diary" />
-      <NoticeView notice={notice} />
-      {trashed ? (
-        <div>
-          {justDeleted ? null : <p role="status">{t('plan.diary.inTrash')}</p>}
-          <button type="button" disabled={busy} onClick={() => void restore()}>
-            {justDeleted ? t('plan.diary.undo') : t('plan.diary.restore')}
-          </button>
-        </div>
-      ) : null}
-      <label class="field">
-        {t('plan.diary.titleLabel')}
-        <input
-          type="text"
-          value={title}
-          disabled={trashed}
-          onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
-          onBlur={saveOnBlur}
-        />
-        <small>
-          {titleLen}/{DIARY_TITLE_MAX}
-        </small>
-      </label>
-      {titleOver ? (
-        <p role="alert">{t('plan.diary.titleTooLong', { max: DIARY_TITLE_MAX })}</p>
-      ) : null}
-      <label class="field">
-        {t('plan.diary.bodyLabel')}
-        <textarea
-          rows={10}
-          value={body}
-          disabled={trashed}
-          onInput={(e) => setBody((e.target as HTMLTextAreaElement).value)}
-          onBlur={saveOnBlur}
-        />
-        <small>
-          {bodyLen}/{DIARY_BODY_MAX}
-        </small>
-      </label>
-      {bodyOver ? <p role="alert">{t('plan.diary.bodyTooLong', { max: DIARY_BODY_MAX })}</p> : null}
-      <div class="field-row">
-        <button type="button" class="big" disabled={blocked} onClick={() => void save()}>
-          {t('plan.diary.save')}
-        </button>
-        {rec && !trashed ? (
-          <ConfirmButton
-            label={t('plan.diary.delete')}
-            confirmLabel={t('plan.diary.deleteConfirm')}
-            disabled={busy}
-            onConfirm={() => void remove()}
-          />
+      <section class="card">
+        <NoticeView notice={notice} />
+        {trashed ? (
+          <div>
+            {justDeleted ? null : <p role="status">{t('plan.diary.inTrash')}</p>}
+            <button type="button" disabled={busy} onClick={() => void restore()}>
+              {justDeleted ? t('plan.diary.undo') : t('plan.diary.restore')}
+            </button>
+          </div>
         ) : null}
-      </div>
+        <label class="field">
+          {t('plan.diary.titleLabel')}
+          <input
+            type="text"
+            value={title}
+            disabled={trashed}
+            onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
+            onBlur={saveOnBlur}
+          />
+          <small>
+            {titleLen}/{DIARY_TITLE_MAX}
+          </small>
+        </label>
+        {titleOver ? (
+          <p role="alert">{t('plan.diary.titleTooLong', { max: DIARY_TITLE_MAX })}</p>
+        ) : null}
+        <label class="field">
+          {t('plan.diary.bodyLabel')}
+          <textarea
+            rows={10}
+            value={body}
+            disabled={trashed}
+            onInput={(e) => setBody((e.target as HTMLTextAreaElement).value)}
+            onBlur={saveOnBlur}
+          />
+          <small>
+            {bodyLen}/{DIARY_BODY_MAX}
+          </small>
+        </label>
+        {bodyOver ? (
+          <p role="alert">{t('plan.diary.bodyTooLong', { max: DIARY_BODY_MAX })}</p>
+        ) : null}
+        <div class="field-row">
+          <button type="button" class="big" disabled={blocked} onClick={() => void save()}>
+            {t('plan.diary.save')}
+          </button>
+          {rec && !trashed ? (
+            <ConfirmButton
+              label={t('plan.diary.delete')}
+              confirmLabel={t('plan.diary.deleteConfirm')}
+              disabled={busy}
+              onConfirm={() => void remove()}
+            />
+          ) : null}
+        </div>
+      </section>
     </section>
   );
 }

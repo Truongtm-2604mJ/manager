@@ -153,7 +153,7 @@ export function BlocksSection({ cycleId, week }: { cycleId: string; week: number
     });
   };
   return (
-    <section class="blocks" aria-labelledby="blocks-title">
+    <section class="card blocks" aria-labelledby="blocks-title">
       <h2 id="blocks-title">{t('plan.block.title')}</h2>
       {blocks.length === 0 ? <p>{t('plan.block.none')}</p> : null}
       <ul class="plain">

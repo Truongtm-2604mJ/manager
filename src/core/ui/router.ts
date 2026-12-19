@@ -4,7 +4,7 @@ import { signal, type ReadonlySignal } from '@preact/signals';
 export const DEFAULT_ROUTE = '/plan/today';
 
 const ROUTES = [
-  /^\/plan\/today$/,
+  /^\/plan\/today(\/\d{4}-\d{2}-\d{2})?$/,
   /^\/plan\/day\/\d{4}-\d{2}-\d{2}\/(plan|review)$/,
   /^\/plan\/settings$/,
   /^\/plan\/week$/,
@@ -52,9 +52,15 @@ if (typeof window !== 'undefined') {
   sync();
 }
 
-export function navigate(path: string): void {
+/** `replace`: thay mục lịch sử hiện tại (không thêm mục, không đổi độ sâu Back). */
+export function navigate(path: string, opts?: { replace?: boolean }): void {
   const ok = normalize(path);
   if (current() === ok) {
+    state.value = ok;
+    return;
+  }
+  if (opts?.replace) {
+    history.replaceState(null, '', '#' + ok);
     state.value = ok;
     return;
   }

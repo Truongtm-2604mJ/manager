@@ -9,7 +9,6 @@
   --surface: #ffffff;
   --danger: #b3261e;
   --warn: #8a5a00;
-  --paper: #fffdf8;
   --group-work: #2f6fb0;
   --group-self: #b8741a;
   --group-work-fg: #265a91;
@@ -18,8 +17,12 @@
   --group-self-bg: rgb(184 116 26 / 7%);
   --group-work-line: rgb(47 111 176 / 30%);
   --group-self-line: rgb(184 116 26 / 30%);
-  --grid-ok-bg: #eaf6ee;
-  --grid-no-bg: #fdeeee;
+  /* Màu dải: khai báo một lần bằng light-dark(); color-scheme của từng chế độ chọn nhánh sáng hoặc tối. */
+  --band-bg: var(--bg);
+  --tone-good: light-dark(#bfe3c8, #24533a);
+  --tone-warn: light-dark(#f8d5a8, #6a4a1a);
+  --tone-bad: light-dark(#f4c0c0, #6b2c2c);
+  --tone-neutral: light-dark(#d5dee8, #3a4654);
   color-scheme: light;
 }
 
@@ -35,7 +38,6 @@
     --surface: #1b211e;
     --danger: #ff8a80;
     --warn: #e0b25c;
-    --paper: #1f2420;
     --group-work: #6fa8e6;
     --group-self: #e0a050;
     --group-work-fg: #8fbcf0;
@@ -44,8 +46,6 @@
     --group-self-bg: rgb(224 160 80 / 7%);
     --group-work-line: rgb(111 168 230 / 30%);
     --group-self-line: rgb(224 160 80 / 30%);
-    --grid-ok-bg: #1c3a2b;
-    --grid-no-bg: #40222a;
     color-scheme: dark;
   }
 }
@@ -61,7 +61,6 @@
   --surface: #1b211e;
   --danger: #ff8a80;
   --warn: #e0b25c;
-  --paper: #1f2420;
   --group-work: #6fa8e6;
   --group-self: #e0a050;
   --group-work-fg: #8fbcf0;
@@ -70,8 +69,6 @@
   --group-self-bg: rgb(224 160 80 / 7%);
   --group-work-line: rgb(111 168 230 / 30%);
   --group-self-line: rgb(224 160 80 / 30%);
-  --grid-ok-bg: #1c3a2b;
-  --grid-no-bg: #40222a;
   color-scheme: dark;
 }
 
@@ -608,12 +605,19 @@ button.primary:disabled {
 }
 
 .settings section {
-  margin: 24px 0;
+  margin: 0 0 12px;
 }
 
 .settings fieldset {
-  border: 1px solid var(--border);
-  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+}
+
+.settings fieldset legend {
+  padding: 0 6px 0 0;
+  font-weight: 600;
 }
 
 .sync-error {
@@ -870,42 +874,6 @@ button.link {
   gap: 2px;
   margin-bottom: 8px;
 }
-.score-table-wrap {
-  margin: 8px 0 16px;
-}
-.score-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.score-table caption {
-  text-align: left;
-  color: var(--muted);
-  padding-bottom: 4px;
-}
-.score-table th,
-.score-table td {
-  padding: 4px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: middle;
-}
-.score-table th:first-child {
-  width: 52px;
-  white-space: nowrap;
-}
-.score-table tr[aria-current='true'] th,
-.score-table tr[aria-current='true'] td {
-  border-bottom: 2px solid var(--accent);
-}
-.week-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  color: var(--accent);
-}
 .cap-text {
   display: block;
   font-size: 0.85em;
@@ -967,51 +935,114 @@ li > .tree {
   max-width: 100%;
 }
 
-.week-grid {
+.period-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
   gap: 5px;
   margin: 8px 0;
 }
-.week-grid a {
+.period-grid a,
+.period-grid button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
+  min-width: 0;
   min-height: 44px;
   padding: 5px 3px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   color: var(--fg);
+  font: inherit;
   font-size: 12px;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
 }
-.week-grid a.ok {
-  background: var(--grid-ok-bg);
-}
-.week-grid a.no {
-  background: var(--grid-no-bg);
-}
-.week-grid a.future {
+.period-grid .future {
   background: var(--bg);
   border-style: dotted;
 }
-.week-grid a[aria-current] {
+.period-grid [aria-current] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.week-grid a.review {
+/* Ô đang chọn: viền đậm màu chữ, nền nhuốm màu nhấn, tiêu đề in đậm — khác hẳn ô hôm nay. */
+.period-grid [aria-pressed='true'] {
+  outline: 3px solid var(--fg);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.period-grid [aria-pressed='true'] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.period-grid .review {
   grid-column: 1 / -1;
   border-style: dashed;
 }
-.week-grid .gw {
-  color: var(--group-work-fg);
+.pg-band {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 20px;
+  margin: 2px 0 0;
+  border-radius: 6px;
+  background: var(--band-bg);
+  overflow: hidden;
+  color: var(--fg);
+  line-height: 20px;
 }
-.week-grid .gs {
-  color: var(--group-self-fg);
+.pg-band.tone-good {
+  background: color-mix(in srgb, var(--tone-good) 35%, var(--band-bg));
+}
+.pg-band.tone-warn {
+  background: color-mix(in srgb, var(--tone-warn) 35%, var(--band-bg));
+}
+.pg-band.tone-bad {
+  background: color-mix(in srgb, var(--tone-bad) 35%, var(--band-bg));
+}
+.pg-band .pg-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p, 0) * 1%);
+  background: var(--tone-neutral);
+}
+.pg-band.tone-good .pg-fill {
+  background: var(--tone-good);
+}
+.pg-band.tone-warn .pg-fill {
+  background: var(--tone-warn);
+}
+.pg-band.tone-bad .pg-fill {
+  background: var(--tone-bad);
+}
+.pg-band .cap-tick {
+  top: 0;
+  bottom: 0;
+  background: var(--fg);
+  box-shadow: none;
+  opacity: 0.55;
+}
+.pg-band .pg-text {
+  position: relative;
+  z-index: 1;
+  font-weight: 600;
+  color: var(--fg);
+}
+.pg-band.pg-muted .pg-fill {
+  opacity: 0.55;
+}
+.pg-band.pg-muted .pg-text {
+  font-weight: 400;
+}
+.week-strip .pg-band {
+  min-height: 18px;
+  line-height: 18px;
 }
 .grid-legend {
   color: var(--muted);
@@ -1020,16 +1051,98 @@ li > .tree {
 }
 
 /* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */
-.paper {
+/* Thẻ phần trang (v1): mỗi phần của màn nằm trong một thẻ; nền trang --bg để thẻ nổi lên. */
+.card {
   padding: 12px;
-  margin: 12px 0;
-  background: var(--paper);
+  margin: 0 0 12px;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
+}
+.card > :first-child,
+.card > h2:first-child {
+  margin-top: 0;
+}
+.card > :last-child {
+  margin-bottom: 0;
+}
+/* Khung nhóm trong thẻ: phẳng, vẫn giữ viền và nhãn màu nhóm. */
+.card .frame {
+  padding: 8px;
+  box-shadow: none;
+}
+.card .frame:last-child {
+  margin-bottom: 0;
+}
+.card > h2,
+.card .heading-row h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+/* Hàng việc trong khung nhóm: bỏ hộp thứ ba, chỉ còn đường kẻ mảnh giữa các hàng. */
+.card .frame .task-row {
+  padding: 8px 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.card .frame .task-row:last-child {
+  border-bottom: 0;
+}
+.card .frame .task-row.is-now {
+  padding: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+}
+/* Sơ đồ tuần / chu kỳ nằm trong mục gập của một thẻ: không viền thứ hai. */
+.timeline-card:not(.card) {
+  padding: 0;
+  margin: 8px 0 0;
 }
 .timeline-card h2 {
   margin: 0 0 8px;
   font-size: 1rem;
+}
+.week-strip .period-grid {
+  gap: 2px;
+}
+/* Bảy ô cần ≥ 44 px trên màn 360 px: dải tràn ra mép đệm của thẻ. */
+.card > .week-strip {
+  margin-inline: -11px;
+}
+.week-strip .period-grid a,
+.week-strip .period-grid button {
+  padding: 4px 1px;
+  font-size: 11px;
+}
+.week-strip .period-grid strong {
+  font-size: 12px;
+}
+.week-strip .pg-band .pg-text {
+  font-size: 11px;
+}
+.timeline-fold {
+  margin: 8px 0 12px;
+}
+.card > .timeline-fold {
+  margin: 0;
+}
+.timeline-fold summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.timeline-fold summary::before {
+  content: '▸';
+  margin-right: 6px;
+  color: var(--muted);
+}
+.timeline-fold[open] > summary::before {
+  content: '▾';
 }
 .tl {
   --on-work: #fff;
@@ -1390,4 +1503,15 @@ button.ib[aria-pressed='true'] {
 .sheet-backdrop:has(.info-sheet) {
   align-items: center;
   z-index: 20;
+}
+
+/* Bảng ngày mở ngay dưới dải 7 ngày, trong cùng thẻ. */
+.day-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.day-panel h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
 }

@@ -2,8 +2,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 1.1 (17/12/2026) |
-| Ngày | 17/12/2026 |
+| Phiên bản tài liệu | 1.3 (19/12/2026) |
+| Ngày | 19/12/2026 |
 | Phạm vi lần này | Yêu cầu chung của ứng dụng + phân hệ **Kế hoạch** |
 | Ngoài phạm vi lần này | Phân hệ **Chi tiêu** (sẽ có đặc tả riêng; tạm thời giữ nguyên như hiện có) |
 | Người duyệt | Chủ sở hữu ứng dụng (người dùng duy nhất) |
@@ -224,8 +224,8 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Điểm chu kỳ (trung bình, số tuần đạt, bảng điểm) chỉ tính tuần 1–12; việc ngày của tuần 13 vẫn có điểm ngày và điểm tuần 13 nhưng không vào điểm chu kỳ · Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
-| FR-STAT-02 | Bảng điểm các tuần | Hệ thống phải hiển thị bảng 12 tuần của chu kỳ, mỗi tuần một dòng: điểm từng nhóm, đạt / chưa đạt | Mỗi ô điểm có thanh tiến độ (dạng thanh dung lượng) thể hiện phần trăm, có vạch ngưỡng | M | D | UR-10 |
+| FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Điểm chu kỳ (trung bình, số tuần đạt, lưới điểm) chỉ tính tuần 1–12; việc ngày của tuần 13 vẫn có điểm ngày và điểm tuần 13 nhưng không vào điểm chu kỳ · Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
+| FR-STAT-02 | Lưới điểm các tuần | Hệ thống phải hiển thị lưới 12 ô tuần của chu kỳ (thêm ô tuần 13 không tính điểm), mỗi ô: điểm từng nhóm, đạt / chưa đạt | Mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam từ 50% đến dưới ngưỡng, đỏ dưới 50%; có vạch ngưỡng; kỳ chưa xong tô màu trung tính; chữ Đạt / Chưa đạt kèm theo, không chỉ dựa vào màu | M | D | UR-10 |
 | FR-STAT-03 | So sánh chu kỳ | *Đã bỏ (phiên bản 0.2): người dùng không cần so sánh giữa các chu kỳ* | — | W | — | — |
 | FR-STAT-04 | Thống kê giờ | Thống kê số giờ đã lên kế hoạch và đã hoàn thành theo nhóm, lĩnh vực | — | W | — | UR-10 |
 | FR-STAT-05 | Chuỗi ngày | Hiển thị chuỗi ngày liên tiếp có tổng kết và có viết nhật ký | — | W | — | UR-10, UR-11 |
@@ -347,7 +347,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 |---|---|---|---|
 | Q-01 | Danh sách mốc gợi ý ban đầu gồm những mốc nào? | Mở | Tạm dùng 1 năm, 3 năm, 5 năm, 10 năm, Cả đời; người dùng sửa được (FR-LIFE-02) |
 | Q-02 | Có cho hai chu kỳ trùng ngày không? | Đã chốt (0.2) | Có, do người dùng quyết định (FR-CYC-05) |
-| Q-03 | Cần những thống kê nào? | Đã chốt (0.2) | Chỉ bảng điểm các tuần, có thanh phần trăm (FR-STAT-02); không so sánh chu kỳ |
+| Q-03 | Cần những thống kê nào? | Đã chốt (0.2) | Chỉ lưới điểm các tuần, có thanh phần trăm (FR-STAT-02); không so sánh chu kỳ |
 | Q-04 | Mặc định báo trước bao lâu, và giờ mặc định của các nhắc theo nhịp? | Mở một phần | Báo trước đặt được (FR-NOTI-02), tạm mặc định 10 phút; lên kế hoạch 21:00; tổng kết ngày 21:30; tổng kết tuần Chủ nhật 20:00 |
 | Q-05 | Mục tiêu 12 tuần có bắt buộc có mục tiêu dài hạn cha không? | Đã chốt (0.2) | Không bắt buộc; gắn hoặc đổi cha được bất cứ lúc nào (FR-GOAL-01, FR-GOAL-06) |
 
@@ -363,3 +363,5 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 0.2 | 12/12/2026 | Yêu cầu chức năng chuyển sang dạng bảng · Chốt Q-02, Q-03, Q-05 · Thêm FR-GOAL-06, FR-NOTI-02/03/06 · Bỏ FR-STAT-03, hạ FR-STAT-04/05 xuống W |
 | 1.0 | 12/12/2026 | Người dùng duyệt; Q-01 và một phần Q-04 còn mở |
 | 1.1 | 17/12/2026 | Thêm tuần 13 là tuần tổng kết: sửa FR-CYC-01, FR-CYC-06, FR-REV-03, FR-REV-04, FR-STAT-01; thêm thuật ngữ "Tuần tổng kết" |
+| 1.2 | 19/12/2026 | FR-STAT-02 đổi từ bảng 12 dòng sang lưới ô tuần |
+| 1.3 | 19/12/2026 | FR-STAT-02: ô lưới chia hai nửa, tô màu theo phần trăm (xanh / cam / đỏ) |

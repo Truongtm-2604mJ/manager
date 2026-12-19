@@ -146,33 +146,32 @@ test('FR-CYC-06 chu kỳ đã kết thúc chỉ xem; mở lại thì sửa đư�
   expect(screen.getByRole('button', { name: 'Lưu' })).toBeTruthy();
 });
 
-test('FR-STAT-02 bảng 12 tuần có thanh và vạch ngưỡng, đạt / chưa đạt bằng chữ', async () => {
+test('FR-STAT-02 trang chu kỳ chỉ còn lưới điểm: không có bảng, sơ đồ 12 tuần gập lại', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const table = await screen.findByRole('table');
-  const rows = within(table).getAllByRole('row').slice(1);
-  expect(rows).toHaveLength(12);
+  const grid = await screen.findByRole('group', { name: 'Điểm từng tuần theo nhóm' });
+  expect(document.querySelector('table')).toBeNull();
+  const cells = within(grid).getAllByRole('link');
+  expect(cells).toHaveLength(13);
   const data = weekTable(ctx, 'demo-cycle');
   let measured = 0;
-  rows.forEach((row, i) => {
-    const cells = row.querySelectorAll('td');
-    expect(cells).toHaveLength(2);
-    (['work', 'self'] as const).forEach((g, j) => {
-      const s = data[i][g];
-      const cell = cells[j];
-      const fill = cell.querySelector('.cap-fill') as HTMLElement;
-      const tickEl = cell.querySelector('.cap-tick') as HTMLElement;
-      expect(tickEl.style.left).toBe(`${s.threshold}%`);
-      if (s.value === null) {
-        expect(cell.textContent).toBe('—');
-      } else {
-        measured++;
-        expect(fill.style.width).toBe(`${s.value}%`);
-        expect(cell.textContent).toContain(s.passed ? 'Đạt' : 'Chưa đạt');
-        if (!s.passed) expect(cell.textContent).not.toMatch(/^.*· Đạt/);
-      }
+  data.forEach((row, i) => {
+    const expected = (['work', 'self'] as const).filter((g) => row[g].value !== null);
+    expect(cells[i].querySelectorAll('[role="meter"]')).toHaveLength(expected.length);
+    expected.forEach((g) => {
+      measured++;
+      const meter = cells[i].querySelector(`.pg-band.g-${g}[role="meter"]`) as HTMLElement;
+      expect(meter.getAttribute('aria-valuenow')).toBe(String(Math.round(row[g].value!)));
+      expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe(
+        `${row[g].threshold}%`,
+      );
     });
   });
   expect(measured).toBeGreaterThan(0);
+  const summary = screen.getByText('Sơ đồ 12 tuần', { selector: 'summary' });
+  const fold = summary.parentElement as HTMLDetailsElement;
+  expect(fold.tagName).toBe('DETAILS');
+  expect(fold.open).toBe(false);
+  expect(fold.querySelector('.timeline-card')).toBeTruthy();
 });
 
 test('FR-CYC-02 đổi ngày bắt đầu sang ngày giữa tuần thì hỏi giữ hay lùi, rồi mới hỏi số việc', async () => {

@@ -195,7 +195,7 @@ export function PlanWeek({
   };
 
   return (
-    <section class="plan-week" aria-label={t('plan.week.planTitle', { week })}>
+    <section class="card plan-week" aria-label={t('plan.week.planTitle', { week })}>
       <h2>{t('plan.week.planTitle', { week })}</h2>
       {error ? (
         <p role="alert">

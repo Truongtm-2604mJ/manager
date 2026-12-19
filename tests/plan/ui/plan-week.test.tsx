@@ -56,7 +56,7 @@ test('FR-WEEK-01 đề xuất giữ, bỏ, sửa từng việc trước khi lưu
   expect(saved.find((w) => w.tacticId === first.id)!.name).toBe('Tên đã sửa');
   expect(saved.some((w) => w.tacticId === second.id)).toBe(false);
   expect(screen.queryByRole('region', { name: 'Lên kế hoạch tuần 4' })).toBeNull();
-  const list = document.querySelector('.week-view') as HTMLElement;
+  const list = screen.getByRole('heading', { level: 2, name: 'Việc tuần' }).parentElement!;
   expect(await within(list).findByText('Tên đã sửa')).toBeInTheDocument();
 });
 

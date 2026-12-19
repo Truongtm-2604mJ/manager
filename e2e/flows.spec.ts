@@ -402,53 +402,93 @@ for (const scheme of ['light', 'dark'] as const) {
   });
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`NFR-USE-06 chữ trên ô lưới tuần .ok và .no đạt AA (${scheme})`, async ({ page }) => {
+// Chế độ hệ thống × cài đặt giao diện chọn tay: cài đặt phải thắng chế độ hệ thống.
+const themeCombos = [
+  ['light', 'system', 'light'],
+  ['dark', 'system', 'dark'],
+  ['light', 'dark', 'dark'],
+  ['dark', 'light', 'light'],
+] as const;
+for (const [scheme, theme, effective] of themeCombos) {
+  test(`NFR-USE-06 chữ trên nửa ô lưới đạt AA ở bốn tông good / warn / bad / neutral (hệ thống ${scheme}, giao diện ${theme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openWithSample(page);
     await page.goto('/#/plan/cycle/demo-cycle');
-    await expect(page.locator('.week-grid a').first()).toBeVisible();
-    const res = await page.evaluate(() => {
-      const parse = (c: string): number[] => {
-        const m = c.match(/[\d.]+/g)!.map(Number);
-        return [m[0], m[1], m[2], m[3] ?? 1];
-      };
-      const lum = ([r, g, b]: number[]) => {
-        const f = (v: number) => {
-          const s = v / 255;
-          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    await expect(page.locator('.period-grid a').first()).toBeVisible();
+    const res = await page.evaluate(
+      ([themeAttr]) => {
+        if (themeAttr !== 'system') document.documentElement.dataset.theme = themeAttr;
+        type C = [number, number, number];
+        const rgb = (c: string): C => {
+          const m = c.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number);
+          // color-mix() trả về color(srgb r g b) với thành phần 0–1.
+          return c.startsWith('color(') ? [m[0] * 255, m[1] * 255, m[2] * 255] : [m[0], m[1], m[2]];
         };
-        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-      };
-      // Thêm một ô ok và một ô no mẫu để luôn đo được cả hai màu nền.
-      const probe = document.createElement('div');
-      probe.className = 'week-grid';
-      probe.innerHTML = ['ok', 'no']
-        .map(
-          (k) =>
-            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><span><span class="gw">80%</span> <span class="gs">60%</span></span><span>Đạt</span></a>`,
-        )
-        .join('');
-      document.body.append(probe);
-      const bad: string[] = [];
-      const seen = new Set<string>();
-      for (const a of Array.from(
-        document.querySelectorAll<HTMLElement>('.week-grid .ok, .week-grid .no'),
-      )) {
-        const kind = a.classList.contains('ok') ? 'ok' : 'no';
-        seen.add(kind);
-        const bg = parse(getComputedStyle(a).backgroundColor);
-        const l2 = lum(bg);
-        for (const el of [a, ...Array.from(a.querySelectorAll<HTMLElement>('*'))]) {
-          const l1 = lum(parse(getComputedStyle(el).color));
-          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-          if (ratio < 4.5) bad.push(`${kind} "${el.textContent}" ${ratio.toFixed(2)}`);
+        const mix = (a: C, b: C, k: number): C => [
+          a[0] * k + b[0] * (1 - k),
+          a[1] * k + b[1] * (1 - k),
+          a[2] * k + b[2] * (1 - k),
+        ];
+        const lum = ([r, g, b]: number[]) => {
+          const f = (v: number) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+        };
+        const ratio = (a: C, b: C) => {
+          const x = lum(a);
+          const y = lum(b);
+          return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+        };
+        // Mẫu dữ liệu không đủ bốn tông nên chèn một ô cho mỗi tông (cả nửa thường và nửa mờ).
+        const tones = ['good', 'warn', 'bad', 'neutral'];
+        const probe = document.createElement('div');
+        probe.className = 'period-grid';
+        probe.innerHTML = tones
+          .flatMap((k) => [
+            `<a><span class="pg-band g-work tone-${k}" style="--p:50"><span class="pg-fill"></span><span class="pg-text">50% Đạt</span></span></a>`,
+            `<a><span class="pg-band g-self tone-${k} pg-muted" style="--p:50"><span class="pg-fill"></span><span class="pg-text">50% Đạt</span></span></a>`,
+          ])
+          .join('');
+        document.body.append(probe);
+        const bad: string[] = [];
+        const seen = new Set<string>();
+        const lows: Record<string, number> = {};
+        for (const band of Array.from(probe.querySelectorAll<HTMLElement>('.pg-band'))) {
+          const tone = tones.find((k) => band.classList.contains(`tone-${k}`))!;
+          const muted = band.classList.contains('pg-muted');
+          const fill = band.querySelector<HTMLElement>('.pg-fill')!;
+          const text = band.querySelector<HTMLElement>('.pg-text')!;
+          const track = rgb(getComputedStyle(band).backgroundColor);
+          const fillC = rgb(getComputedStyle(fill).backgroundColor);
+          const fillEff = muted ? mix(fillC, track, Number(getComputedStyle(fill).opacity)) : fillC;
+          const fg = rgb(getComputedStyle(text).color);
+          seen.add(tone);
+          for (const [where, bg] of [
+            ['fill', fillEff],
+            ['track', track],
+          ] as [string, C][]) {
+            const r = ratio(fg, bg);
+            const key = `${tone}${muted ? '-muted' : ''}-${where}`;
+            lows[key] = Math.round(r * 100) / 100;
+            if (r < 4.5) bad.push(`${key} ${r.toFixed(2)}`);
+          }
         }
-      }
-      probe.remove();
-      return { bad, seen: [...seen].sort() };
-    });
-    expect(res.seen).toEqual(['no', 'ok']);
+        probe.remove();
+        return {
+          bad,
+          seen: [...seen].sort(),
+          lows,
+          scheme: getComputedStyle(document.documentElement).colorScheme,
+        };
+      },
+      [theme],
+    );
+    expect(res.scheme).toBe(effective);
+    expect(res.seen).toEqual(['bad', 'good', 'neutral', 'warn']);
     expect(res.bad).toEqual([]);
   });
 }
@@ -682,4 +722,30 @@ test('FR-REV-04 từ tuần 13 vào tổng kết chu kỳ', async ({ page }) => 
   await page.getByRole('link', { name: 'Tổng kết chu kỳ' }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\/demo-cycle\/review$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chu kỳ' })).toBeVisible();
+});
+
+test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ngày rồi mở trên Hôm nay', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  const strip = page.getByRole('group', { name: 'Điểm từng ngày trong tuần' });
+  const cells = strip.getByRole('button');
+  await expect(cells).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    const box = (await cells.nth(i).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await expect(page.locator('.day-panel')).toHaveCount(0);
+  await cells.nth(3).click();
+  await expect(cells.nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.day-panel')).toBeVisible();
+  await cells.nth(3).click();
+  await expect(page.locator('.day-panel')).toHaveCount(0);
+  await cells.nth(3).click();
+  await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
+  await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
 });

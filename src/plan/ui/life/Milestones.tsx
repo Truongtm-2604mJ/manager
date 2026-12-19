@@ -148,7 +148,7 @@ export function Milestones() {
     });
   };
   return (
-    <section aria-labelledby="life-milestones">
+    <section class="card" aria-labelledby="life-milestones">
       <h2 id="life-milestones">{t('plan.life.milestones')}</h2>
       {list.length === 0 ? (
         <div>

@@ -24,8 +24,7 @@ import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
-import { ScoreTable } from './ScoreTable';
-import { WeekGrid } from './WeekGrid';
+import { CycleScoreGrid } from './CycleScoreGrid';
 import { BackBar } from '../BackBar';
 import { InfoTip } from '../InfoTip';
 
@@ -228,123 +227,140 @@ export function CycleScreen({ id }: { id: string }) {
   return (
     <section class="cycle">
       <BackBar title={cycle.name} parent="/plan/cycles" />
-      <p class="task-time">
-        {t(`plan.cycle.status.${status}`)} ·{' '}
-        {t('plan.cycle.range', {
-          from: fmtDate(cycle.start, SHORT),
-          to: fmtDate(cycleEnd(cycle), SHORT),
-        })}
-      </p>
-      {readOnly ? <p role="status">{t('plan.cycle.readOnly')}</p> : null}
-      <NoticeView notice={notice} />
+      <section class="card">
+        <p class="task-time">
+          {t(`plan.cycle.status.${status}`)} ·{' '}
+          {t('plan.cycle.range', {
+            from: fmtDate(cycle.start, SHORT),
+            to: fmtDate(cycleEnd(cycle), SHORT),
+          })}
+        </p>
+        {readOnly ? <p role="status">{t('plan.cycle.readOnly')}</p> : null}
+        <NoticeView notice={notice} />
 
-      {cycle.vision ? <p>{cycle.vision}</p> : null}
-      <p class="task-time">
-        {t('plan.cycle.thresholds', {
-          work: s.groupNames.work,
-          pW: thresholds.work,
-          self: s.groupNames.self,
-          pS: thresholds.self,
-        })}
-      </p>
-      {readOnly ? null : (
-        <>
-          <button
-            type="button"
-            aria-expanded={editing}
-            aria-controls="cycle-edit"
-            onClick={() => setEditing((v) => !v)}
-          >
-            {t('plan.cycle.edit')}
-          </button>
-          {editing ? (
-            <div id="cycle-edit">
-              <CycleForm
-                key={`${cycle.name}|${cycle.vision}|${cycle.thresholdWork}|${cycle.thresholdSelf}`}
-                cycle={cycle}
-                onSaved={() => {
-                  setEditing(false);
-                  setNotice({ text: t('plan.cycle.saved'), ok: true });
-                }}
-              />
-              <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
-            </div>
-          ) : null}
-        </>
-      )}
-
-      <div class="field-row">
-        {readOnly ? (
-          <button
-            type="button"
-            class="primary"
-            disabled={busy}
-            onClick={() => void run(() => reopenCycle(ctx, id))}
-          >
-            {t('plan.cycle.reopen')}
-          </button>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => void run(() => closeCycle(ctx, id))}>
-            {t('plan.cycle.close')}
-          </button>
-        )}
+        {cycle.vision ? <p>{cycle.vision}</p> : null}
+        <p class="task-time">
+          {t('plan.cycle.thresholds', {
+            work: s.groupNames.work,
+            pW: thresholds.work,
+            self: s.groupNames.self,
+            pS: thresholds.self,
+          })}
+        </p>
         {readOnly ? null : (
-          <InfoTip title={t('plan.info.cycleClose.title')} text={t('plan.info.cycleClose.text')} />
+          <>
+            <button
+              type="button"
+              aria-expanded={editing}
+              aria-controls="cycle-edit"
+              onClick={() => setEditing((v) => !v)}
+            >
+              {t('plan.cycle.edit')}
+            </button>
+            {editing ? (
+              <div id="cycle-edit">
+                <CycleForm
+                  key={`${cycle.name}|${cycle.vision}|${cycle.thresholdWork}|${cycle.thresholdSelf}`}
+                  cycle={cycle}
+                  onSaved={() => {
+                    setEditing(false);
+                    setNotice({ text: t('plan.cycle.saved'), ok: true });
+                  }}
+                />
+                <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
+              </div>
+            ) : null}
+          </>
         )}
-      </div>
-      {cycleReviewAvailable(ctx, id, today) ? (
-        <Link to={`/plan/cycle/${id}/review`}>{t('plan.cycle.review')}</Link>
-      ) : null}
 
-      <h2>{t('plan.cycle.goals')}</h2>
-      {GROUPS.map((g) => {
-        const list = goals.filter((x) => x.group === g);
-        return (
-          <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
-            <h3>{s.groupNames[g]}</h3>
-            {list.length === 0 ? (
-              <p class="task-time">{t('plan.cycle.noGoals')}</p>
-            ) : (
-              <ul class="plain">
-                {list.map((x) => (
-                  <li key={x.id}>
-                    <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {readOnly ? null : adding === g ? (
-              <GoalForm
-                cycleId={id}
-                group={g}
-                onSaved={(saved) => {
-                  setAdding(null);
-                  navigate(`/plan/goal/${saved.id}`);
-                }}
-                onCancel={() => setAdding(null)}
-              />
-            ) : (
-              <button type="button" onClick={() => setAdding(g)}>
-                <AddText>{t('plan.goal.add')}</AddText>
-              </button>
-            )}
-          </section>
-        );
-      })}
+        <div class="field-row">
+          {readOnly ? (
+            <button
+              type="button"
+              class="primary"
+              disabled={busy}
+              onClick={() => void run(() => reopenCycle(ctx, id))}
+            >
+              {t('plan.cycle.reopen')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void run(() => closeCycle(ctx, id))}
+            >
+              {t('plan.cycle.close')}
+            </button>
+          )}
+          {readOnly ? null : (
+            <InfoTip
+              title={t('plan.info.cycleClose.title')}
+              text={t('plan.info.cycleClose.text')}
+            />
+          )}
+        </div>
+        {cycleReviewAvailable(ctx, id, today) ? (
+          <Link to={`/plan/cycle/${id}/review`}>{t('plan.cycle.review')}</Link>
+        ) : null}
+      </section>
 
-      <div class="heading-row">
-        <h2>{t('plan.cycle.scoreTitle')}</h2>
-        <InfoTip title={t('plan.info.cycleScore.title')} text={t('plan.info.cycleScore.text')} />
-      </div>
-      <WeekGrid cycle={cycle} />
-      <CycleTimeline cycle={cycle} />
-      <ScoreTable cycle={cycle} />
+      <section class="card">
+        <h2>{t('plan.cycle.goals')}</h2>
+        {GROUPS.map((g) => {
+          const list = goals.filter((x) => x.group === g);
+          return (
+            <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
+              <h3>{s.groupNames[g]}</h3>
+              {list.length === 0 ? (
+                <p class="task-time">{t('plan.cycle.noGoals')}</p>
+              ) : (
+                <ul class="plain">
+                  {list.map((x) => (
+                    <li key={x.id}>
+                      <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {readOnly ? null : adding === g ? (
+                <GoalForm
+                  cycleId={id}
+                  group={g}
+                  onSaved={(saved) => {
+                    setAdding(null);
+                    navigate(`/plan/goal/${saved.id}`);
+                  }}
+                  onCancel={() => setAdding(null)}
+                />
+              ) : (
+                <button type="button" onClick={() => setAdding(g)}>
+                  <AddText>{t('plan.goal.add')}</AddText>
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </section>
+
+      <section class="card">
+        <div class="heading-row">
+          <h2>{t('plan.cycle.scoreTitle')}</h2>
+          <InfoTip title={t('plan.info.cycleScore.title')} text={t('plan.info.cycleScore.text')} />
+        </div>
+        <CycleScoreGrid cycle={cycle} />
+        <details class="timeline-fold">
+          <summary>{t('plan.cycle.timeline')}</summary>
+          <CycleTimeline cycle={cycle} />
+        </details>
+      </section>
 
       {readOnly ? null : (
-        <DeleteCycle
-          cycle={cycle}
-          onDeleted={(counts) => setDeleted({ name: cycle.name, counts })}
-        />
+        <section class="card">
+          <DeleteCycle
+            cycle={cycle}
+            onDeleted={(counts) => setDeleted({ name: cycle.name, counts })}
+          />
+        </section>
       )}
     </section>
   );

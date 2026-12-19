@@ -48,54 +48,56 @@ export function DiaryScreen() {
   return (
     <section class="diary">
       <h1>{t('plan.diary.title')}</h1>
-      <NoticeView notice={notice} />
-      <Link to={`/plan/diary/${today(ctx)}`}>{t('plan.diary.write')}</Link>
-      <label class="field">
-        {t('plan.diary.search')}
-        <input
-          type="search"
-          value={query}
-          onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-        />
-      </label>
-      {searching ? (
-        <section aria-label={t('plan.diary.searchResults')}>
-          {results.length === 0 ? (
-            <p>{t('plan.diary.noResults')}</p>
-          ) : (
-            <ul class="plain">
-              {results.map((e) => (
-                <EntryRow key={e.id} e={e} />
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : (
-        <>
-          <div class="field-row month-picker">
-            <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>
-              {t('plan.diary.prevMonth')}
-            </button>
-            <p class="month-title">
-              <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
-            </p>
-            <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>
-              {t('plan.diary.nextMonth')}
-            </button>
-          </div>
-          {entries.length === 0 ? (
-            <p>{t('plan.diary.empty')}</p>
-          ) : (
-            <ul class="plain">
-              {entries.map((e) => (
-                <EntryRow key={e.id} e={e} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      <section class="card">
+        <NoticeView notice={notice} />
+        <Link to={`/plan/diary/${today(ctx)}`}>{t('plan.diary.write')}</Link>
+        <label class="field">
+          {t('plan.diary.search')}
+          <input
+            type="search"
+            value={query}
+            onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
+          />
+        </label>
+        {searching ? (
+          <section aria-label={t('plan.diary.searchResults')}>
+            {results.length === 0 ? (
+              <p>{t('plan.diary.noResults')}</p>
+            ) : (
+              <ul class="plain">
+                {results.map((e) => (
+                  <EntryRow key={e.id} e={e} />
+                ))}
+              </ul>
+            )}
+          </section>
+        ) : (
+          <>
+            <div class="field-row month-picker">
+              <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>
+                {t('plan.diary.prevMonth')}
+              </button>
+              <p class="month-title">
+                <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
+              </p>
+              <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>
+                {t('plan.diary.nextMonth')}
+              </button>
+            </div>
+            {entries.length === 0 ? (
+              <p>{t('plan.diary.empty')}</p>
+            ) : (
+              <ul class="plain">
+                {entries.map((e) => (
+                  <EntryRow key={e.id} e={e} />
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
       {trashed.length > 0 ? (
-        <section aria-label={t('plan.diary.trashTitle')}>
+        <section class="card" aria-label={t('plan.diary.trashTitle')}>
           <h2>{t('plan.diary.trashTitle')}</h2>
           <ul class="plain">
             {trashed.map((e) => (

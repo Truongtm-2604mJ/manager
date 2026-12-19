@@ -116,7 +116,7 @@ export function RemindersSection() {
   const exactDenied = state?.exact === 'denied';
 
   return (
-    <section aria-labelledby="set-reminders">
+    <section class="card" aria-labelledby="set-reminders">
       <h2 id="set-reminders">{t('plan.settings.reminders.title')}</h2>
 
       <label class="field">

@@ -33,7 +33,7 @@ const dayCard = () =>
 test('FR-DAY-05 Sơ đồ ngày: mỗi việc và mỗi khối một hàng, nhãn kèm giờ, vạch bây giờ', async () => {
   await open();
   const card = dayCard();
-  expect(card).toHaveClass('paper');
+  expect(card).toHaveClass('card');
   const bar = within(card).getByRole('button', { name: 'Mẫu: Làm việc sâu, 09:00–10:30' });
   expect(bar).toHaveClass('tl-bar', 'work');
   expect(within(card).getByRole('button', { name: 'Mẫu: Tập thể dục, 19:00–19:30' })).toHaveClass(
@@ -101,7 +101,7 @@ test('FR-DAY-05 Sơ đồ ngày: tên nhóm theo Cài đặt trong chú thích; 
 });
 
 const weekCard = () =>
-  screen.getByRole('heading', { level: 2, name: 'Sơ đồ tuần' }).closest('section') as HTMLElement;
+  screen.getByText('Sơ đồ tuần', { selector: 'summary' }).closest('details') as HTMLElement;
 
 async function openWeek(path: string) {
   const s = await open();

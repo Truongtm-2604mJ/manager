@@ -78,7 +78,7 @@ export function DayTimeline({ date, nowMin }: { date: Ymd; nowMin: number | null
   const anyClash = rows.some((r) => r.clash);
 
   return (
-    <section class="paper timeline-card">
+    <section class="card timeline-card">
       <h2>{t('plan.timeline.day')}</h2>
       {rows.length === 0 ? (
         <p>{t('plan.timeline.emptyDay')}</p>

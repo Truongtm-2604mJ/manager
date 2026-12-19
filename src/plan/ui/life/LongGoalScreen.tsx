@@ -317,71 +317,79 @@ export function LongGoalScreen({ id }: { id: string }) {
   return (
     <section class="longgoal">
       <BackBar title={lg.name} parent="/plan/life" />
-      <p class="task-time">
-        {[names[lg.group], ms?.name, area?.name, t(STATUS_KEY[lg.status])]
-          .filter(Boolean)
-          .join(' · ')}
-        {lg.due ? ` · ${lg.due}` : ''}
-      </p>
-      <NoticeView notice={notice} />
-      {editing ? (
-        <LongGoalForm
-          key={lg.updatedAt}
-          longGoal={lg}
-          onSaved={() => {
-            setEditing(false);
-            setNotice({ text: t('plan.longgoal.saved'), ok: true });
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <div>
-          {lg.why ? <p>{lg.why}</p> : null}
-          {parent ? (
-            <p>
-              {t('plan.longgoal.parent')}:{' '}
-              <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
-            </p>
-          ) : null}
-          <button type="button" onClick={() => setEditing(true)}>
-            {t('plan.longgoal.edit')}
-          </button>
-        </div>
-      )}
+      <section class="card">
+        <p class="task-time">
+          {[names[lg.group], ms?.name, area?.name, t(STATUS_KEY[lg.status])]
+            .filter(Boolean)
+            .join(' · ')}
+          {lg.due ? ` · ${lg.due}` : ''}
+        </p>
+        <NoticeView notice={notice} />
+        {editing ? (
+          <LongGoalForm
+            key={lg.updatedAt}
+            longGoal={lg}
+            onSaved={() => {
+              setEditing(false);
+              setNotice({ text: t('plan.longgoal.saved'), ok: true });
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div>
+            {lg.why ? <p>{lg.why}</p> : null}
+            {parent ? (
+              <p>
+                {t('plan.longgoal.parent')}:{' '}
+                <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+              </p>
+            ) : null}
+            <button type="button" onClick={() => setEditing(true)}>
+              {t('plan.longgoal.edit')}
+            </button>
+          </div>
+        )}
+      </section>
 
-      <h2>{t('plan.longgoal.children')}</h2>
-      {kids.length === 0 ? (
-        <p class="task-time">{t('plan.longgoal.noChildren')}</p>
-      ) : (
-        <ul class="plain">
-          {kids.map((k) => (
-            <li key={k.id}>
-              <Link to={`/plan/longgoal/${k.id}`}>{k.name}</Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>{t('plan.longgoal.goals')}</h2>
-      {goals.length === 0 ? (
-        <p class="task-time">{t('plan.longgoal.noGoals')}</p>
-      ) : (
-        <ul class="plain">
-          {goals.map((g) => {
-            const cycle = ctx.store.get<Cycle>('cycles', g.cycleId);
-            return (
-              <li key={g.id}>
-                <Link to={`/plan/goal/${g.id}`}>{g.name}</Link>
-                {cycle ? <small class="task-time"> · {cycle.name}</small> : null}
-                <ProgressBar goal={g} />
+      <section class="card">
+        <h2>{t('plan.longgoal.children')}</h2>
+        {kids.length === 0 ? (
+          <p class="task-time">{t('plan.longgoal.noChildren')}</p>
+        ) : (
+          <ul class="plain">
+            {kids.map((k) => (
+              <li key={k.id}>
+                <Link to={`/plan/longgoal/${k.id}`}>{k.name}</Link>
               </li>
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <ChainNav table="longGoals" id={id} />
-      <DeleteLongGoal lg={lg} onDeleted={(n) => setDeleted({ name: lg.name, n })} />
+      <section class="card">
+        <h2>{t('plan.longgoal.goals')}</h2>
+        {goals.length === 0 ? (
+          <p class="task-time">{t('plan.longgoal.noGoals')}</p>
+        ) : (
+          <ul class="plain">
+            {goals.map((g) => {
+              const cycle = ctx.store.get<Cycle>('cycles', g.cycleId);
+              return (
+                <li key={g.id}>
+                  <Link to={`/plan/goal/${g.id}`}>{g.name}</Link>
+                  {cycle ? <small class="task-time"> · {cycle.name}</small> : null}
+                  <ProgressBar goal={g} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section class="card">
+        <ChainNav table="longGoals" id={id} />
+        <DeleteLongGoal lg={lg} onDeleted={(n) => setDeleted({ name: lg.name, n })} />
+      </section>
     </section>
   );
 }

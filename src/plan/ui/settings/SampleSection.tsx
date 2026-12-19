@@ -10,7 +10,7 @@ export function SampleSection() {
   const has = hasSampleData(ctx);
   if (runner.state.value.connected && !has) return null;
   return (
-    <section aria-labelledby="set-sample">
+    <section class="card" aria-labelledby="set-sample">
       <h2 id="set-sample">{t('plan.settings.sample.title')}</h2>
       <p>{t('plan.settings.sample.hint')}</p>
       {has ? (

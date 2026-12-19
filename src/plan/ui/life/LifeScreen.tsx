@@ -65,14 +65,14 @@ export function LifeScreen() {
     <section class="life">
       <h1>{t('plan.life.title')}</h1>
 
-      <section aria-labelledby="life-vision">
+      <section class="card" aria-labelledby="life-vision">
         <h2 id="life-vision">{t('plan.life.vision')}</h2>
         {GROUPS.map((g) => (
           <VisionField key={g} group={g} name={names[g]} />
         ))}
       </section>
 
-      <section aria-labelledby="life-tree">
+      <section class="card" aria-labelledby="life-tree">
         <h2 id="life-tree">{t('plan.life.tree')}</h2>
         {adding ? (
           <LongGoalForm

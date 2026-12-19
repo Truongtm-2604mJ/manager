@@ -37,7 +37,7 @@ export function DataSection() {
   };
 
   return (
-    <section aria-labelledby="set-data">
+    <section class="card" aria-labelledby="set-data">
       <h2 id="set-data">{t('plan.settings.data.title')}</h2>
       <button type="button" disabled={busy} onClick={download}>
         {t('plan.settings.data.export')}

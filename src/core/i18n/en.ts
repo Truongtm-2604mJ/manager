@@ -69,7 +69,9 @@ export const en: Messages = {
       viewCalendar: 'Calendar',
       prevDay: 'Previous day',
       nextDay: 'Next day',
-      byDay: 'By day',
+      daysCaption: 'Score for each day of the week',
+      tapDay: 'Tap a day to see its tasks.',
+      openDay: 'Open this day ›',
       noDayTasks: 'No day tasks.',
       weekTasks: 'Week tasks',
       noWeekTasks: 'No week tasks this week.',
@@ -195,12 +197,10 @@ export const en: Messages = {
       gridWeek: 'Week {week}',
       gridReview: 'Week 13 · Review',
       gridLegend:
-        '{work}: blue text · {self}: orange text · green: both passed · pink: a group missed',
-      weekCol: 'Week',
-      cell: '{percent}% · {status}',
+        '{work}: top half · {self}: bottom half · green: reached the pass mark · orange: missed it but at 50% or more · red: missed it and under 50% · grey: not finished',
       none: '—',
       legend: 'The vertical mark on each bar is the group pass threshold.',
-      barLabel: '{name}, week {week}: {text}, threshold {threshold}%',
+      gridMeter: '{name}: {percent}%, threshold {threshold}%',
       count: {
         goals: '{n} goals',
         blocks: '{n} time blocks',
@@ -628,7 +628,7 @@ export const en: Messages = {
       },
       cycleScore: {
         title: '12-week score',
-        text: "One cell per week. A finished week is green when every group reached its pass mark, pink when a group missed. The current week only has an outline.\n\nWeek 13 is the review week and isn't scored.",
+        text: "One cell per week. Each cell has two halves: Company on top, Personal below. Each half fills from the left by its percentage: green when it reaches the pass mark, orange when it misses it but is at 50% or more, red when it misses it and is under 50%; the unfilled part has a pale tint of the same colour. A week that isn't finished is grey.\n\nWeek 13 is the review week and isn't scored.",
       },
       cycleStart: {
         title: '12-week cycle',
