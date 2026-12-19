@@ -333,6 +333,34 @@ export const TACTICS: TableDef = {
   ),
 };
 
+export const STEPS: TableDef = {
+  key: 'steps',
+  sheet: 'Bước',
+  prefix: 'st',
+  nameField: 'name',
+  // Trang thêm sau: script cũ có thể chưa có (engine xử lý ở Task 4).
+  late: true,
+  cols: [
+    SCOPE(
+      'Chu kỳ',
+      'tacticId',
+      [
+        { table: 'tactics', field: 'goalId' },
+        { table: 'goals', field: 'cycleId' },
+      ],
+      'cycles',
+    ),
+    SCOPE('Mục tiêu', 'tacticId', [{ table: 'tactics', field: 'goalId' }], 'goals'),
+    PARENT('Nhiệm vụ 12 tuần', 'tacticId', 'tactics', ['Chu kỳ', 'Mục tiêu'], true),
+    { header: 'Tên bước', field: 'name', type: 'text', required: true, maxLength: 200 },
+    { header: 'STT', field: 'order', type: 'int' },
+    { header: 'Xong', field: 'done', type: 'bool' },
+    { header: 'Xong ngày', field: 'doneOn', type: 'date' },
+  ],
+  sort: by('tacticId', 'order', 'name'),
+  validate: unique('steps', 'name', 'Tên bước', ['tacticId']),
+};
+
 export const WEEK_TASKS: TableDef = {
   key: 'weekTasks',
   sheet: 'Nhiệm vụ tuần',
@@ -405,6 +433,7 @@ export const DAY_TASKS: TableDef = {
     { header: 'Kết thúc', field: 'end', type: 'time', required: true },
     { header: 'Tên việc', field: 'name', type: 'text' },
     { header: 'Mô tả', field: 'desc', type: 'longtext' },
+    { header: 'Các bước', field: 'steps', type: 'lines', optional: true },
     PRIORITY,
     { header: 'Đánh giá %', field: 'percent', type: 'int', min: 0, max: 100 },
     { header: 'Nhận xét', field: 'feedback', type: 'longtext' },
@@ -535,6 +564,7 @@ export const PLAN_TABLES: TableDef[] = [
   CYCLES,
   GOALS,
   TACTICS,
+  STEPS,
   WEEK_TASKS,
   DAY_TASKS,
   BLOCKS,

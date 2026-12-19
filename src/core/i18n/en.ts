@@ -79,12 +79,6 @@ export const en: Messages = {
       noWeekTasks: 'No week tasks this week.',
       stepsLabel: 'Steps of {name}',
       stepsDone: '{done}/{total} steps',
-      newStep: 'New step',
-      editSteps: 'Edit steps',
-      addStep: 'Add step',
-      editStep: 'Edit step {text}',
-      removeStep: 'Remove step {text}',
-      saveStep: 'Save step',
       edit: 'Edit',
       save: 'Save',
       name: 'Name',
@@ -354,6 +348,27 @@ export const en: Messages = {
       readOnly:
         'This cycle has ended, so it is read-only. You can still relink the long-term goal.',
     },
+    step: {
+      editWeek: "Change this week's steps",
+      title: 'Steps',
+      add: 'Add step',
+      name: 'Step name',
+      save: 'Save',
+      empty: 'No steps yet.',
+      toggle: 'Done: {name}',
+      weeks: 'Week {weeks}',
+      unscheduled: 'Not scheduled',
+      up: 'Move step {name} up',
+      down: 'Move step {name} down',
+      rename: 'Rename step {name}',
+      delete: 'Delete step {name}',
+      confirmDelete: 'Delete step "{name}"? Progress will change.',
+      filterOpen: 'Not done',
+      pickWeek: 'Steps for this week',
+      pickDay: 'Steps for this day',
+      leftover: 'unfinished',
+      newName: 'New step',
+    },
     tactic: {
       title: '12-week tactic',
       name: 'Tactic name',
@@ -528,6 +543,8 @@ export const en: Messages = {
         lastError: 'Last error ({at}): {message}',
         rejected: '{count} rows were rejected:',
         rejectedRow: '{sheet}, row {line}: {error}',
+        oldScript:
+          'The Sheet script has no {sheets} page yet. Paste the new script (dist-gas/Plan.gs) and deploy a new version; until then this data stays on this device.',
         indicator: {
           local: 'On this device only',
           idle: 'Sync: ready',
@@ -762,7 +779,12 @@ export const en: Messages = {
         bad_week:
           'The week is not valid. Week reviews exist for weeks 1 to 12; week 13 uses the cycle review.',
       },
+      step: {
+        name_required: 'A step needs a name.',
+        duplicate: 'The task already has a step "{name}". Choose another name.',
+      },
       day: {
+        step_not_in_week: 'Step "{name}" is not planned in this week task.',
         end_before_start: 'The end time must be after the start time. Fix the times.',
         move_done: 'A finished task cannot be moved. Unmark it as done first.',
         percent: 'Percent must be between 0 and 100. Enter it again.',

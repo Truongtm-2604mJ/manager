@@ -14,6 +14,7 @@ import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { TacticForm } from './TacticForm';
 import { BackBar } from '../BackBar';
+import { StepList } from '../steps/StepList';
 
 const PRIORITY = {
   high: 'plan.day.priorityHigh',
@@ -160,6 +161,8 @@ export function TacticScreen({ id }: { id: string }) {
           </div>
         )}
       </section>
+
+      <StepList tacticId={id} readOnly={readOnly} />
 
       <section class="card">
         <ChainNav table="tactics" id={id} />

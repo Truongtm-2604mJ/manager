@@ -15,6 +15,7 @@ import type {
 } from '../model/types';
 import type { PlanCtx } from './context';
 import { existing, settings, today } from './context';
+import { stepKey, withAutoPercent } from './step';
 import { planIndex } from './index';
 import { runningCycles, weekOf } from './cycle';
 
@@ -33,6 +34,8 @@ export interface DayTaskInput {
   percent?: Percent | null;
   feedback?: string;
   notify?: Notify;
+  /** Bỏ qua = giữ nguyên; mỗi tên phải có trong `steps` của việc tuần cha. */
+  steps?: string[];
 }
 
 const liveDay = (ctx: PlanCtx, date: Ymd): DayTask[] =>
@@ -69,6 +72,23 @@ function prepareDayTask(
   };
   const notify = input.notify ?? cur?.notify;
   if (notify) rec.notify = notify;
+  if (input.steps !== undefined) {
+    const names = input.steps.map((n) => n.trim()).filter(Boolean);
+    const planned = new Set(wt.steps.map(stepKey));
+    for (const n of names) {
+      if (!planned.has(stepKey(n))) throw new AppError('plan.day.step_not_in_week', n, { name: n });
+    }
+    if (names.length > 0 || cur?.steps?.length) rec.steps = names;
+  } else if (cur?.steps) {
+    rec.steps = cur.steps;
+  }
+  if (cur?.autoPercent && input.percent === undefined) rec.autoPercent = true;
+
+  if (input.steps !== undefined && input.percent === undefined) {
+    const next = withAutoPercent(ctx, wt.tacticId, rec);
+    Object.assign(rec, next);
+    if (next.autoPercent === undefined) delete rec.autoPercent;
+  }
 
   const warnings: string[] = [];
   const idx = planIndex(store);
@@ -144,7 +164,9 @@ export async function deleteDayTask(ctx: PlanCtx, id: string): Promise<void> {
 export async function moveDayTask(ctx: PlanCtx, id: string, date: Ymd): Promise<DayTask> {
   const cur = getDay(ctx, id);
   if (cur.percent === 100) throw new AppError('plan.day.move_done', id);
-  return ctx.store.put<DayTask>('dayTasks', { ...cur, date, percent: null });
+  const rest = { ...cur };
+  delete rest.autoPercent;
+  return ctx.store.put<DayTask>('dayTasks', { ...rest, date, percent: null });
 }
 
 export async function rateDayTask(
@@ -155,8 +177,10 @@ export async function rateDayTask(
 ): Promise<DayTask> {
   if (!PERCENT_LEVELS.includes(percent)) throw new AppError('plan.day.percent', String(percent));
   const cur = getDay(ctx, id);
+  const rest = { ...cur };
+  delete rest.autoPercent;
   return ctx.store.put<DayTask>('dayTasks', {
-    ...cur,
+    ...rest,
     percent,
     feedback: feedback ?? cur.feedback,
   });

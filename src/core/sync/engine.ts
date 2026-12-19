@@ -40,6 +40,8 @@ export type LastReport = {
   rejectedRows: MergeReport['rejected'];
   ignored: string[];
   scriptVersion: string;
+  /** Trang `late` mà script trên Sheet chưa biết: bỏ qua cả lần đồng bộ, dữ liệu chỉ lưu trong máy. */
+  missingSheets: string[];
 };
 
 export type SyncState = {
@@ -62,7 +64,7 @@ export type SyncStatus = {
 };
 
 export type Safety = { at: string; data: Snapshot; base: Base | null };
-export type PullCache = { digest: string; tables: PulledTables };
+export type PullCache = { digest: string; tables: PulledTables; names?: string[] };
 
 export interface SyncConfig {
   store: RecordStore;
@@ -150,6 +152,14 @@ function sameTables(a: PulledTables, b: PulledTables): boolean {
   return ka.join('|') === kb.join('|') && ka.every((k) => norm(a[k]) === norm(b[k]));
 }
 
+const strList = (v: unknown): string[] | undefined =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : undefined;
+/** Mốc không có các bảng này: bản ghi của chúng không bị xét là đã xóa khi bảng quay lại. */
+function dropKeys(base: Base, keys: string[]): Base {
+  const rows = { ...base.rows };
+  for (const k of keys) delete rows[k];
+  return { ...base, rows };
+}
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -209,7 +219,6 @@ export function createSync(cfg: SyncConfig): Sync {
   const now = cfg.now ?? (() => new Date());
   const sleep = cfg.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const names = cfg.tables.map((t) => t.sheet);
-  const tableKeys = cfg.tables.map((t) => t.key);
 
   /** Tăng mỗi lần markDirty: đồng bộ chỉ xóa cờ dirty khi không có sửa nào sau lúc bắt đầu. */
   let dirtySeq = 0;
@@ -286,14 +295,24 @@ export function createSync(cfg: SyncConfig): Sync {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       // 1) Lấy Sheet: Sheet không đổi kể từ lần gửi trước (digest khớp) → dùng bản đã lưu.
-      let pulled: { tables: PulledTables; digest: string; version: string } | null = null;
+      let pulled: {
+        tables: PulledTables;
+        digest: string;
+        version: string;
+        names?: string[];
+      } | null = null;
       if (attempt === 0) {
         const cache = await kv.get<PullCache>(SYNC_KEYS.cache);
         // Bản đã lưu không dùng khi có dòng cần số dòng thật của lần pull (xem needsRealLines).
         if (cache?.digest && !needsRealLines(cache.tables)) {
           const dj = await call(conn, { action: 'digest', names }, budget);
           if (dj.digest === cache.digest) {
-            pulled = { tables: cache.tables, digest: cache.digest, version: str(dj.version) };
+            pulled = {
+              tables: cache.tables,
+              digest: cache.digest,
+              version: str(dj.version),
+              names: strList(dj.names) ?? cache.names,
+            };
           }
         }
       }
@@ -304,6 +323,7 @@ export function createSync(cfg: SyncConfig): Sync {
           tables: pj.tables as PulledTables,
           digest: str(pj.digest),
           version: str(pj.version),
+          names: strList(pj.names),
         };
       }
       const base0 = (await kv.get<Base>(SYNC_KEYS.base)) ?? null;
@@ -312,10 +332,18 @@ export function createSync(cfg: SyncConfig): Sync {
 
       // 2) Gộp (đồng bộ, không await giữa kiểm gen và đọc máy).
       if (stale()) return superseded();
+      // Trang `late` mà script không báo (script cũ, không có `names`) bị bỏ khỏi cả lần đồng bộ này.
+      const known = pulled.names ?? [];
+      const missing = cfg.tables.filter((t) => t.late && !known.includes(t.sheet));
+      const active = cfg.tables.filter((t) => !missing.includes(t));
+      const activeKeys = active.map((t) => t.key);
+      const pulledTables: PulledTables = {};
+      for (const t of active)
+        if (pulled.tables[t.sheet]) pulledTables[t.sheet] = pulled.tables[t.sheet];
       const local: Record<string, BaseRecord[]> = {};
       const trashed: Record<string, BaseRecord[]> = {};
       const seen = new Map<string, string>();
-      for (const k of tableKeys) {
+      for (const k of activeKeys) {
         const all = store.all(k, { includeTrashed: true });
         local[k] = all.filter((r) => !r.deletedAt);
         trashed[k] = all.filter((r) => r.deletedAt);
@@ -324,12 +352,18 @@ export function createSync(cfg: SyncConfig): Sync {
       const before = store.snapshot();
       const at = nowIso(now());
       const res = merge({
-        tables: cfg.tables,
+        tables: active,
         local,
         trashed,
-        pulled: pulled.tables,
+        pulled: pulledTables,
         pulledAt: at,
-        base: base0,
+        base:
+          base0 && missing.length
+            ? dropKeys(
+                base0,
+                missing.map((t) => t.key),
+              )
+            : base0,
         now: at,
       });
       const rp = res.report;
@@ -346,6 +380,7 @@ export function createSync(cfg: SyncConfig): Sync {
         rejectedRows: rp.rejected,
         ignored: rp.ignoredSheets,
         scriptVersion: pulled.version,
+        missingSheets: missing.map((t) => t.sheet),
       });
       const clearDirty = (s: SyncState): Partial<SyncState> => ({
         dirty: dirtySeq === seq0 ? false : s.dirty,
@@ -359,7 +394,7 @@ export function createSync(cfg: SyncConfig): Sync {
         rp.fromSheet + rp.created + rp.deleted + rp.overwrittenPhone + rp.overwrittenSheet === 0 &&
         rp.rejected.length === 0 &&
         st0.lastFull === full &&
-        sameTables(pulled.tables, res.tables)
+        sameTables(pulledTables, res.tables)
       ) {
         if (stale()) return superseded(rp);
         await kv.set(SYNC_KEYS.base, res.base);
@@ -373,7 +408,9 @@ export function createSync(cfg: SyncConfig): Sync {
       }
 
       // 4) Dựng trạng thái sau gộp (bản chiếu, không đụng kho thật) cho trang xem và bản sao lưu.
-      const viewNames = [...new Set([...Object.keys(before.stores), ...tableKeys])];
+      const viewNames = [
+        ...new Set([...Object.keys(before.stores), ...cfg.tables.map((t) => t.key)]),
+      ];
       const view = await createRecordStore(memoryAdapter(viewNames, before), {
         now: () => new Date(at),
       });
@@ -389,7 +426,7 @@ export function createSync(cfg: SyncConfig): Sync {
         (st0.lastFull ?? '').split('|')[1] !== cfg.layout || st0.lastVersion !== pulled.version;
       const sendTables: PulledTables = {};
       for (const k of Object.keys(res.tables)) {
-        if (fullSend || !sameOne(pulled.tables[k], res.tables[k])) sendTables[k] = res.tables[k];
+        if (fullSend || !sameOne(pulledTables[k], res.tables[k])) sendTables[k] = res.tables[k];
       }
       const backupSame = st0.lastBackupHash === bh;
       // Máy chưa có mốc (máy trống, hoặc vừa nhập/khôi phục): không thay bản sao lưu trên Sheet, vì bản đó
@@ -457,7 +494,8 @@ export function createSync(cfg: SyncConfig): Sync {
         digest
           ? kv.set(SYNC_KEYS.cache, {
               digest,
-              tables: plain({ ...pulled.tables, ...sendTables }),
+              tables: plain({ ...pulledTables, ...sendTables }),
+              ...(pulled.names ? { names: pulled.names } : {}),
             } satisfies PullCache)
           : kv.del(SYNC_KEYS.cache),
       );

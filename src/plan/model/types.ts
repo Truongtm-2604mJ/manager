@@ -99,6 +99,15 @@ export interface Tactic extends BaseRecord {
   notify?: Notify;
 }
 
+/** Bước của nhiệm vụ 12 tuần; việc tuần/ngày tham chiếu bước theo tên. */
+export interface Step extends BaseRecord {
+  tacticId: string;
+  name: string;
+  order: number | null;
+  done: boolean;
+  doneOn?: Ymd;
+}
+
 /** Nhiệm vụ tuần (FR-WEEK). */
 export interface WeekTask extends BaseRecord {
   tacticId: string;
@@ -106,7 +115,7 @@ export interface WeekTask extends BaseRecord {
   name: string;
   desc: string;
   priority: Priority;
-  /** Mỗi bước một dòng; bước đã xong ghi `[x] ` ở đầu (FR-WEEK-03), để trạng thái đi qua Sheet. */
+  /** Tên các bước được xếp vào việc tuần (trạng thái xong nằm ở bảng Bước). */
   steps: string[];
   days: Weekday[];
   start?: Hm;
@@ -127,6 +136,10 @@ export interface DayTask extends BaseRecord {
   percent?: Percent | null;
   feedback: string;
   notify?: Notify;
+  /** Tên các bước xếp cho ngày này. */
+  steps?: string[];
+  /** `percent` = 100 do tích đủ bước (không lên Sheet). */
+  autoPercent?: boolean;
 }
 
 /** Khối thời gian theo tuần (FR-WEEK-04). */

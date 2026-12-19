@@ -12,6 +12,7 @@ import type {
   Goal,
   LongGoal,
   Milestone,
+  Step,
   Tactic,
   Vision,
   Weekday,
@@ -57,6 +58,12 @@ const TACTICS: TacticSpec[] = [
   { key: 'w2', group: 'work', goal: 1, name: 'Mẫu: Học một bài', kind: 'weekly', days: [2, 4] },
   { key: 's1', group: 'self', goal: 2, name: 'Mẫu: Tập thể dục', kind: 'habit', days: ALL_DAYS },
   { key: 's2', group: 'self', goal: 3, name: 'Mẫu: Đọc sách', kind: 'weekly', days: ALL_DAYS },
+];
+
+const DEMO_STEPS = [
+  { name: 'Chọn việc quan trọng nhất', done: true },
+  { name: 'Làm không gián đoạn', done: false },
+  { name: 'Ghi lại kết quả', done: false },
 ];
 
 /** Nạp một chu kỳ mẫu chứa hôm nay (tuần 3), việc tuần và việc ngày hôm nay, hôm qua. */
@@ -125,6 +132,16 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
       why: 'Đủ sức cho mọi việc khác',
       status: 'active',
     });
+    DEMO_STEPS.forEach((s, i) =>
+      tx.put<Step>('steps', {
+        id: `demo-st-${i + 1}`,
+        tacticId: 'demo-tactic-w1',
+        name: s.name,
+        order: i + 1,
+        done: s.done,
+        ...(s.done ? { doneOn: addDays(todayY, -1) } : {}),
+      }),
+    );
     for (const t of TACTICS) {
       tx.put<Tactic>('tactics', {
         id: `demo-tactic-${t.key}`,
@@ -146,10 +163,7 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
         name: t.name,
         desc: '',
         priority: t.group === 'work' ? 'high' : 'medium',
-        steps:
-          t.key === 'w1'
-            ? ['[x] Chọn việc quan trọng nhất', 'Làm không gián đoạn', 'Ghi lại kết quả']
-            : [],
+        steps: t.key === 'w1' ? DEMO_STEPS.map((s) => s.name) : [],
         days: t.days,
       });
       if (yWeek !== 3 && t.key.endsWith('1')) {
@@ -186,6 +200,7 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
         priority: wt.startsWith('w') ? 'high' : 'medium',
         percent,
         feedback,
+        ...(id === 'demo-dt-1' ? { steps: [DEMO_STEPS[1].name] } : {}),
       });
     };
     day('demo-dt-1', 'w1', todayY, '09:00', '10:30', null, '');

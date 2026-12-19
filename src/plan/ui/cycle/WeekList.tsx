@@ -7,7 +7,7 @@ import { cycleStatus, weekOf } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { progressIndex } from '../../service/progress';
 import { isDayDone, weekTable } from '../../service/score';
-import { parseSteps } from '../../service/steps';
+import { findStep } from '../../service/step';
 import { navigate } from '../../../core/ui/router';
 import { GroupFrames } from '../GroupFrames';
 import { ProgressTag } from '../ProgressTag';
@@ -45,7 +45,7 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
         // Có bước thì xong khi mọi bước xong (như «n/m bước» ở trang Tuần); không có bước thì xét các việc ngày.
         done:
           wt.steps.length > 0
-            ? parseSteps(wt.steps).every((st) => st.done)
+            ? wt.steps.every((n) => findStep(ctx, wt.tacticId, n)?.done === true)
             : days.length > 0 && days.every(isDayDone),
       };
     })

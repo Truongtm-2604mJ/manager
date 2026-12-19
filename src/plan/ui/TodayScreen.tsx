@@ -14,6 +14,7 @@ import { DateHeader, dateLabel } from './DateHeader';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
+import { StepChecklist } from './steps/StepChecklist';
 import { ScoreBar } from './ScoreBar';
 import { TaskForm } from './TaskForm';
 import { dayTaskName, TaskSheet } from './TaskSheet';
@@ -171,6 +172,11 @@ export function TodayScreen() {
                       onRate={(p) => void rate(task.id, p)}
                     />
                   </div>
+                  <StepChecklist
+                    tacticId={wt?.tacticId ?? ''}
+                    names={task.steps ?? []}
+                    label={t('plan.week.stepsLabel', { name })}
+                  />
                 </li>
               );
             }}

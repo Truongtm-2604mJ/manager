@@ -494,4 +494,23 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(get(w.store, 'blocks', 'bl1')).toBeUndefined();
     expect(w.G.rows('Khối thời gian')).toHaveLength(0);
   });
+
+  it('FR-STEP-20 trang Việc ngày của Sheet cũ không có cột Các bước: việc ngày vẫn được gộp, steps trong máy giữ nguyên', async () => {
+    const w = await world();
+    await w.run();
+    const before = get(w.store, 'dayTasks', 'dt1')?.steps;
+    expect(before).toEqual(['Chạy 3 km']);
+    const col = w.G.headers('Việc ngày').indexOf('Các bước');
+    expect(col).toBeGreaterThanOrEqual(0);
+    for (const g of [w.G.raw('Việc ngày')] as unknown as Record<string, unknown[][]>[])
+      for (const k of ['vals', 'forms', 'fmts', 'dvs']) for (const row of g[k]) row?.splice(col, 1);
+    expect(w.G.headers('Việc ngày')).not.toContain('Các bước');
+    w.tick();
+    w.G.edit('Việc ngày', w.G.find('Việc ngày', 'Mã', 'dt1'), 'Đánh giá %', 75);
+    w.tick();
+    const r = await w.run();
+    expect(r.rejected).toEqual([]);
+    expect(get(w.store, 'dayTasks', 'dt1')?.percent).toBe(75);
+    expect(get(w.store, 'dayTasks', 'dt1')?.steps).toEqual(before);
+  });
 });

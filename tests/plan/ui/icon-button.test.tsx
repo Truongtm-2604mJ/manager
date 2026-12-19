@@ -153,7 +153,7 @@ test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ �
   await open('/plan/week/demo-cycle/3');
   const b = await screen.findByRole('button', { name: 'Thêm khối' });
   expect(b.textContent?.startsWith('＋')).toBe(true);
-  const steps = (await screen.findAllByRole('button', { name: 'Sửa bước' }))[0];
+  const steps = (await screen.findAllByRole('button', { name: 'Đổi bước của tuần' }))[0];
   expect(steps).toHaveClass('ib');
   expect(steps).toHaveTextContent(/^☑$/);
   expect(steps).toHaveAttribute('aria-pressed', 'false');

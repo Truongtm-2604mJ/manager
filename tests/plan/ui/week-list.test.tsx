@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/preact';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
-import type { Cycle, DayTask, Goal, Tactic, WeekTask } from '../../../src/plan/model/types';
+import type { Cycle, DayTask, Goal, Step, Tactic, WeekTask } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { chipDetail, chipShort } from '../../helpers/chips';
 import { memoryServices } from '../../helpers/plan-app';
@@ -202,10 +202,8 @@ test('FR-WEEK-03 việc tuần có bước: chỉ «xong» khi mọi bước xon
 test('FR-WEEK-03 việc tuần có bước: mọi bước xong thì «xong»', async () => {
   await open(async (ctx) => {
     const wt = ctx.store.all<WeekTask>('weekTasks').find((w) => w.name === 'Mẫu: Làm việc sâu')!;
-    await ctx.store.put<WeekTask>('weekTasks', {
-      ...wt,
-      steps: wt.steps.map((s) => (s.startsWith('[x] ') ? s : `[x] ${s}`)),
-    });
+    for (const st of ctx.store.all<Step>('steps').filter((x) => x.tacticId === wt.tacticId))
+      await ctx.store.put<Step>('steps', { ...st, done: true });
   });
   const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[2]!;
   const work = within(row).getByRole('region', { name: 'Công ty' });

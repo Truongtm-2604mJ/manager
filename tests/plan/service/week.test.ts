@@ -1,5 +1,5 @@
 import { setTacticActive } from '../../../src/plan/service/tactic';
-import { saveWeekTasks, suggestWeek, toggleStep } from '../../../src/plan/service/week';
+import { saveWeekTasks, suggestWeek } from '../../../src/plan/service/week';
 import type { WeekTask } from '../../../src/plan/model/types';
 import { addTactic, code, setup } from './helpers5';
 
@@ -86,7 +86,6 @@ describe('week', () => {
       { id: 'wbad', tacticId: t.id, week: 1, steps: ['một', 'hai'] },
     ]);
     expect(w.steps).toEqual(['một', 'hai']);
-    expect((await toggleStep(ctx, 'wbad', 0)).steps[0]).toBe('[x] một');
     const bad = await code(
       saveWeekTasks(ctx, [{ id: 'wbad', tacticId: t.id, week: 1, start: '10:00', end: '10:00' }]),
     );
@@ -125,18 +124,6 @@ describe('week', () => {
     ]);
     expect(a3.start).toBeUndefined();
     expect(a3.end).toBeUndefined();
-  });
-
-  it('FR-WEEK-03 đánh dấu bước, trạng thái qua parseSteps', async () => {
-    const { ctx, store } = await setup();
-    const t = await addTactic(ctx, 'work');
-    const [w] = await saveWeekTasks(ctx, [{ tacticId: t.id, week: 1, steps: ['một', '[x] hai'] }]);
-    const a = await toggleStep(ctx, w.id, 0);
-    expect(a.steps).toEqual(['[x] một', '[x] hai']);
-    const b = await toggleStep(ctx, w.id, 1);
-    expect(b.steps).toEqual(['[x] một', 'hai']);
-    expect(store.get<WeekTask>('weekTasks', w.id)!.steps).toEqual(['[x] một', 'hai']);
-    expect((await code(toggleStep(ctx, w.id, 2))).code).toBe('plan.week.step_index');
   });
 
   it('FR-WEEK-01 tuần 13 không có đề xuất, thêm tay được', async () => {

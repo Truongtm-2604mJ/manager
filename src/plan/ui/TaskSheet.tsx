@@ -9,6 +9,7 @@ import { errorText } from './errors';
 import { InfoTip } from './InfoTip';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
+import { StepChecklist } from './steps/StepChecklist';
 
 /** Tên việc ngày: tên riêng, nếu trống thì tên việc tuần. */
 export function dayTaskName(task: DayTask, weekTask: WeekTask | undefined): string {
@@ -91,6 +92,11 @@ export function TaskSheet({ id, onClose }: { id: string; onClose(): void }) {
           <RatingControl value={task.percent ?? null} onRate={rate} label={name} />
           <InfoTip title={t('plan.info.rating.title')} text={t('plan.info.rating.text')} />
         </div>
+        <StepChecklist
+          tacticId={weekTask?.tacticId ?? ''}
+          names={task.steps ?? []}
+          label={t('plan.week.stepsLabel', { name })}
+        />
         <label class="field">
           {t('plan.task.comment')}
           <textarea

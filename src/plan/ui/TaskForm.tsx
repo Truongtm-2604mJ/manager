@@ -5,9 +5,11 @@ import type { Hm } from '../../core/util/time';
 import type { DayTask, Goal, Notify, Priority, Tactic, WeekTask } from '../model/types';
 import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { deleteDayTask, saveDayTask, type DayTaskInput } from '../service/day';
+import { findStep, stepWeeks, type StepChoice } from '../service/step';
 import { ConfirmButton, enterSubmits } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
+import { StepPicker } from './steps/StepPicker';
 import { WeekTaskForm } from './week/WeekTaskForm';
 
 const NEW = '__new';
@@ -49,6 +51,7 @@ export function TaskForm({
   const [name, setName] = useState(task?.name ?? initial?.name ?? '');
   const [notify, setNotify] = useState<Notify>(task?.notify ?? '');
   const [desc, setDesc] = useState(task?.desc ?? '');
+  const [steps, setSteps] = useState<string[]>(task?.steps ?? []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [info, setInfo] = useState<string[]>([]);
@@ -82,6 +85,15 @@ export function TaskForm({
   }
   groups.sort((a, b) => a.goal.name.localeCompare(b.goal.name));
 
+  // Bước đã xếp vào việc tuần đang chọn; chưa xong trước, đã xong sau.
+  const chosenWeekTask = ctx.store.get<WeekTask>('weekTasks', weekTaskId);
+  const dayChoices: StepChoice[] = (chosenWeekTask?.steps ?? [])
+    .flatMap((n) => {
+      const step = findStep(ctx, chosenWeekTask?.tacticId ?? '', n);
+      return step ? [{ step, weeks: stepWeeks(ctx, step), leftover: false }] : [];
+    })
+    .sort((a, b) => Number(!!a.step.done) - Number(!!b.step.done));
+
   const submit = async (): Promise<void> => {
     if (saving) return;
     setSaving(true);
@@ -96,6 +108,7 @@ export function TaskForm({
       name,
       desc,
       notify,
+      steps,
       ...(priority ? { priority: priority as Priority } : {}),
     };
     try {
@@ -156,6 +169,7 @@ export function TaskForm({
               return;
             }
             setWeekTaskId(id);
+            setSteps([]);
             const wt = ctx.store.get<WeekTask>('weekTasks', id);
             if (!task && wt && !nameTouched.current) setName(wt.name);
           }}
@@ -184,11 +198,18 @@ export function TaskForm({
             onSaved={(wt) => {
               setCreating(false);
               setWeekTaskId(wt.id);
+              setSteps([]);
               if (!task && !nameTouched.current) setName(wt.name);
             }}
           />
         </div>
       ) : null}
+      <StepPicker
+        label={t('plan.step.pickDay')}
+        choices={dayChoices}
+        value={steps}
+        onChange={setSteps}
+      />
       <label class="field">
         {t('plan.day.name')}
         <input

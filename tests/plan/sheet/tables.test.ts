@@ -30,6 +30,7 @@ const SHEETS = [
   'Chu kỳ',
   'Mục tiêu 12 tuần',
   'Nhiệm vụ 12 tuần',
+  'Bước',
   'Nhiệm vụ tuần',
   'Việc ngày',
   'Khối thời gian',
@@ -62,7 +63,7 @@ function lookup(names: Record<string, Record<string, string[]>>): RefLookup {
 }
 
 describe('các trang Sheet của Kế hoạch', () => {
-  it('DAT-06 có đủ 14 trang của các thực thể chính (Cài đặt để sau: chỉ trong bản sao lưu)', () => {
+  it('DAT-06 có đủ 15 trang của các thực thể chính (Cài đặt để sau: chỉ trong bản sao lưu)', () => {
     expect(PLAN_TABLES.map((t) => t.sheet)).toEqual(SHEETS);
     expect(PLAN_STORES).toEqual([
       'visions',
@@ -72,6 +73,7 @@ describe('các trang Sheet của Kế hoạch', () => {
       'cycles',
       'goals',
       'tactics',
+      'steps',
       'weekTasks',
       'dayTasks',
       'blocks',
@@ -199,9 +201,9 @@ describe('các trang Sheet của Kế hoạch', () => {
   });
 
   it('tên trang không trùng, tiền tố mã không trùng, tiêu đề cột không trùng; dựng được SPEC', () => {
-    expect(new Set(PLAN_TABLES.map((t) => t.sheet)).size).toBe(14);
-    expect(new Set(PLAN_TABLES.map((t) => t.prefix)).size).toBe(14);
-    expect(new Set(PLAN_TABLES.map((t) => t.key)).size).toBe(14);
+    expect(new Set(PLAN_TABLES.map((t) => t.sheet)).size).toBe(15);
+    expect(new Set(PLAN_TABLES.map((t) => t.prefix)).size).toBe(15);
+    expect(new Set(PLAN_TABLES.map((t) => t.key)).size).toBe(15);
     const spec = gasSpec('plan', PLAN_TABLES, 'x');
     expect(spec.sheets.map((s) => s.name)).toEqual(SHEETS);
   });
@@ -262,5 +264,12 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(() => fromCell(col(WEEK_TASKS, 'week'), '14', ctx)).toThrow();
     expect(fromCell(col(BLOCKS, 'week'), '13', ctx)).toBe(13);
     expect(() => fromCell(col(TACTICS, 'toWeek'), '13', ctx)).toThrow();
+  });
+
+  it('FR-STEP-09 bảng Bước ngay sau Nhiệm vụ 12 tuần; cột "Các bước" của Việc ngày là optional', () => {
+    const keys = PLAN_TABLES.map((t) => t.key);
+    expect(keys.indexOf('steps')).toBe(keys.indexOf('tactics') + 1);
+    expect(col(DAY_TASKS, 'steps').optional).toBe(true);
+    expect(col(DAY_TASKS, 'steps').header).toBe('Các bước');
   });
 });

@@ -1,8 +1,8 @@
 // Tiến độ cộng dồn: việc ngày → việc tuần → nhiệm vụ → mục tiêu → mục tiêu dài hạn.
 // Tính lúc hiển thị, không lưu vào bản ghi. Điểm (score.ts) là chuyện riêng.
-import type { DayTask, Goal, LongGoal, Tactic, WeekTask } from '../model/types';
+import type { DayTask, Goal, LongGoal, Step, Tactic, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
-import { parseSteps } from './steps';
+import { stepKey } from './step';
 
 export type ProgressTable = 'dayTasks' | 'weekTasks' | 'tactics' | 'goals' | 'longGoals';
 export interface Progress {
@@ -37,6 +37,22 @@ export function progressIndex(ctx: PlanCtx): ProgressIndex {
   const tactics = group(s.all<Tactic>('tactics'), (t) => t.goalId);
   const goalsByLong = group(s.all<Goal>('goals'), (g) => g.longGoalId);
   const longByParent = group(s.all<LongGoal>('longGoals'), (l) => l.parentId);
+  // tacticId → (stepKey → bước sống); dựng một lần.
+  const stepMap = new Map<string, Map<string, Step>>();
+  for (const st of s.all<Step>('steps')) {
+    let m = stepMap.get(st.tacticId);
+    if (!m) stepMap.set(st.tacticId, (m = new Map()));
+    const k = stepKey(st.name);
+    if (!m.has(k)) m.set(k, st);
+  }
+  /** Phần trăm bước xong trong các tên trỏ tới bước sống; null nếu không có tên nào. */
+  const namesPercent = (tacticId: string, names: string[] | undefined): number | null => {
+    const m = stepMap.get(tacticId);
+    if (!m || !names) return null;
+    const hits = names.map((n) => m.get(stepKey(n))).filter((x): x is Step => !!x);
+    return hits.length ? (hits.filter((x) => x.done).length / hits.length) * 100 : null;
+  };
+  const weekTactic = new Map(s.all<WeekTask>('weekTasks').map((w) => [w.id, w.tacticId]));
   const memo = new Map<string, Progress>();
   const visiting = new Set<string>();
 
@@ -48,26 +64,28 @@ export function progressIndex(ctx: PlanCtx): ProgressIndex {
     return r;
   };
 
-  const dayValue = (d: DayTask): number => d.percent ?? 0;
+  const dayValue = (d: DayTask): number => {
+    const tid = weekTactic.get(d.weekTaskId);
+    const byStep = tid === undefined ? null : namesPercent(tid, d.steps);
+    return byStep ?? d.percent ?? 0;
+  };
 
   const weekP = (id: string): Progress =>
     cached(`w:${id}`, () => {
       const w = s.get<WeekTask>('weekTasks', id);
       if (!w) return make(0);
-      const parts: number[] = [];
-      const steps = parseSteps(w.steps ?? []);
-      if (steps.length) parts.push((steps.filter((x) => x.done).length / steps.length) * 100);
-      const ds = days.get(id) ?? [];
-      if (ds.length) parts.push(mean(ds.map(dayValue)));
-      return make(mean(parts));
+      const byStep = namesPercent(w.tacticId, w.steps);
+      if (byStep !== null) return make(byStep);
+      return make(mean((days.get(id) ?? []).map(dayValue)));
     });
 
   const tacticP = (id: string): Progress =>
-    cached(`t:${id}`, () =>
-      s.get<Tactic>('tactics', id)
-        ? make(mean((weeks.get(id) ?? []).map((w) => weekP(w.id).value)))
-        : make(0),
-    );
+    cached(`t:${id}`, () => {
+      if (!s.get<Tactic>('tactics', id)) return make(0);
+      const live = [...(stepMap.get(id)?.values() ?? [])];
+      if (live.length) return make((live.filter((x) => x.done).length / live.length) * 100);
+      return make(mean((weeks.get(id) ?? []).map((w) => weekP(w.id).value)));
+    });
 
   const goalP = (id: string): Progress =>
     cached(`g:${id}`, () => {

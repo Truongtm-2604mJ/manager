@@ -50,7 +50,16 @@ async function week(ctx: Ctx, id: string, tacticId: string, steps: string[] = []
     days: [],
   });
 }
-async function day(ctx: Ctx, id: string, weekTaskId: string, percent: number | null) {
+async function step(ctx: Ctx, tacticId: string, name: string, done: boolean, order: number | null) {
+  await put(ctx, 'steps', { id: `s-${tacticId}-${name}`, tacticId, name, order, done });
+}
+async function day(
+  ctx: Ctx,
+  id: string,
+  weekTaskId: string,
+  percent: number | null,
+  steps?: string[],
+) {
   await put(ctx, 'dayTasks', {
     id,
     weekTaskId,
@@ -62,6 +71,7 @@ async function day(ctx: Ctx, id: string, weekTaskId: string, percent: number | n
     priority: 'normal',
     percent,
     feedback: '',
+    ...(steps ? { steps } : {}),
   });
 }
 async function long(ctx: Ctx, id: string, over: Record<string, unknown> = {}) {
@@ -98,21 +108,23 @@ describe('tiến độ cộng dồn', () => {
     expect(progressIndex(ctx).of('weekTasks', 'w').value).toBe(40);
   });
 
-  it('FR-PROG-03a việc tuần chỉ bước 3/5 là 60', async () => {
+  it('FR-PROG-03a việc tuần xếp 5 bước, xong 3 là 60', async () => {
     const { ctx } = await setup();
     await goal(ctx, 'g');
     await tactic(ctx, 't', 'g');
-    await week(ctx, 'w', 't', ['[x] a', '[x] b', '[x] c', 'd', 'e']);
+    for (const [i, n] of ['a', 'b', 'c', 'd', 'e'].entries()) await step(ctx, 't', n, i < 3, i + 1);
+    await week(ctx, 'w', 't', ['a', 'b', 'c', 'd', 'e']);
     expect(progressIndex(ctx).of('weekTasks', 'w').value).toBe(60);
   });
 
-  it('FR-PROG-03b bước 3/5 cộng việc ngày [100] là 80', async () => {
+  it('FR-PROG-03b việc tuần có bước thì bỏ qua việc ngày (60, không phải 80)', async () => {
     const { ctx } = await setup();
     await goal(ctx, 'g');
     await tactic(ctx, 't', 'g');
-    await week(ctx, 'w', 't', ['[x] a', '[x] b', '[x] c', 'd', 'e']);
+    for (const [i, n] of ['a', 'b', 'c', 'd', 'e'].entries()) await step(ctx, 't', n, i < 3, i + 1);
+    await week(ctx, 'w', 't', ['a', 'b', 'c', 'd', 'e']);
     await day(ctx, 'd', 'w', 100);
-    expect(progressIndex(ctx).of('weekTasks', 'w').value).toBe(80);
+    expect(progressIndex(ctx).of('weekTasks', 'w').value).toBe(60);
   });
 
   it('FR-PROG-03c việc tuần không bước không việc ngày là 0', async () => {
@@ -127,10 +139,10 @@ describe('tiến độ cộng dồn', () => {
     const { ctx } = await setup();
     await goal(ctx, 'g');
     await tactic(ctx, 't', 'g');
-    await week(ctx, 'w1', 't', ['[x] a', 'b', 'c', 'd', 'e']);
-    await week(ctx, 'w2', 't', ['[x] a', '[x] b', '[x] c', '[x] d', 'e']);
-    expect(progressIndex(ctx).of('weekTasks', 'w1').value).toBe(20);
-    await day(ctx, 'd', 'w1', 60);
+    await week(ctx, 'w1', 't');
+    await week(ctx, 'w2', 't');
+    await day(ctx, 'd1', 'w1', 40);
+    await day(ctx, 'd2', 'w2', 80);
     expect(progressIndex(ctx).of('weekTasks', 'w1').value).toBe(40);
     expect(progressIndex(ctx).of('weekTasks', 'w2').value).toBe(80);
     expect(progressIndex(ctx).of('tactics', 't').value).toBe(60);
@@ -210,5 +222,62 @@ describe('tiến độ cộng dồn', () => {
   it('FR-PROG-08 formatProgress làm tròn và dấu xong', () => {
     expect(formatProgress({ value: 44.6, done: false })).toBe('45%');
     expect(formatProgress({ value: 100, done: true })).toBe('✓ 100%');
+  });
+
+  it('FR-STEP-10 nhiệm vụ 10 bước, xong 4, chỉ 4 bước được xếp → 40', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    for (let i = 0; i < 10; i++) await step(ctx, 't', `s${i}`, i < 4, i + 1);
+    await week(ctx, 'w', 't', ['s0', 's1', 's2', 's3']);
+    expect(progressIndex(ctx).of('tactics', 't').value).toBe(40);
+  });
+
+  it('FR-STEP-11 việc tuần xếp [A,B,C], xong A → 33.3, bỏ qua việc ngày', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    await step(ctx, 't', 'A', true, 1);
+    await step(ctx, 't', 'B', false, 2);
+    await step(ctx, 't', 'C', false, 3);
+    await week(ctx, 'w', 't', ['A', 'B', 'C', 'Ma']);
+    await day(ctx, 'd', 'w', 100);
+    expect(progressIndex(ctx).of('weekTasks', 'w').value).toBeCloseTo(33.3, 1);
+  });
+
+  it('FR-STEP-12 việc ngày steps [A] với A xong, percent null → 100; không steps = percent', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    await step(ctx, 't', 'A', true, 1);
+    await week(ctx, 'w', 't');
+    await day(ctx, 'd1', 'w', null, ['A']);
+    await day(ctx, 'd2', 'w', 30);
+    const p = progressIndex(ctx);
+    expect(p.of('dayTasks', 'd1')).toEqual({ value: 100, done: true });
+    expect(p.of('dayTasks', 'd2').value).toBe(30);
+  });
+
+  it('FR-STEP-13 nhiệm vụ không bước → trung bình việc tuần như cũ', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    await week(ctx, 'w1', 't');
+    await week(ctx, 'w2', 't');
+    await day(ctx, 'd1', 'w1', 100);
+    expect(progressIndex(ctx).of('tactics', 't').value).toBe(50);
+  });
+
+  it('FR-STEP-13b tên không trỏ tới bước sống bị bỏ qua: việc ngày dùng percent, việc tuần dùng TB việc ngày', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    await step(ctx, 't', 'A', true, 1);
+    await week(ctx, 'w', 't', ['Không có']);
+    await day(ctx, 'd1', 'w', 50, ['Không có']);
+    await day(ctx, 'd2', 'w', 100);
+    const p = progressIndex(ctx);
+    expect(p.of('dayTasks', 'd1').value).toBe(50);
+    expect(p.of('weekTasks', 'w').value).toBe(75);
   });
 });
