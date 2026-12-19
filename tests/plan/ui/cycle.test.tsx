@@ -267,3 +267,15 @@ test('chu kỳ đã đóng không có nút Sửa chu kỳ, vẫn thấy ngưỡn
   const section = document.querySelector('section.cycle') as HTMLElement;
   expect(within(section).getByText(/^Ngưỡng đạt: .+ \d+% · .+ \d+%$/)).toBeTruthy();
 });
+
+test('FR-CYC-01 nút thêm chu kỳ là dấu ＋ gọn, cùng hàng với tiêu đề, ẩn khi đang mở biểu mẫu', async () => {
+  await open('/plan/cycles');
+  const h1 = await screen.findByRole('heading', { level: 1, name: 'Các chu kỳ 12 tuần' });
+  const head = h1.parentElement!;
+  expect(head).toHaveClass('screen-head');
+  const add = within(head).getByRole('button', { name: 'Thêm chu kỳ' });
+  expect(add.textContent).toBe('＋');
+  await userEvent.click(add);
+  expect(within(head).queryByRole('button', { name: 'Thêm chu kỳ' })).toBeNull();
+  expect(screen.getByLabelText('Tên chu kỳ')).toBeInTheDocument();
+});

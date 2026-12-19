@@ -5,7 +5,7 @@ import type { Cycle } from '../../model/types';
 import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
-import { AddText } from '../common';
+import { IconButton } from '../common';
 import { CycleForm } from './CycleForm';
 import { CycleScoreGrid } from './CycleScoreGrid';
 import { WeekList } from './WeekList';
@@ -31,7 +31,17 @@ export function CyclesScreen() {
 
   return (
     <section class="cycles-screen">
-      <h1>{t('plan.cycle.title')}</h1>
+      <div class="screen-head">
+        <h1>{t('plan.cycle.title')}</h1>
+        {adding ? null : (
+          <IconButton
+            icon="＋"
+            label={t('plan.cycle.add')}
+            tone="add"
+            onClick={() => setAdding(true)}
+          />
+        )}
+      </div>
       {adding ? (
         <CycleForm
           initialStart={requested ?? undefined}
@@ -44,11 +54,7 @@ export function CyclesScreen() {
             navigate(`/plan/cycle/${c.id}`);
           }}
         />
-      ) : (
-        <button type="button" class="primary" onClick={() => setAdding(true)}>
-          <AddText>{t('plan.cycle.add')}</AddText>
-        </button>
-      )}
+      ) : null}
       {cycles.length === 0 ? <p>{t('plan.cycle.empty')}</p> : null}
       {STATUS_ORDER.map((k) => {
         const list = groups.get(k) ?? [];
