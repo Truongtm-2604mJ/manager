@@ -93,15 +93,17 @@ export function StepList({ tacticId, readOnly }: { tacticId: string; readOnly?: 
             const weeks = stepWeeks(ctx, s);
             return (
               <li key={s.id} class="step-row">
-                <input
-                  type="checkbox"
-                  checked={!!s.done}
-                  disabled={busy || readOnly}
-                  aria-label={t('plan.step.toggle', { name: s.name })}
-                  onChange={() =>
-                    void run(async () => void (await setStepDone(ctx, s.id, !s.done)))
-                  }
-                />
+                <label class="step-check">
+                  <input
+                    type="checkbox"
+                    checked={!!s.done}
+                    disabled={busy || readOnly}
+                    aria-label={t('plan.step.toggle', { name: s.name })}
+                    onChange={() =>
+                      void run(async () => void (await setStepDone(ctx, s.id, !s.done)))
+                    }
+                  />
+                </label>
                 {editId === s.id ? (
                   <div
                     class="field-row step-edit"

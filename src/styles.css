@@ -1960,8 +1960,16 @@ button.ib[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
 }
-.step-row input[type='checkbox'] {
+.step-check {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.step-check input[type='checkbox'] {
   width: 24px;
   height: 24px;
-  flex: 0 0 auto;
+  margin: 0;
 }

@@ -112,3 +112,11 @@ test('FR-STEP-25 xóa cần xác nhận; đổi tên trùng hiện lỗi; mọi 
     'Nhiệm vụ đã có bước "Chọn việc quan trọng nhất"',
   );
 });
+
+test('NFR-USE-03 ô tích bước nằm trong vùng chạm .step-check, vẫn tìm được bằng aria-label', async () => {
+  const { card } = await open('w1');
+  const box = within(card).getByRole('checkbox', { name: 'Xong: Ghi lại kết quả' });
+  const wrap = box.closest('label');
+  expect(wrap?.classList.contains('step-check')).toBe(true);
+  expect(wrap?.textContent).toBe('');
+});
