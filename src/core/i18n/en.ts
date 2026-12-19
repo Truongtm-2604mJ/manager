@@ -354,6 +354,22 @@ export const en: Messages = {
       readOnly:
         'This cycle has ended, so it is read-only. You can still relink the long-term goal.',
     },
+    step: {
+      title: 'Steps',
+      add: 'Add step',
+      name: 'Step name',
+      save: 'Save',
+      empty: 'No steps yet.',
+      toggle: 'Done: {name}',
+      weeks: 'Week {weeks}',
+      unscheduled: 'Not scheduled',
+      up: 'Move step {name} up',
+      down: 'Move step {name} down',
+      rename: 'Rename step {name}',
+      delete: 'Delete step {name}',
+      confirmDelete: 'Delete step "{name}"? Progress will change.',
+      filterOpen: 'Not done',
+    },
     tactic: {
       title: '12-week tactic',
       name: 'Tactic name',

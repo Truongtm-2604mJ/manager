@@ -1921,3 +1921,47 @@ button.ib[aria-pressed='true'] {
   width: var(--p, 0%);
   background: var(--accent);
 }
+
+/* Danh sách bước ở trang nhiệm vụ: tên xuống dòng, nút gọn một hàng, không tràn ở 360 px. */
+.step-list {
+  margin: 8px 0 0;
+}
+.step-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+.step-main {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.step-weeks {
+  display: block;
+  color: var(--muted);
+}
+.step-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  margin-left: auto;
+}
+.step-edit {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.step-filter {
+  min-height: 44px;
+}
+.step-filter.on {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.step-row input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
