@@ -770,3 +770,29 @@ test('NFR-USE-03 tên nhóm dài (30 ký tự) ở 360 px: Hôm nay và Tuần k
     );
   }
 });
+
+test('NFR-USE-03 360 px: thanh thẻ không cắt chữ, không tràn ngang ở Hôm nay, Tuần, 12 tuần, Cài đặt; giờ nowrap', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  for (const path of ['#/plan/today', '#/plan/week', '#/plan/cycles', '#/plan/settings']) {
+    await page.goto('/' + path);
+    await expect(
+      page.locator('.subtab[aria-current="page"], .gear[aria-current="page"]'),
+    ).toHaveCount(1);
+    const clipped = await page
+      .locator('.subtab')
+      .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+    expect(clipped).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+  await page.goto('/#/plan/week');
+  const ws = await page
+    .locator('.time-range')
+    .first()
+    .evaluate((e) => getComputedStyle(e).whiteSpace);
+  expect(ws).toBe('nowrap');
+});

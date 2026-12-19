@@ -88,7 +88,7 @@ test('Cài đặt: mỗi phần một thẻ', async () => {
   await open('/plan/settings');
   const h1 = await screen.findByRole('heading', { level: 1, name: 'Cài đặt' });
   const root = h1.parentElement as HTMLElement;
-  expect(cards(root)).toHaveLength(5);
+  expect(cards(root)).toHaveLength(7);
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
 });
 

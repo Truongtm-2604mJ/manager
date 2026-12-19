@@ -72,7 +72,7 @@ export function DayReviewScreen({ date }: { date: Ymd }) {
             const name = dayTaskName(task, ctx.store.get<WeekTask>('weekTasks', task.weekTaskId));
             return (
               <li key={task.id} class="task-row">
-                <span class="task-time">
+                <span class="task-time time-range">
                   {task.start}–{task.end}
                 </span>
                 <span class="task-name">{name}</span>

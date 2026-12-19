@@ -7,7 +7,6 @@ export const en: Messages = {
     module: { plan: 'Plan', finance: 'Finance' },
     waiting: 'Manager is open in another tab',
     loading: 'Loading…',
-    lang: { switch: 'Tiếng Việt' },
   },
   plan: {
     back: '← Back',
@@ -531,7 +530,9 @@ export const en: Messages = {
         imported: 'Data imported.',
       },
       prefs: {
-        title: 'Preferences',
+        workTitle: 'Working schedule',
+        groupsTitle: 'Groups & thresholds',
+        lookTitle: 'Appearance',
         workDays: 'Working days',
         workHours: 'Working hours',
         rangeStart: 'Range {n} start',
@@ -545,7 +546,7 @@ export const en: Messages = {
         groupName: 'Name of the {group} group',
         threshold: 'Pass threshold: {name}',
         language: 'Language',
-        theme: 'Appearance',
+        theme: 'Theme',
         fontScale: 'Font size',
       },
       reminders: {

@@ -313,16 +313,22 @@ test('FR-SET-03 đổi ngưỡng đạt từng nhóm', async () => {
 test('FR-SET-04 đổi ngôn ngữ cập nhật giao diện ngay, không tải lại', async () => {
   localStorage.clear();
   await open();
-  await userEvent.click(screen.getByRole('button', { name: 'English' }));
+  const group = screen.getByRole('radiogroup', { name: 'Ngôn ngữ' });
+  expect(within(group).getByRole('radio', { name: 'Tiếng Việt' })).toBeChecked();
+  await userEvent.click(within(group).getByRole('radio', { name: 'English' }));
   expect(screen.getByRole('link', { name: /Plan/ })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute('lang', 'vi');
+  expect(
+    within(screen.getByRole('radiogroup', { name: 'Language' })).getByRole('radio', {
+      name: 'English',
+    }),
+  ).toBeChecked();
   expect(localStorage.getItem('manager.lang')).toBe('en');
 });
 
 test('FR-SET-05 chọn sáng / tối / theo hệ thống và cỡ chữ', async () => {
   const { ctx } = await open();
-  await userEvent.selectOptions(screen.getByLabelText('Giao diện'), 'dark');
+  await userEvent.selectOptions(screen.getByLabelText('Chủ đề'), 'dark');
   await settle(() => document.documentElement.dataset.theme === 'dark');
   expect(document.documentElement.dataset.theme).toBe('dark');
   expect(getSettings(ctx.store).theme).toBe('dark');
@@ -380,4 +386,21 @@ test('4a-mẫu lỗi khi nạp thì hiện trong vùng cảnh báo', async () =>
   vi.spyOn(ctx.store, 'put').mockRejectedValue(new AppError('storage.aborted'));
   await userEvent.click(screen.getByRole('button', { name: 'Nạp dữ liệu mẫu' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('Không lưu được dữ liệu');
+});
+
+test('FR-SET-01 cài đặt tách thẻ: Lịch làm việc, Nhóm & ngưỡng, Giao diện chứa đúng trường', async () => {
+  await open();
+  const card = (name: string) => screen.getByRole('region', { name });
+  const work = card('Lịch làm việc');
+  for (const l of ['Ngày làm việc', 'Giờ làm việc'])
+    expect(within(work).getByText(l)).toBeInTheDocument();
+  for (const l of ['Giờ rảnh từ', 'Ngày đầu tuần', 'Độ dài một ô'])
+    expect(within(work).getByLabelText(l)).toBeInTheDocument();
+  const groups = card('Nhóm & ngưỡng');
+  expect(within(groups).getByLabelText('Tên nhóm công việc')).toBeInTheDocument();
+  expect(within(groups).getAllByLabelText(/^Ngưỡng đạt/)).toHaveLength(2);
+  const look = card('Giao diện');
+  expect(within(look).getByRole('radiogroup', { name: 'Ngôn ngữ' })).toBeInTheDocument();
+  expect(within(look).getByLabelText('Chủ đề')).toBeInTheDocument();
+  expect(within(look).getByLabelText('Cỡ chữ')).toBeInTheDocument();
 });

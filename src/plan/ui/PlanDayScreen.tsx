@@ -115,7 +115,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
                       checked={!off.has(s.weekTaskId)}
                       onChange={() => toggle(s.weekTaskId)}
                     />{' '}
-                    <span class="task-time">
+                    <span class="task-time time-range">
                       {s.start}–{s.end}
                     </span>{' '}
                     <span class="task-name" aria-label={label}>
@@ -148,7 +148,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
                 <TaskForm date={date} task={task} onDone={() => setEditing(null)} />
               ) : (
                 <>
-                  <span class="task-time">
+                  <span class="task-time time-range">
                     {task.start}–{task.end}
                   </span>
                   <button type="button" class="task-name" onClick={() => setEditing(task.id)}>

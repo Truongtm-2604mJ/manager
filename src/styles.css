@@ -175,6 +175,12 @@ button:disabled {
   gap: 8px;
   padding: 8px 16px 0;
   overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Mờ mép phải khi còn thẻ bị cuộn khuất; hết cuộn thì bỏ mờ. */
+.subtabs[data-more='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
 
 .subtab {
@@ -788,6 +794,21 @@ button.primary:disabled {
 
 .dayhead .ttl p {
   margin: 0;
+}
+
+.dayhead .ttl .sub-dates,
+.dayhead .ttl .sub-cycle {
+  display: block;
+}
+
+.sub-cycle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-range {
+  white-space: nowrap;
 }
 
 .muted {

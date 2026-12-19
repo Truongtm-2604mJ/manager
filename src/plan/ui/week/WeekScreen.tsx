@@ -62,10 +62,19 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
     <header class="week-header">
       <DateHeader
         title={weekLabel(week)}
-        sub={`${t('plan.week.range', {
-          from: fmt(from, { day: 'numeric', month: 'numeric' }),
-          to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
-        })} · ${cycle.name}`}
+        sub={
+          <>
+            <span class="sub-dates">
+              {t('plan.week.range', {
+                from: fmt(from, { day: 'numeric', month: 'numeric' }),
+                to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
+              })}
+            </span>
+            <span class="sub-cycle" title={cycle.name}>
+              {cycle.name}
+            </span>
+          </>
+        }
         prevLabel={t('plan.week.prev')}
         nextLabel={t('plan.week.next')}
         prevDisabled={week <= 1}
@@ -117,7 +126,7 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
             const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
             return (
               <li key={task.id} class="task-row">
-                <span class="task-time">
+                <span class="task-time time-range">
                   {task.start}–{task.end}
                 </span>
                 <button type="button" class="task-name" onClick={() => setOpen(task.id)}>

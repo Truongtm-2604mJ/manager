@@ -263,7 +263,7 @@ test('FR-WEEK-05 đầu tuần: h1 Tuần 3/12, dòng phụ có khoảng ngày v
   await open('/plan/week/demo-cycle/3');
   const h = screen.getByRole('heading', { level: 1 });
   expect(h).toHaveTextContent('Tuần 3/12');
-  expect(h.parentElement!.querySelector('p')).toHaveTextContent(/\d+\/\d+ – \d+\/\d+ · /);
+  expect(h.parentElement!.querySelector('p')).toHaveTextContent(/^\d+\/\d+ – \d+\/\d+\S/);
   expect(screen.getByRole('button', { name: 'Tuần trước' })).toBeEnabled();
   expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeEnabled();
 });

@@ -220,7 +220,7 @@ export function PlanWeek({
                 />{' '}
                 <span class="task-name">{r.name}</span>
                 {r.start && r.end ? (
-                  <span class="task-time">
+                  <span class="task-time time-range">
                     {r.start}–{r.end}
                   </span>
                 ) : null}

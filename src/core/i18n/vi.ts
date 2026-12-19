@@ -5,7 +5,6 @@ export const vi = {
     module: { plan: 'Kế hoạch', finance: 'Chi tiêu' },
     waiting: 'Manager đang mở ở tab khác',
     loading: 'Đang mở…',
-    lang: { switch: 'English' },
   },
   plan: {
     back: '← Quay lại',
@@ -527,7 +526,9 @@ export const vi = {
         imported: 'Đã nhập dữ liệu.',
       },
       prefs: {
-        title: 'Tùy chọn',
+        workTitle: 'Lịch làm việc',
+        groupsTitle: 'Nhóm & ngưỡng',
+        lookTitle: 'Giao diện',
         workDays: 'Ngày làm việc',
         workHours: 'Giờ làm việc',
         rangeStart: 'Khoảng {n} bắt đầu',
@@ -541,7 +542,7 @@ export const vi = {
         groupName: 'Tên nhóm {group}',
         threshold: 'Ngưỡng đạt: {name}',
         language: 'Ngôn ngữ',
-        theme: 'Giao diện',
+        theme: 'Chủ đề',
         fontScale: 'Cỡ chữ',
       },
       reminders: {

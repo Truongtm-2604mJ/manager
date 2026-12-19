@@ -131,7 +131,7 @@ export function TodayScreen() {
                   class={`task-row${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}
                 >
                   <div class="task-meta">
-                    <span class="task-time">
+                    <span class="task-time time-range">
                       {task.start}–{task.end}
                     </span>
                     {now ? <span class="badge">{t('plan.today.now')}</span> : null}
