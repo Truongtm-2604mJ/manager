@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { isYmd } from '../../core/util/date';
 import { navigate, route } from '../../core/ui/router';
@@ -123,17 +123,6 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const diaryDate = diaryMatch && isYmd(diaryMatch[1]) ? diaryMatch[1] : null;
   const onSettings = path === '/plan/settings';
   const tab = tabOf(path);
-  const tabsRef = useRef<HTMLElement>(null);
-  const [more, setMore] = useState(false);
-  const updateMore = (): void => {
-    const n = tabsRef.current;
-    if (n) setMore(n.scrollLeft + n.clientWidth < n.scrollWidth - 2);
-  };
-  useEffect(() => {
-    const cur = tabsRef.current?.querySelector('[aria-current="page"]');
-    cur?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
-    updateMore();
-  }, [tab]);
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
       <div class="top" role="banner">
@@ -153,13 +142,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <span aria-hidden="true">⚙</span>
         </button>
       </div>
-      <nav
-        class="subtabs"
-        aria-label={t('app.module.plan')}
-        ref={tabsRef}
-        data-more={more}
-        onScroll={updateMore}
-      >
+      <nav class="subtabs" aria-label={t('app.module.plan')}>
         {TABS.map((item) => (
           <a
             key={item.key}

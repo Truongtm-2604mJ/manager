@@ -102,14 +102,13 @@ test('FR-DATA-05 viên đồng bộ luôn hiện bằng chữ: chưa kết nối
   expect(await pill()).toHaveTextContent('Lỗi đồng bộ');
   expect(await pill()).toHaveClass('off');
 });
-test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn', () => {
+test('NFR-USE-02 năm thẻ con chia đều cột ở 320 px, trang không tràn', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   const block = (sel: string) =>
     [...css.matchAll(new RegExp(`(?:^|\\n)${sel}\\s*\\{([^}]*)\\}`, 'g'))]
       .map((m) => m[1])
       .join('\n');
-  expect(block('\\.subtabs')).toMatch(/overflow-x:\s*auto/);
-  expect(block('\\.subtab')).toMatch(/flex:\s*0 0 auto/);
+  expect(block('\\.subtabs')).toMatch(/grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
   expect(block('\\.subtab')).toMatch(/min-height:\s*44px/);
   expect(block('\\.app')).toMatch(/overflow-x:\s*hidden|max-width:\s*100%/);
   expect(block('\\.content')).toMatch(/padding:\s*16px 16px 80px/);

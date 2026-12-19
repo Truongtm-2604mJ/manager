@@ -103,7 +103,7 @@ test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đ
   await expect(page).toHaveURL(/#\/plan\/cycles$/);
 });
 
-test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
+test('NFR-USE-02 năm thẻ con vừa màn ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
   page,
 }) => {
   await openWithSample(page);
@@ -118,7 +118,6 @@ test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh d�
       return {
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         scrolls: strip.scrollWidth > strip.clientWidth,
-        overflowX: getComputedStyle(strip).overflowX,
         barTop: bar.getBoundingClientRect().top,
         lastBottom:
           (window.scrollTo(0, document.body.scrollHeight),
@@ -126,8 +125,7 @@ test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh d�
       };
     });
     expect(m.page).toBeLessThanOrEqual(0);
-    expect(m.scrolls).toBe(true);
-    expect(m.overflowX).toBe('auto');
+    expect(m.scrolls).toBe(false);
     expect(m.lastBottom).toBeLessThanOrEqual(m.barTop + 0.5);
   }
 });
@@ -771,19 +769,24 @@ test('NFR-USE-03 tên nhóm dài (30 ký tự) ở 360 px: Hôm nay và Tuần k
   }
 });
 
-test('NFR-USE-03 360 px: thanh thẻ không cắt chữ, không tràn ngang ở Hôm nay, Tuần, 12 tuần, Cài đặt; giờ nowrap', async ({
+test('NFR-USE-03 360 px: cả năm thẻ nằm gọn trong màn hình, không cắt chữ, không tràn ngang; giờ nowrap', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openWithSample(page);
   for (const path of ['#/plan/today', '#/plan/week', '#/plan/cycles', '#/plan/settings']) {
     await page.goto('/' + path);
-    await expect(
-      page.locator('.subtab[aria-current="page"], .gear[aria-current="page"]'),
-    ).toHaveCount(1);
-    const clipped = await page
-      .locator('.subtab')
-      .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length);
+    const tabs = page.locator('.subtab');
+    await expect(tabs).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      const box = (await tabs.nth(i).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const clipped = await tabs.evaluateAll(
+      (els) => els.filter((e) => e.scrollWidth > e.clientWidth).length,
+    );
     expect(clipped).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       360,
@@ -795,4 +798,23 @@ test('NFR-USE-03 360 px: thanh thẻ không cắt chữ, không tràn ngang ở 
     .first()
     .evaluate((e) => getComputedStyle(e).whiteSpace);
   expect(ws).toBe('nowrap');
+});
+
+test('NFR-USE-03 tên chu kỳ 60 ký tự ở 360 px: tiêu đề Tuần không tràn, tên bị cắt bằng dấu ba chấm', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.clock.setFixedTime(NOW);
+  await page.goto('/#/plan/cycles');
+  await page.getByRole('button', { name: 'Thêm chu kỳ', exact: true }).click();
+  await page.getByLabel('Tên chu kỳ').fill('Chu kỳ rất rất dài '.repeat(4).slice(0, 60));
+  await page.getByRole('button', { name: 'Tạo chu kỳ', exact: true }).click();
+  await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycle\//);
+  await page.goto('/#/plan/week');
+  const cycle = page.locator('.sub-cycle');
+  await expect(cycle).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const w = await cycle.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+  expect(w.sw).toBeGreaterThan(w.cw);
 });

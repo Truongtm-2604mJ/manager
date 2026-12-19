@@ -100,7 +100,7 @@ test('NFR-USE-03 thẻ con năm mục theo thứ tự, mỗi mục có nhãn ch�
   const css = readFileSync('src/styles.css', 'utf8');
   const blocks = [...css.matchAll(/\.subtab\s*\{([^}]*)\}/g)].map((m) => m[1]).join('\n');
   expect(blocks).toMatch(/min-height:\s*44px/);
-  expect(blocks).toMatch(/min-width:\s*44px/);
+  expect(blocks).toMatch(/min-width:\s*0/);
   await userEvent.click(within(bar).getByRole('link', { name: 'Nhật ký' }));
   expect(await screen.findByRole('heading', { name: 'Nhật ký' })).toBeInTheDocument();
   expect(within(bar).getByRole('link', { name: 'Nhật ký' })).toHaveAttribute(
