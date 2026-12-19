@@ -196,6 +196,11 @@ export const vi = {
       gridLegend:
         '{work}: nửa trên · {self}: nửa dưới · xanh lá: đạt ngưỡng · cam: chưa đạt nhưng từ 50% · đỏ: chưa đạt và dưới 50% · xám: chưa xong',
       legendShort: 'trên: {work} · dưới: {self}',
+      weekListLabel: 'Tóm tắt từng tuần',
+      openWeek: 'Mở tuần ›',
+      weekListNone: 'Chưa có việc tuần.',
+      weekTaskDone: '{name} — xong',
+      weekTaskOpen: '{name} — chưa xong',
       legendTitle: 'Chú thích lưới',
       none: '—',
       legend: 'Vạch đứng trên thanh là ngưỡng đạt của nhóm.',

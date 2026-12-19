@@ -7,6 +7,8 @@ import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { AddText } from '../common';
 import { CycleForm } from './CycleForm';
+import { CycleScoreGrid } from './CycleScoreGrid';
+import { WeekList } from './WeekList';
 import { fmtDate, newCycleRequest, SHORT, STATUS_ORDER } from './cycle-util';
 
 /** Danh sách chu kỳ theo trạng thái (FR-CYC-01) và nút thêm chu kỳ. */
@@ -57,22 +59,17 @@ export function CyclesScreen() {
             <ul class="plain">
               {list.map((c) => (
                 <li key={c.id}>
-                  <a
-                    href={`#/plan/cycle/${c.id}`}
-                    class="quick-link cycle-link"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate(`/plan/cycle/${c.id}`);
-                    }}
-                  >
-                    <strong>{c.name}</strong>
-                    <span class="task-time">
-                      {t('plan.cycle.range', {
-                        from: fmtDate(c.start, SHORT),
-                        to: fmtDate(cycleEnd(c), SHORT),
-                      })}
-                    </span>
-                  </a>
+                  {k === 'running' || k === 'review' ? (
+                    <section class="card cycle-card" aria-label={c.name}>
+                      <h3>
+                        <CycleLink c={c} />
+                      </h3>
+                      <CycleScoreGrid cycle={c} />
+                      <WeekList cycle={c} />
+                    </section>
+                  ) : (
+                    <CycleLink c={c} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -80,5 +77,26 @@ export function CyclesScreen() {
         );
       })}
     </section>
+  );
+}
+
+function CycleLink({ c }: { c: Cycle }) {
+  return (
+    <a
+      href={`#/plan/cycle/${c.id}`}
+      class="quick-link cycle-link"
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(`/plan/cycle/${c.id}`);
+      }}
+    >
+      <strong>{c.name}</strong>
+      <span class="task-time">
+        {t('plan.cycle.range', {
+          from: fmtDate(c.start, SHORT),
+          to: fmtDate(cycleEnd(c), SHORT),
+        })}
+      </span>
+    </a>
   );
 }

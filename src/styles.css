@@ -1685,3 +1685,69 @@ button.ib[aria-pressed='true'] {
   margin: 0 0 8px;
   font-size: 1rem;
 }
+
+/* Tab 12 tuần: danh sách tóm tắt từng tuần, mỗi tuần một hàng gọn. */
+.cycle-card {
+  margin: 0 0 12px;
+}
+.cycle-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.week-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.week-row {
+  padding: 2px 0 6px;
+  border-top: 1px solid var(--border);
+}
+.week-row[aria-current] {
+  margin: 2px -8px;
+  padding: 2px 8px 8px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+}
+.week-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.week-row-head .week-open {
+  margin-left: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.week-row-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.week-row .score-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.week-row .frame {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+}
+.week-row .frame h4 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.week-row .timeline {
+  margin: 0;
+}
+.week-list-task {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}

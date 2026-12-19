@@ -198,6 +198,11 @@ export const en: Messages = {
       gridLegend:
         '{work}: top half · {self}: bottom half · green: reached the pass mark · orange: missed it but at 50% or more · red: missed it and under 50% · grey: not finished',
       legendShort: 'top: {work} · bottom: {self}',
+      weekListLabel: 'Weekly summary',
+      openWeek: 'Open week ›',
+      weekListNone: 'No week tasks yet.',
+      weekTaskDone: '{name} — done',
+      weekTaskOpen: '{name} — not done',
       legendTitle: 'Grid legend',
       none: '—',
       legend: 'The vertical mark on each bar is the group pass threshold.',

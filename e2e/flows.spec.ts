@@ -818,3 +818,21 @@ test('NFR-USE-03 tên chu kỳ 60 ký tự ở 360 px: tiêu đề Tuần không
   const w = await cycle.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
   expect(w.sw).toBeGreaterThan(w.cw);
 });
+
+test('NFR-USE-03 tab 12 tuần ở 360 px: 13 hàng tóm tắt, hàng tuần hiện tại đánh dấu, không tràn ngang, đích chạm ≥ 44 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/cycles');
+  const rows = page.locator('.week-list .week-row');
+  await expect(rows).toHaveCount(13);
+  await expect(page.locator('.week-row[aria-current]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const box = (await rows
+    .first()
+    .getByRole('link', { name: /Mở tuần/ })
+    .boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
