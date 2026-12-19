@@ -85,8 +85,17 @@ test('FR-PROG-12 khi xong chữ là "✓ 100%"', async () => {
     ...base,
     id: 'wt-xong',
     name: 'Việc đã xong hết',
-    steps: ['[x] một', '[x] hai'],
+    steps: ['một', 'hai'],
   } as never);
+  for (const [i, name] of ['một', 'hai'].entries()) {
+    await services.ctx.store.put('steps', {
+      id: `st-xong-${i}`,
+      tacticId: base.tacticId,
+      name,
+      order: i + 1,
+      done: true,
+    } as never);
+  }
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/week');
