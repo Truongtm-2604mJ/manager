@@ -9,6 +9,7 @@ import type { StorageAdapter } from '../core/storage/types';
 import { afterSync } from '../plan/service/cascade';
 import type { PlanCtx } from '../plan/service/context';
 import { hasSampleData } from '../plan/service/sample';
+import { normalizeSteps } from '../plan/service/step-normalize';
 import { PLAN_TABLES } from '../plan/sheet/tables';
 import { planGuideRows } from '../plan/sheet/guide';
 import { PLAN_BACKUP, PLAN_DB_STORES, PLAN_SCHEMA_VERSION, openPlanStore } from '../plan/store';
@@ -36,6 +37,7 @@ export async function bootPlan(
   const fetch = opts.fetch ?? realFetch;
   const store = await openPlanStore(adapter, { now });
   const ctx: PlanCtx = { store, now };
+  await normalizeSteps(ctx);
   const sync = guardSync(
     createSync({
       store,
@@ -57,7 +59,10 @@ export async function bootPlan(
     service: 'manager-plan',
     backup: PLAN_BACKUP,
     canSync: () => (hasSampleData(ctx) ? 'plan.sample.present' : null),
-    afterSync: () => afterSync(ctx),
+    afterSync: async () => {
+      await afterSync(ctx);
+      await normalizeSteps(ctx);
+    },
   });
   await runner.init();
   const stopRunner = runner.start();

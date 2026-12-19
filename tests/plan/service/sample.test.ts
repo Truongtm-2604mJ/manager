@@ -8,11 +8,13 @@ import type {
   Goal,
   LongGoal,
   Milestone,
+  Step,
   Vision,
   Area,
   WeekReview,
   WeekTask,
 } from '../../../src/plan/model/types';
+import { normalizeSteps } from '../../../src/plan/service/step-normalize';
 import { saveDayTask, suggestDay } from '../../../src/plan/service/day';
 import { clearSampleData, hasSampleData, loadSampleData } from '../../../src/plan/service/sample';
 import { PLAN_STORES } from '../../../src/plan/sheet/tables';
@@ -174,5 +176,23 @@ describe('sample', () => {
     await clearSampleData(ctx);
     expect(store.get<DiaryEntry>('diary', '2026-01-06')?.body).toBe('tôi đã viết lại');
     expect(store.get('diary', '2026-01-04')).toBeUndefined();
+  });
+});
+
+describe('sample steps', () => {
+  it('FR-STEP-18 dữ liệu mẫu có 3 bước demo và đã chuẩn', async () => {
+    const { ctx, store } = await setup();
+    await loadSampleData(ctx);
+    expect(
+      store
+        .all<Step>('steps')
+        .map((s) => [s.id, s.done])
+        .sort(),
+    ).toEqual([
+      ['demo-st-1', true],
+      ['demo-st-2', false],
+      ['demo-st-3', false],
+    ]);
+    expect(await normalizeSteps(ctx)).toBe(0);
   });
 });
