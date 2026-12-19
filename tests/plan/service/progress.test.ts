@@ -188,8 +188,23 @@ describe('tiến độ cộng dồn', () => {
     const { ctx } = await setup();
     await long(ctx, 'A', { parentId: 'B' });
     await long(ctx, 'B', { parentId: 'A' });
-    const v = progressIndex(ctx).of('longGoals', 'A').value;
-    expect(Number.isFinite(v)).toBe(true);
+    const p = progressIndex(ctx);
+    for (const id of ['A', 'B']) {
+      const r = p.of('longGoals', id);
+      expect(r.value).toBeGreaterThanOrEqual(0);
+      expect(r.value).toBeLessThanOrEqual(100);
+      expect(typeof r.done).toBe('boolean');
+    }
+  });
+
+  it('FR-PROG-07b cha mất tích không lỗi', async () => {
+    const { ctx } = await setup();
+    await long(ctx, 'L', { parentId: 'missing-parent' });
+    await goal(ctx, 'g', { longGoalId: 'missing-long', current: 3, target: 2 });
+    const p = progressIndex(ctx);
+    expect(p.of('longGoals', 'L')).toEqual({ value: 0, done: false });
+    expect(p.of('goals', 'g')).toEqual({ value: 100, done: true });
+    expect(p.of('longGoals', 'missing-id')).toEqual({ value: 0, done: false });
   });
 
   it('FR-PROG-08 formatProgress làm tròn và dấu xong', () => {
