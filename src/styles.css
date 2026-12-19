@@ -1015,6 +1015,23 @@ li > .tree {
   margin: 0 0 8px;
   font-size: 1rem;
 }
+.week-strip .period-grid {
+  gap: 3px;
+}
+.week-strip .period-grid a,
+.week-strip .period-grid button {
+  padding: 4px 1px;
+  font-size: 11px;
+}
+.week-strip .period-grid strong {
+  font-size: 12px;
+}
+.week-strip .pg-line .pg-text {
+  font-size: 11px;
+}
+.week-strip .period-grid .cap {
+  margin: 2px 2px 0;
+}
 .timeline-fold {
   margin: 8px 0 12px;
 }

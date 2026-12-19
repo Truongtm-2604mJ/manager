@@ -70,6 +70,8 @@ export const en: Messages = {
       prevDay: 'Previous day',
       nextDay: 'Next day',
       byDay: 'By day',
+      daysCaption: 'Score for each day of the week',
+      openDay: 'Open this day ›',
       noDayTasks: 'No day tasks.',
       weekTasks: 'Week tasks',
       noWeekTasks: 'No week tasks this week.',

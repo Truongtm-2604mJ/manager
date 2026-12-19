@@ -33,9 +33,10 @@ const item = (id: string) => screen.findByTestId(`week-task-${id}`);
 test('FR-WEEK-05 danh sách theo ngày có việc ngày và việc tuần; điểm tuần theo nhóm có đạt / chưa đạt', async () => {
   await open();
   expect(screen.getByText(/Tuần 3\/12/)).toBeInTheDocument();
-  const days = screen.getAllByRole('heading', { level: 3 }).filter((h) => h.closest('.week-day'));
-  expect(days).toHaveLength(7);
-  const today = days.find((h) => /17/.test(h.textContent ?? ''))!.closest('.week-day')!;
+  const list = screen.getByRole('heading', { level: 2, name: 'Theo ngày' }).parentElement!;
+  const today = within(list)
+    .getByRole('heading', { level: 3, name: 'Thứ Tư, 17/6' })
+    .closest('.week-day')!;
   expect(within(today as HTMLElement).getByText('09:00–10:30')).toBeInTheDocument();
   expect(within(today as HTMLElement).getByText('19:00–19:30')).toBeInTheDocument();
   const score = screen.getByRole('group', { name: 'Điểm tuần' });
@@ -191,11 +192,9 @@ test('FR-CYC-05 chu kỳ bắt đầu giữa tuần vẫn hiện việc ngày v�
   const li = await item('cb-wt');
   expect(li).toHaveTextContent('Chu kỳ B');
   expect(li).toHaveTextContent('Tuần 1/12');
-  const row = screen
-    .getAllByText('16:00–17:00')
-    .map((e) => e.closest('li'))
-    .find((e) => e !== null);
-  expect(row).toHaveTextContent('Chu kỳ B');
+  await userEvent.click(screen.getByRole('button', { name: /^Thứ Sáu/ }));
+  const list = screen.getByRole('heading', { level: 2, name: 'Theo ngày' }).parentElement!;
+  expect(within(list).getByText('16:00–17:00').closest('li')).toHaveTextContent('Chu kỳ B');
   expect(screen.getByRole('combobox', { name: 'Chu kỳ' })).toHaveTextContent('Chu kỳ B');
 });
 

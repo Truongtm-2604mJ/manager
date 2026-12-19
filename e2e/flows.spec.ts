@@ -683,3 +683,24 @@ test('FR-REV-04 từ tuần 13 vào tổng kết chu kỳ', async ({ page }) => 
   await expect(page).toHaveURL(/#\/plan\/cycle\/demo-cycle\/review$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chu kỳ' })).toBeVisible();
 });
+
+test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ngày rồi mở trên Hôm nay', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  const strip = page.getByRole('group', { name: 'Điểm từng ngày trong tuần' });
+  const cells = strip.getByRole('button');
+  await expect(cells).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    const box = (await cells.nth(i).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await cells.nth(3).click();
+  await expect(cells.nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
+  await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
+});

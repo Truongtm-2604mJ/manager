@@ -68,6 +68,8 @@ export const vi = {
       prevDay: 'Ngày trước',
       nextDay: 'Ngày sau',
       byDay: 'Theo ngày',
+      daysCaption: 'Điểm từng ngày trong tuần',
+      openDay: 'Mở ngày này ›',
       noDayTasks: 'Chưa có việc ngày.',
       weekTasks: 'Việc tuần',
       noWeekTasks: 'Tuần này chưa có việc tuần.',

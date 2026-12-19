@@ -21,6 +21,7 @@ import { WeekTaskItem } from './WeekTaskItem';
 import { BlocksSection } from './Blocks';
 import { WeekTimeline } from '../timeline/WeekTimeline';
 import { WeekCalendar } from './WeekCalendar';
+import { useSelectedDay, WeekDayStrip } from './WeekDays';
 
 function Link({ to, children }: { to: string; children: string }) {
   return (
@@ -110,7 +111,8 @@ function ListView({
   const shown = new Set(cycles.map((c) => c.id));
   const idx = planIndex(ctx.store);
   const names = settings(ctx).groupNames;
-  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  const { date } = useSelectedDay(ref_);
+  const items = dayAgenda(ctx, date).filter((a) => !a.cycle || shown.has(a.cycle.id));
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -127,38 +129,34 @@ function ListView({
     <div class="week-view">
       <h2>{t('plan.week.byDay')}</h2>
       <ul class="week-days plain">
-        {days.map((d) => {
-          const items = dayAgenda(ctx, d).filter((a) => !a.cycle || shown.has(a.cycle.id));
-          return (
-            <li key={d} class="week-day">
-              <h3>{fmt(d, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
-              {items.length === 0 ? (
-                <p class="task-time">{t('plan.week.noDayTasks')}</p>
-              ) : (
-                <GroupFrames
-                  items={items}
-                  names={names}
-                  level={4}
-                  render={({ task, cycle }) => {
-                    const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-                    return (
-                      <li key={task.id} class="task-row">
-                        <span class="task-time">
-                          {task.start}–{task.end}
-                        </span>
-                        <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                          {dayTaskName(task, wt)}
-                        </button>
-                        {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
-                      </li>
-                    );
-                  }}
-                />
-              )}
-            </li>
-          );
-        })}
+        <li class="week-day">
+          <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+          {items.length === 0 ? (
+            <p class="task-time">{t('plan.week.noDayTasks')}</p>
+          ) : (
+            <GroupFrames
+              items={items}
+              names={names}
+              level={4}
+              render={({ task, cycle }) => {
+                const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
+                return (
+                  <li key={task.id} class="task-row">
+                    <span class="task-time">
+                      {task.start}–{task.end}
+                    </span>
+                    <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                      {dayTaskName(task, wt)}
+                    </button>
+                    {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
+                  </li>
+                );
+              }}
+            />
+          )}
+        </li>
       </ul>
+      <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
       <h2>{t('plan.week.weekTasks')}</h2>
       {weekTasks.length === 0 ? (
         <p>{t('plan.week.noWeekTasks')}</p>
@@ -239,6 +237,7 @@ export function WeekScreen() {
   return (
     <section class="week">
       <WeekHeader ref_={ref_} />
+      <WeekDayStrip ref_={ref_} />
       {undo ? (
         <div class="field-row" role="status">
           <span>{t('plan.week.deleted', { name: undo.name, count: undo.count })}</span>
@@ -285,11 +284,14 @@ export function WeekScreen() {
           {t('plan.week.viewCalendar')}
         </button>
       </div>
-      <WeekTimeline
-        key={`tl:${ref_.cycleId}/${ref_.week}`}
-        cycleId={ref_.cycleId}
-        week={ref_.week}
-      />
+      <details class="timeline-fold">
+        <summary>{t('plan.timeline.week')}</summary>
+        <WeekTimeline
+          key={`tl:${ref_.cycleId}/${ref_.week}`}
+          cycleId={ref_.cycleId}
+          week={ref_.week}
+        />
+      </details>
       {view === 'list' ? (
         <ListView ref_={ref_} onDeleted={onDeleted} />
       ) : (
