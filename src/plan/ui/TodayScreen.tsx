@@ -135,7 +135,6 @@ export function TodayScreen() {
                       {task.start}–{task.end}
                     </span>
                     {now ? <span class="badge">{t('plan.today.now')}</span> : null}
-                    {late ? <span class="badge">{t('plan.today.late')}</span> : null}
                     {clash.has(task.id) ? (
                       <span role="img" aria-label={t('plan.today.overlap')}>
                         ⚠

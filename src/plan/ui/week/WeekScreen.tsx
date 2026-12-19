@@ -11,7 +11,7 @@ import { restoreCascade } from '../../service/cascade';
 import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { weekScore } from '../../service/score';
-import { NoticeView, useRun } from '../common';
+import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
@@ -303,16 +303,18 @@ export function WeekScreen() {
           </button>
         )}
         <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-            {t('plan.week.viewList')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'calendar'}
+          <IconButton
+            icon="☰"
+            label={t('plan.week.viewList')}
+            pressed={view === 'list'}
+            onClick={() => setView('list')}
+          />
+          <IconButton
+            icon="📅"
+            label={t('plan.week.viewCalendar')}
+            pressed={view === 'calendar'}
             onClick={() => setView('calendar')}
-          >
-            {t('plan.week.viewCalendar')}
-          </button>
+          />
         </div>
       </section>
       {planning ? (

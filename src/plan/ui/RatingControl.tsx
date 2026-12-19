@@ -24,7 +24,7 @@ export function RatingControl({
         aria-label={t('plan.rating.label', { name: label })}
         onClick={() => setOpen(true)}
       >
-        {value === null ? t('plan.rating.unrated') : `${value}%`}
+        {value === null ? '○' : `${value}%`}
       </button>
     );
   }

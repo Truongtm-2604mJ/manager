@@ -7,7 +7,7 @@ export const vi = {
     loading: 'Đang mở…',
   },
   plan: {
-    back: '← Quay lại',
+    back: 'Quay lại',
     nav: {
       today: 'Hôm nay',
       week: 'Tuần',
@@ -423,7 +423,6 @@ export const vi = {
       reviewed: 'Đã tổng kết',
       overlap: 'Trùng giờ',
       now: 'Đang diễn ra',
-      late: 'Đã qua, chưa đánh giá',
       untitled: '(Chưa đặt tên)',
       timeline: 'Việc hôm nay',
     },
@@ -621,7 +620,7 @@ export const vi = {
         clearConfirm: 'Xóa thật',
       },
     },
-    rating: { label: 'Đánh giá {name}', unrated: 'Chưa đánh giá', levels: 'Mức hoàn thành' },
+    rating: { label: 'Đánh giá {name}', levels: 'Mức hoàn thành' },
     info: {
       open: 'Giải thích: {title}',
       ok: 'Đã hiểu',

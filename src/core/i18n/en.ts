@@ -9,7 +9,7 @@ export const en: Messages = {
     loading: 'Loading…',
   },
   plan: {
-    back: '← Back',
+    back: 'Back',
     nav: {
       today: 'Today',
       week: 'Week',
@@ -426,7 +426,6 @@ export const en: Messages = {
       reviewed: 'Day reviewed',
       overlap: 'Overlaps another task',
       now: 'Happening now',
-      late: 'Past, not rated yet',
       untitled: '(Untitled)',
       timeline: "Today's tasks",
     },
@@ -625,7 +624,7 @@ export const en: Messages = {
         clearConfirm: 'Really clear',
       },
     },
-    rating: { label: 'Rate {name}', unrated: 'Not rated', levels: 'Completion level' },
+    rating: { label: 'Rate {name}', levels: 'Completion level' },
     info: {
       open: 'Explain: {title}',
       ok: 'Got it',

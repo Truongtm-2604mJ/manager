@@ -473,6 +473,7 @@ button:disabled {
 .rating-trigger,
 .rating-level {
   min-width: 44px;
+  min-height: 44px;
   padding: 0 10px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1609,6 +1610,10 @@ button.tl-bar {
 
 .backbar-btn {
   flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 /* Nút biểu tượng như v1 (.ib): chỉ hiện biểu tượng, tên và gợi ý là chữ hành động. */

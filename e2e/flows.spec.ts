@@ -45,7 +45,7 @@ async function openFirstGoal(page: Page): Promise<void> {
 test('NFR-USE-02 đánh giá việc từ Hôm nay', async ({ page }) => {
   await openWithSample(page);
   const trigger = page.getByRole('button', { name: /Đánh giá Mẫu: Làm việc sâu/ });
-  await expect(trigger).toHaveText('Chưa đánh giá');
+  await expect(trigger).toHaveText('○');
   await trigger.click();
   await page.getByRole('button', { name: '75%', exact: true }).click();
   await expect(page.getByRole('button', { name: /Đánh giá Mẫu: Làm việc sâu/ })).toHaveText('75%');
@@ -559,7 +559,7 @@ test('FR-DIARY-02 viết rồi tìm nhật ký không dấu', async ({ page }) =
   await page.getByLabel('Tiêu đề').fill('Nhật ký thử');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Đã lưu nhật ký.');
-  await page.getByRole('button', { name: '← Quay lại', exact: true }).click();
+  await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
   await page.getByLabel('Tìm trong nhật ký').fill('nhat ky thu');
   await expect(
