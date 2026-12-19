@@ -7,6 +7,7 @@ import { saveWeekTasks } from '../../service/week';
 import { enterSubmits } from '../common';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { WeekStepPicker } from '../steps/StepPicker';
 import { TacticForm } from '../cycle/TacticForm';
 import { PRIORITIES } from './WeekTaskItem';
 
@@ -59,12 +60,14 @@ export function WeekTaskForm({
   const [priority, setPriority] = useState<Priority>(first?.priority ?? 'medium');
   const [start, setStart] = useState<string>(first?.start ?? '');
   const [end, setEnd] = useState<string>(first?.end ?? '');
+  const [steps, setSteps] = useState<string[]>([]);
   const touched = useRef({ name: false, desc: false });
   const busy = useRef(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
 
   const pickTactic = (id: string, found?: Tactic): void => {
     setTacticId(id);
+    setSteps([]);
     const x = found ?? tactics.find((y) => y.id === id);
     if (!x) return;
     if (!touched.current.name) setName(x.name);
@@ -86,6 +89,7 @@ export function WeekTaskForm({
         {
           tacticId,
           week,
+          steps,
           name,
           desc,
           priority,
@@ -136,6 +140,7 @@ export function WeekTaskForm({
           />
         </div>
       ) : null}
+      <WeekStepPicker tacticId={tacticId} week={week} value={steps} onChange={setSteps} />
       <label class="field">
         {t('plan.week.weekTaskName')}
         <input

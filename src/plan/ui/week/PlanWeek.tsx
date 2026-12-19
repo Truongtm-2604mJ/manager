@@ -8,6 +8,7 @@ import { planIndex } from '../../service/index';
 import { saveWeekTasks, suggestWeek } from '../../service/week';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { WeekStepPicker } from '../steps/StepPicker';
 import { DAY_KEYS, PRIORITIES, WEEKDAYS } from './WeekTaskItem';
 
 /**
@@ -28,10 +29,19 @@ interface Row {
   days: Weekday[];
   start: string;
   end: string;
+  steps: string[];
   keep: boolean;
 }
 
-function RowEditor({ row, onChange }: { row: Row; onChange(patch: Partial<Row>): void }) {
+function RowEditor({
+  row,
+  week,
+  onChange,
+}: {
+  row: Row;
+  week: number;
+  onChange(patch: Partial<Row>): void;
+}) {
   return (
     <div class="plan-week-edit">
       <label class="field">
@@ -51,6 +61,12 @@ function RowEditor({ row, onChange }: { row: Row; onChange(patch: Partial<Row>):
           ))}
         </select>
       </label>
+      <WeekStepPicker
+        tacticId={row.tacticId}
+        week={week}
+        value={row.steps}
+        onChange={(steps) => onChange({ steps })}
+      />
       <fieldset>
         <legend>{t('plan.week.days')}</legend>
         {WEEKDAYS.map((d) => (
@@ -115,6 +131,7 @@ export function PlanWeek({
       days: d.days,
       start: d.start ?? '',
       end: d.end ?? '',
+      steps: [],
       keep: true,
     })),
   );
@@ -159,6 +176,7 @@ export function PlanWeek({
         days: [...tactic.days],
         start: tactic.start ?? '',
         end: tactic.end ?? '',
+        steps: [],
         keep: true,
       },
     ]);
@@ -178,6 +196,7 @@ export function PlanWeek({
         kept.map((r) => ({
           tacticId: r.tacticId,
           week,
+          steps: r.steps,
           name: r.name,
           desc: r.desc,
           priority: r.priority,
@@ -233,7 +252,9 @@ export function PlanWeek({
               >
                 {t('plan.week.edit')}
               </button>
-              {editing === r.key ? <RowEditor row={r} onChange={(p) => patch(r.key, p)} /> : null}
+              {editing === r.key ? (
+                <RowEditor row={r} week={week} onChange={(p) => patch(r.key, p)} />
+              ) : null}
             </li>
           ))}
         </ul>

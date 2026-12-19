@@ -366,6 +366,10 @@ export const vi = {
       delete: 'Xóa bước {name}',
       confirmDelete: 'Xóa bước "{name}"? Tiến độ sẽ thay đổi.',
       filterOpen: 'Chưa xong',
+      pickWeek: 'Bước của tuần này',
+      pickDay: 'Bước của ngày',
+      leftover: 'còn dở',
+      newName: 'Bước mới',
     },
     tactic: {
       title: 'Nhiệm vụ 12 tuần',

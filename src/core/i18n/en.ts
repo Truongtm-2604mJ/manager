@@ -369,6 +369,10 @@ export const en: Messages = {
       delete: 'Delete step {name}',
       confirmDelete: 'Delete step "{name}"? Progress will change.',
       filterOpen: 'Not done',
+      pickWeek: 'Steps for this week',
+      pickDay: 'Steps for this day',
+      leftover: 'unfinished',
+      newName: 'New step',
     },
     tactic: {
       title: '12-week tactic',

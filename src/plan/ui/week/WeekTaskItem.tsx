@@ -11,6 +11,7 @@ import { formatSteps, parseSteps } from '../../service/steps';
 import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import type { Progress } from '../../service/progress';
 import { ProgressTag } from '../ProgressTag';
+import { WeekStepPicker } from '../steps/StepPicker';
 import { usePlan } from '../plan-context';
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -43,6 +44,7 @@ function EditForm({
   const [days, setDays] = useState<Weekday[]>(wt.days);
   const [start, setStart] = useState<string>(wt.start ?? '');
   const [end, setEnd] = useState<string>(wt.end ?? '');
+  const [steps, setSteps] = useState<string[]>(wt.steps);
   const submit = (e: Event): void => {
     e.preventDefault();
     void run(async () => {
@@ -51,6 +53,7 @@ function EditForm({
           id: wt.id,
           tacticId: wt.tacticId,
           week: wt.week,
+          steps,
           name,
           priority,
           days,
@@ -77,6 +80,7 @@ function EditForm({
           ))}
         </select>
       </label>
+      <WeekStepPicker tacticId={wt.tacticId} week={wt.week} value={steps} onChange={setSteps} />
       <fieldset>
         <legend>{t('plan.week.days')}</legend>
         {WEEKDAYS.map((d) => (

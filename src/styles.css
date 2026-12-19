@@ -1973,3 +1973,21 @@ button.ib[aria-pressed='true'] {
   height: 24px;
   margin: 0;
 }
+
+.step-picker {
+  min-width: 0;
+}
+.step-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+}
+.step-leftover {
+  margin-left: 8px;
+  color: var(--accent);
+}
+.step-pick-add input {
+  width: 100%;
+  min-height: 44px;
+}
