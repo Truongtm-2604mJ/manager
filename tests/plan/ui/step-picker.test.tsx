@@ -122,3 +122,37 @@ test('FR-STEP-29 nhiệm vụ không có bước → TaskForm không hiện pick
   wrap(s, <TaskForm date="2026-06-17" defaultWeekTaskId="demo-wt-s1" onDone={() => {}} />);
   expect(screen.queryByRole('group', { name: 'Bước của ngày' })).toBeNull();
 });
+
+test('FR-STEP-27 thêm hai bước mới liên tiếp (bước đầu lưu chậm): cả hai đều được chọn', async () => {
+  const user = userEvent.setup();
+  const s = await services();
+  const real = s.ctx.store.batch.bind(s.ctx.store);
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let first = true;
+  s.ctx.store.batch = (async (fn: Parameters<typeof real>[0]) => {
+    if (first) {
+      first = false;
+      await gate;
+    }
+    return real(fn);
+  }) as typeof real;
+  wrap(
+    s,
+    <WeekTaskForm cycleId="demo-cycle" week={4} defaultTacticId={tactic(s)} onDone={() => {}} />,
+  );
+  const box = document.querySelector<HTMLElement>('.week-task-form')!;
+  const input = within(box).getByLabelText('Bước mới');
+  await user.type(input, 'Bước A{Enter}');
+  await user.clear(input);
+  await user.type(input, 'Bước B{Enter}');
+  const group = within(box).getByRole('group', { name: 'Bước của tuần này' });
+  await waitFor(() =>
+    expect(within(group).getByRole('checkbox', { name: 'Bước B' })).toBeChecked(),
+  );
+  release();
+  await waitFor(() =>
+    expect(within(group).getByRole('checkbox', { name: 'Bước A' })).toBeChecked(),
+  );
+  expect(within(group).getByRole('checkbox', { name: 'Bước B' })).toBeChecked();
+});

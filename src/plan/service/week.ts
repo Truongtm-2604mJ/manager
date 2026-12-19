@@ -9,7 +9,6 @@ import type { PlanCtx } from './context';
 import { existing } from './context';
 import { REVIEW_WEEK } from './cycle';
 import { planIndex } from './index';
-import { formatSteps, parseSteps } from './steps';
 import { stepKey } from './step';
 
 export type WeekTaskDraft = Omit<WeekTask, 'id' | 'createdAt' | 'updatedAt'>;
@@ -119,22 +118,6 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
     }
   });
   return out;
-}
-
-/** Đánh dấu / bỏ đánh dấu một bước (FR-WEEK-03); trạng thái nằm trong chuỗi bước. */
-export async function toggleStep(
-  ctx: PlanCtx,
-  weekTaskId: string,
-  index: number,
-): Promise<WeekTask> {
-  const cur = ctx.store.get<WeekTask>('weekTasks', weekTaskId);
-  if (!cur) throw new AppError('record.not_found', `weekTasks/${weekTaskId}`);
-  const steps = parseSteps(cur.steps);
-  if (!Number.isInteger(index) || index < 0 || index >= steps.length) {
-    throw new AppError('plan.week.step_index', String(index));
-  }
-  steps[index] = { ...steps[index], done: !steps[index].done };
-  return ctx.store.put<WeekTask>('weekTasks', { ...cur, steps: formatSteps(steps) });
 }
 
 /** Xóa việc tuần cùng việc ngày con vào thùng rác; trả số con theo bảng để hiện và hoàn tác (FR-WEEK-02). */

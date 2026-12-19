@@ -6,11 +6,12 @@ import { canAddDayTask } from '../add-rules';
 import { TaskForm } from '../TaskForm';
 import { countDescendants } from '../../service/cascade';
 import type { Priority, Weekday, WeekTask } from '../../model/types';
-import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
-import { formatSteps, parseSteps } from '../../service/steps';
+import { deleteWeekTask, saveWeekTasks } from '../../service/week';
+import { findStep } from '../../service/step';
 import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import type { Progress } from '../../service/progress';
 import { ProgressTag } from '../ProgressTag';
+import { StepChecklist } from '../steps/StepChecklist';
 import { WeekStepPicker } from '../steps/StepPicker';
 import { usePlan } from '../plan-context';
 
@@ -125,7 +126,7 @@ function EditForm({
   );
 }
 
-/** Một việc tuần: các bước (đánh dấu, thêm, sửa, xóa), sửa và xóa kèm việc ngày. */
+/** Một việc tuần: các bước đã xếp (tích = tích bước gốc; ☑ đổi bước của tuần), sửa và xóa kèm việc ngày. */
 export function WeekTaskItem({
   wt,
   cycleName,
@@ -146,12 +147,10 @@ export function WeekTaskItem({
   const [editing, setEditing] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
-  const [editStep, setEditStep] = useState<number | null>(null);
-  const [stepDraft, setStepDraft] = useState('');
-  const [newStep, setNewStep] = useState('');
+  const [pick, setPick] = useState<string[]>(wt.steps);
   const guard = useRef(false);
-  const steps = parseSteps(wt.steps);
-  const done = steps.filter((s) => s.done).length;
+  const live = wt.steps.flatMap((n) => findStep(ctx, wt.tacticId, n) ?? []);
+  const done = live.filter((s) => s.done).length;
   const dayCount = countDescendants(ctx.store, 'weekTasks', wt.id).dayTasks ?? 0;
 
   const act = (action: () => Promise<void>): void => {
@@ -161,11 +160,6 @@ export function WeekTaskItem({
       guard.current = false;
     });
   };
-  const saveSteps = (next: ReturnType<typeof parseSteps>) =>
-    saveWeekTasks(ctx, [
-      { id: wt.id, tacticId: wt.tacticId, week: wt.week, steps: formatSteps(next) },
-    ]);
-
   return (
     <li class="week-task" data-testid={`week-task-${wt.id}`}>
       <div class="task-head">
@@ -188,11 +182,11 @@ export function WeekTaskItem({
         {editing ? null : (
           <IconButton
             icon="☑"
-            label={t('plan.week.editSteps')}
+            label={t('plan.step.editWeek')}
             pressed={stepsOpen}
             onClick={() => {
+              setPick(wt.steps);
               setStepsOpen(!stepsOpen);
-              setEditStep(null);
             }}
           />
         )}
@@ -200,98 +194,37 @@ export function WeekTaskItem({
       <p class="meta row-meta">
         <ProgressTag progress={progress} />
       </p>
-      {steps.length > 0 ? (
-        <p class="task-time">{t('plan.week.stepsDone', { done, total: steps.length })}</p>
+      {live.length > 0 ? (
+        <p class="task-time">{t('plan.week.stepsDone', { done, total: live.length })}</p>
       ) : null}
-      {steps.length > 0 ? (
-        <ul class="plain steps" aria-label={t('plan.week.stepsLabel', { name: wt.name })}>
-          {steps.map((s, i) => (
-            <li key={i} class="step">
-              {editStep === i ? (
-                <form
-                  class="field-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    act(async () => {
-                      if (stepDraft.trim()) {
-                        const next = steps.map((x, j) =>
-                          j === i ? { ...x, text: stepDraft.trim() } : x,
-                        );
-                        await saveSteps(next);
-                      }
-                      setEditStep(null);
-                    });
-                  }}
-                >
-                  <label class="field">
-                    {t('plan.week.editStep', { text: s.text })}
-                    <input value={stepDraft} onInput={(e) => setStepDraft(e.currentTarget.value)} />
-                  </label>
-                  <button type="submit" disabled={busy}>
-                    {t('plan.week.saveStep')}
-                  </button>
-                </form>
-              ) : (
-                <div class="field-row">
-                  <label class="check-row">
-                    <input
-                      type="checkbox"
-                      checked={s.done}
-                      onChange={() => act(async () => void (await toggleStep(ctx, wt.id, i)))}
-                    />
-                    {s.text}
-                  </label>
-                  {stepsOpen ? (
-                    <>
-                      <IconButton
-                        icon="✏️"
-                        label={t('plan.week.editStep', { text: s.text })}
-                        onClick={() => {
-                          setEditStep(i);
-                          setStepDraft(s.text);
-                        }}
-                      />
-                      <IconButton
-                        icon="🗑"
-                        tone="danger"
-                        label={t('plan.week.removeStep', { text: s.text })}
-                        onClick={() =>
-                          act(async () => void (await saveSteps(steps.filter((_, j) => j !== i))))
-                        }
-                      />
-                    </>
-                  ) : null}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <StepChecklist
+        tacticId={wt.tacticId}
+        names={wt.steps}
+        label={t('plan.week.stepsLabel', { name: wt.name })}
+      />
       {stepsOpen ? (
-        <form
-          class="field-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const text = newStep.trim();
-            if (!text) return;
-            act(async () => {
-              await saveSteps([...steps, { text, done: false }]);
-              setNewStep('');
-            });
-          }}
-        >
-          <label class="field">
-            {t('plan.week.newStep')}
-            <input
-              value={newStep}
-              aria-label={`${t('plan.week.newStep')}: ${wt.name}`}
-              onInput={(e) => setNewStep(e.currentTarget.value)}
-            />
-          </label>
-          <button type="submit" disabled={busy}>
-            {t('plan.week.addStep')}
-          </button>
-        </form>
+        <div class="step-edit-week">
+          <WeekStepPicker tacticId={wt.tacticId} week={wt.week} value={pick} onChange={setPick} />
+          <div class="field-row">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                act(async () => {
+                  await saveWeekTasks(ctx, [
+                    { id: wt.id, tacticId: wt.tacticId, week: wt.week, steps: pick },
+                  ]);
+                  setStepsOpen(false);
+                })
+              }
+            >
+              {t('plan.step.save')}
+            </button>
+            <button type="button" onClick={() => setStepsOpen(false)}>
+              {t('plan.settings.cancel')}
+            </button>
+          </div>
+        </div>
       ) : null}
       {addingDay ? (
         <TaskForm date={defaultDate} defaultWeekTaskId={wt.id} onDone={() => setAddingDay(false)} />

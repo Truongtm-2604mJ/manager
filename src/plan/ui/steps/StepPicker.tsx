@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import { saveStep, stepChoices, stepKey, type StepChoice } from '../../service/step';
 import { errorText } from '../errors';
@@ -109,6 +109,9 @@ export function WeekStepPicker({
   onChange(names: string[]): void;
 }) {
   const { ctx } = usePlan();
+  // Sau `await`, `value` của lần vẽ cũ đã lỗi thời: nối vào lựa chọn hiện tại.
+  const latest = useRef(value);
+  latest.current = value;
   if (!tacticId) return null;
   return (
     <StepPicker
@@ -118,7 +121,8 @@ export function WeekStepPicker({
       onChange={onChange}
       onAdd={async (name) => {
         const step = await saveStep(ctx, { tacticId, name });
-        onChange([...value, step.name]);
+        const cur = latest.current;
+        if (!cur.some((n) => stepKey(n) === stepKey(step.name))) onChange([...cur, step.name]);
       }}
     />
   );
