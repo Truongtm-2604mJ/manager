@@ -1042,6 +1042,14 @@ li > .tree {
   cursor: pointer;
   font-weight: 600;
 }
+.timeline-fold summary::before {
+  content: '▸';
+  margin-right: 6px;
+  color: var(--muted);
+}
+.timeline-fold[open] > summary::before {
+  content: '▾';
+}
 .tl {
   --on-work: #fff;
   --on-self: #000;

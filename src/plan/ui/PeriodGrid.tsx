@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import { t } from '../../core/i18n/i18n';
+import { lang, t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
 import type { Group } from '../model/types';
 
@@ -30,7 +30,8 @@ const pct = (n: number): number => Math.round(n);
 /** Số hiển thị: làm tròn, trừ khi làm tròn khiến số chạm ngưỡng mà nhóm vẫn chưa đạt thì cắt xuống một chữ số thập phân (vd. 84,6 so với 85 hiện 84,6, không phải 85). */
 function shown(g: PeriodGroup & { value: number }): string {
   const r = pct(g.value);
-  if (g.value < g.threshold && r >= g.threshold) return `${Math.floor(g.value * 10) / 10}`;
+  if (g.value < g.threshold && r >= g.threshold)
+    return (Math.floor(g.value * 10) / 10).toLocaleString(lang.value);
   return String(r);
 }
 const clamp = (n: number): number => Math.min(100, Math.max(0, n));
@@ -60,10 +61,28 @@ export function periodLabel(
   return parts.length ? `${title}, ${sub}: ${parts.join('; ')}` : `${title}, ${sub}`;
 }
 
-function Line({ g, finished, muted }: { g: PeriodGroup; finished: boolean; muted: boolean }) {
+function Line({
+  g,
+  finished,
+  muted,
+  compact,
+}: {
+  g: PeriodGroup;
+  finished: boolean;
+  muted: boolean;
+  compact: boolean;
+}) {
   if (g.value === null) return null;
   const value = clamp(g.value);
-  const status = g.value < g.threshold ? t('plan.week.notYet') : t('plan.week.passed');
+  const failed = g.value < g.threshold;
+  // Ô hẹp (7 cột): ✓ / ✗ thay chữ để không gãy dòng; chữ đầy đủ vẫn nằm trong nhãn của ô.
+  const status = compact
+    ? failed
+      ? '✗'
+      : '✓'
+    : failed
+      ? t('plan.week.notYet')
+      : t('plan.week.passed');
   return (
     <span class={`pg-line g-${g.group}${muted ? ' pg-muted' : ''}`}>
       <span class="pg-text">
@@ -88,7 +107,7 @@ function Line({ g, finished, muted }: { g: PeriodGroup; finished: boolean; muted
   );
 }
 
-function Cell({ c }: { c: PeriodCell }) {
+function Cell({ c, compact }: { c: PeriodCell; compact: boolean }) {
   const cls = [
     c.state === 'none' ? '' : c.state,
     c.future ? 'future' : '',
@@ -106,6 +125,7 @@ function Cell({ c }: { c: PeriodCell }) {
           g={g}
           finished={c.state !== 'none'}
           muted={c.muted?.includes(g.group) ?? false}
+          compact={compact}
         />
       ))}
     </>
@@ -158,7 +178,7 @@ export function PeriodGrid(p: {
         style={{ '--cols': String(p.columns) }}
       >
         {p.cells.map((c) => (
-          <Cell key={c.key} c={c} />
+          <Cell key={c.key} c={c} compact={p.columns === 7} />
         ))}
       </div>
       <p class="grid-legend">{p.legend}</p>

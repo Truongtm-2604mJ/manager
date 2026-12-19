@@ -131,7 +131,7 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
   const c = grid.getByRole('link', { name: 'Ô C' });
   expect(c.getAttribute('href')).toBe('#/plan/today/2026-06-01');
   expect(c.classList.contains('no')).toBe(true);
-  expect(c.textContent).toContain('Chưa đạt'); // màu luôn kèm chữ
+  expect(c.textContent).toContain('✗'); // 7 cột: màu luôn kèm dấu ✗ (chữ ở nhãn ô)
   expect(screen.getByText('Chú thích').className).toBe('grid-legend');
 });
 
@@ -155,7 +155,7 @@ test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,
   );
   const grid = within(screen.getByRole('group', { name: 'Lưới thử' }));
   const a = grid.getByRole('button', { name: 'Ô A' });
-  expect(a.textContent).toContain('84.6% Chưa đạt');
+  expect(a.textContent).toContain('84,6% Chưa đạt');
   expect(a.textContent).not.toMatch(/(^|\D)85%/);
   expect(grid.getByRole('button', { name: 'Ô B' }).textContent).toContain('85% Đạt');
 });
@@ -288,4 +288,29 @@ test('FR-CYC-01 tiêu đề danh sách chu kỳ là "Các chu kỳ 12 tuần"', 
   expect(await screen.findByRole('heading', { level: 1, name: 'Các chu kỳ 12 tuần' })).toBeTruthy();
   lang.value = 'en';
   expect(await screen.findByRole('heading', { level: 1, name: '12-week cycles' })).toBeTruthy();
+});
+
+test('FR-STAT-02 PeriodGrid 7 cột: ô hẹp hiện ✓ / ✗ thay chữ, nhãn ô vẫn có chữ', () => {
+  const g = (value: number): PeriodGroup => ({
+    group: 'work',
+    value,
+    threshold: 85,
+    name: 'Công ty',
+  });
+  render(
+    <PeriodGrid
+      columns={7}
+      caption="Dải thử"
+      legend="x"
+      cells={[
+        fake({ key: 'a', label: 'Ngày A, Chưa đạt', state: 'no', groups: [g(50)] }),
+        fake({ key: 'b', label: 'Ngày B, Đạt', state: 'ok', groups: [g(90)] }),
+      ]}
+    />,
+  );
+  const strip = within(screen.getByRole('group', { name: 'Dải thử' }));
+  const a = strip.getByRole('button', { name: 'Ngày A, Chưa đạt' });
+  expect(a.textContent).toContain('50% ✗');
+  expect(a.textContent).not.toContain('Chưa đạt');
+  expect(strip.getByRole('button', { name: 'Ngày B, Đạt' }).textContent).toContain('90% ✓');
 });
