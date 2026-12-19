@@ -870,47 +870,6 @@ button.link {
   gap: 2px;
   margin-bottom: 8px;
 }
-.score-table-wrap {
-  margin: 8px 0 16px;
-}
-.score-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.score-table caption {
-  text-align: left;
-  color: var(--muted);
-  padding-bottom: 4px;
-}
-.score-table th,
-.score-table td {
-  padding: 4px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: middle;
-}
-.score-table th:first-child {
-  width: 52px;
-  white-space: nowrap;
-}
-.score-table tr[aria-current='true'] th,
-.score-table tr[aria-current='true'] td {
-  border-bottom: 2px solid var(--accent);
-}
-.week-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  color: var(--accent);
-}
-.cap-text {
-  display: block;
-  font-size: 0.85em;
-  color: var(--fg);
-}
 .cap {
   position: relative;
   display: block;
@@ -967,51 +926,70 @@ li > .tree {
   max-width: 100%;
 }
 
-.week-grid {
+.period-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
   gap: 5px;
   margin: 8px 0;
 }
-.week-grid a {
+.period-grid a,
+.period-grid button {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
+  min-width: 0;
   min-height: 44px;
   padding: 5px 3px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
   color: var(--fg);
+  font: inherit;
   font-size: 12px;
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
 }
-.week-grid a.ok {
+.period-grid .ok {
   background: var(--grid-ok-bg);
 }
-.week-grid a.no {
+.period-grid .no {
   background: var(--grid-no-bg);
 }
-.week-grid a.future {
+.period-grid .future {
   background: var(--bg);
   border-style: dotted;
 }
-.week-grid a[aria-current] {
+.period-grid [aria-current],
+.period-grid [aria-pressed='true'] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.week-grid a.review {
+.period-grid .review {
   grid-column: 1 / -1;
   border-style: dashed;
 }
-.week-grid .gw {
+.pg-line {
+  width: 100%;
+  margin: 0;
+}
+.pg-line.g-work {
   color: var(--group-work-fg);
 }
-.week-grid .gs {
+.pg-line.g-self {
   color: var(--group-self-fg);
+}
+.pg-line.pg-muted {
+  color: var(--muted);
+}
+.pg-text {
+  display: block;
+}
+.period-grid .cap {
+  height: 6px;
+  margin: 2px 4px 0;
 }
 .grid-legend {
   color: var(--muted);
@@ -1027,9 +1005,15 @@ li > .tree {
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-.timeline-card h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
+.timeline-fold {
+  margin: 8px 0 12px;
+}
+.timeline-fold summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
 }
 .tl {
   --on-work: #fff;

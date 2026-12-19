@@ -1,0 +1,161 @@
+import type { JSX } from 'preact';
+import { t } from '../../core/i18n/i18n';
+import { navigate } from '../../core/ui/router';
+import type { Group } from '../model/types';
+
+export interface PeriodGroup {
+  group: Group;
+  value: number | null;
+  threshold: number;
+  /** Tên nhóm hiển thị, dùng cho tên truy cập của thanh. */
+  name?: string;
+}
+export interface PeriodCell {
+  key: string;
+  title: string;
+  sub: string;
+  groups: PeriodGroup[];
+  state: 'ok' | 'no' | 'none';
+  current: boolean;
+  future: boolean;
+  review?: boolean;
+  muted?: Group[];
+  href?: string;
+  selected?: boolean;
+  onSelect?: () => void;
+  label: string;
+}
+
+const pct = (n: number): number => Math.round(n);
+const clamp = (n: number): number => Math.min(100, Math.max(0, n));
+
+/** Màu ô: chỉ kỳ đã xong mới tô màu; có nhóm dưới ngưỡng → no; còn lại có điểm → ok. */
+export function periodState(groups: PeriodGroup[], finished: boolean): 'ok' | 'no' | 'none' {
+  if (!finished) return 'none';
+  if (groups.some((g) => g.value !== null && g.value < g.threshold)) return 'no';
+  return groups.some((g) => g.value !== null) ? 'ok' : 'none';
+}
+
+/** Tên truy cập đầy đủ của một ô: "Tuần 3, 14/12: Công ty 50%, Chưa đạt; ...". */
+export function periodLabel(
+  title: string,
+  sub: string,
+  groups: PeriodGroup[],
+  finished: boolean,
+): string {
+  const parts = groups
+    .filter((g) => g.value !== null)
+    .map((g) => {
+      const status = finished
+        ? `, ${g.value! < g.threshold ? t('plan.week.notYet') : t('plan.week.passed')}`
+        : '';
+      return `${g.name ?? ''} ${pct(g.value!)}%${status}`.trim();
+    });
+  return parts.length ? `${title}, ${sub}: ${parts.join('; ')}` : `${title}, ${sub}`;
+}
+
+function Line({ g, finished, muted }: { g: PeriodGroup; finished: boolean; muted: boolean }) {
+  if (g.value === null) return null;
+  const value = clamp(g.value);
+  const status = g.value < g.threshold ? t('plan.week.notYet') : t('plan.week.passed');
+  return (
+    <p class={`pg-line g-${g.group}${muted ? ' pg-muted' : ''}`}>
+      <span class="pg-text">
+        {pct(g.value)}%{finished ? ` ${status}` : ''}
+      </span>
+      <span
+        class="cap"
+        role="meter"
+        aria-label={t('plan.cycle.gridMeter', {
+          name: g.name ?? '',
+          percent: pct(g.value),
+          threshold: pct(g.threshold),
+        })}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct(g.value)}
+      >
+        <span class="cap-fill" style={{ width: `${value}%` }} />
+        <span class="cap-tick" style={{ left: `${clamp(g.threshold)}%` }} />
+      </span>
+    </p>
+  );
+}
+
+function Cell({ c }: { c: PeriodCell }) {
+  const cls = [
+    c.state === 'none' ? '' : c.state,
+    c.future ? 'future' : '',
+    c.review ? 'review' : '',
+  ]
+    .join(' ')
+    .trim();
+  const inner = (
+    <>
+      <strong>{c.title}</strong>
+      <span>{c.sub}</span>
+      {c.groups.map((g) => (
+        <Line
+          key={g.group}
+          g={g}
+          finished={c.state !== 'none'}
+          muted={c.muted?.includes(g.group) ?? false}
+        />
+      ))}
+    </>
+  );
+  const cur = c.current ? 'true' : undefined;
+  if (c.href !== undefined) {
+    const href = c.href;
+    return (
+      <a
+        href={`#${href}`}
+        class={cls}
+        aria-current={cur}
+        aria-label={c.label}
+        onClick={(e) => {
+          e.preventDefault();
+          navigate(href);
+        }}
+      >
+        {inner}
+      </a>
+    );
+  }
+  return (
+    <button
+      type="button"
+      class={cls}
+      aria-current={cur}
+      aria-label={c.label}
+      aria-pressed={c.onSelect ? (c.selected ?? false) : undefined}
+      onClick={c.onSelect}
+    >
+      {inner}
+    </button>
+  );
+}
+
+/** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô có điểm từng nhóm, thanh nhỏ và vạch ngưỡng. */
+export function PeriodGrid(p: {
+  cells: PeriodCell[];
+  columns: 4 | 7;
+  legend: string;
+  caption: string;
+}): JSX.Element {
+  return (
+    <>
+      <div
+        class="period-grid"
+        role="group"
+        aria-label={p.caption}
+        style={{ '--cols': String(p.columns) }}
+      >
+        {p.cells.map((c) => (
+          <Cell key={c.key} c={c} />
+        ))}
+      </div>
+      <p class="grid-legend">{p.legend}</p>
+    </>
+  );
+}

@@ -25,7 +25,7 @@ async function open(prep?: (ctx: Ctx) => Promise<void>, sample = true) {
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycle/demo-cycle');
-  const h = await screen.findByRole('heading', { level: 2, name: 'Sơ đồ 12 tuần' });
+  const h = await screen.findByText('Sơ đồ 12 tuần', { selector: 'summary' });
   const card = h.parentElement as HTMLElement;
   return { services, card };
 }
@@ -161,6 +161,6 @@ test('tiếng Anh', async () => {
   render(<App services={Promise.resolve(services)} />);
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycle/demo-cycle');
-  const h = await screen.findByRole('heading', { level: 2, name: '12-week timeline' });
+  const h = await screen.findByText('12-week timeline', { selector: 'summary' });
   expect((h.parentElement as HTMLElement).textContent).toContain('Each cell is a week.');
 });

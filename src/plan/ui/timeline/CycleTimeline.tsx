@@ -50,7 +50,6 @@ export function CycleTimeline({ cycle }: { cycle: Cycle }) {
 
   return (
     <section class="paper timeline-card">
-      <h2>{t('plan.cycle.timeline')}</h2>
       {rows.length === 0 ? (
         <p>{t('plan.cycle.timelineEmpty')}</p>
       ) : (

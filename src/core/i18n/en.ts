@@ -196,11 +196,9 @@ export const en: Messages = {
       gridReview: 'Week 13 · Review',
       gridLegend:
         '{work}: blue text · {self}: orange text · green: both passed · pink: a group missed',
-      weekCol: 'Week',
-      cell: '{percent}% · {status}',
       none: '—',
       legend: 'The vertical mark on each bar is the group pass threshold.',
-      barLabel: '{name}, week {week}: {text}, threshold {threshold}%',
+      gridMeter: '{name}: {percent}%, threshold {threshold}%',
       count: {
         goals: '{n} goals',
         blocks: '{n} time blocks',

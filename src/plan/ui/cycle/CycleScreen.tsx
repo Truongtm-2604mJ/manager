@@ -24,8 +24,7 @@ import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
-import { ScoreTable } from './ScoreTable';
-import { WeekGrid } from './WeekGrid';
+import { CycleScoreGrid } from './CycleScoreGrid';
 import { BackBar } from '../BackBar';
 import { InfoTip } from '../InfoTip';
 
@@ -336,9 +335,11 @@ export function CycleScreen({ id }: { id: string }) {
         <h2>{t('plan.cycle.scoreTitle')}</h2>
         <InfoTip title={t('plan.info.cycleScore.title')} text={t('plan.info.cycleScore.text')} />
       </div>
-      <WeekGrid cycle={cycle} />
-      <CycleTimeline cycle={cycle} />
-      <ScoreTable cycle={cycle} />
+      <CycleScoreGrid cycle={cycle} />
+      <details class="timeline-fold">
+        <summary>{t('plan.cycle.timeline')}</summary>
+        <CycleTimeline cycle={cycle} />
+      </details>
 
       {readOnly ? null : (
         <DeleteCycle

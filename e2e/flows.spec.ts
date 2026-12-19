@@ -407,7 +407,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await openWithSample(page);
     await page.goto('/#/plan/cycle/demo-cycle');
-    await expect(page.locator('.week-grid a').first()).toBeVisible();
+    await expect(page.locator('.period-grid a').first()).toBeVisible();
     const res = await page.evaluate(() => {
       const parse = (c: string): number[] => {
         const m = c.match(/[\d.]+/g)!.map(Number);
@@ -422,18 +422,18 @@ for (const scheme of ['light', 'dark'] as const) {
       };
       // Thêm một ô ok và một ô no mẫu để luôn đo được cả hai màu nền.
       const probe = document.createElement('div');
-      probe.className = 'week-grid';
+      probe.className = 'period-grid';
       probe.innerHTML = ['ok', 'no']
         .map(
           (k) =>
-            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><span><span class="gw">80%</span> <span class="gs">60%</span></span><span>Đạt</span></a>`,
+            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><p class="pg-line g-work">80% Đạt</p><p class="pg-line g-self">60% Đạt</p></a>`,
         )
         .join('');
       document.body.append(probe);
       const bad: string[] = [];
       const seen = new Set<string>();
       for (const a of Array.from(
-        document.querySelectorAll<HTMLElement>('.week-grid .ok, .week-grid .no'),
+        document.querySelectorAll<HTMLElement>('.period-grid .ok, .period-grid .no'),
       )) {
         const kind = a.classList.contains('ok') ? 'ok' : 'no';
         seen.add(kind);

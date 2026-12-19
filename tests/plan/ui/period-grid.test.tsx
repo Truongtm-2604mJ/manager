@@ -1,11 +1,17 @@
-import { render, screen } from '@testing-library/preact';
+import { render, screen, within } from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
 import { closeCycle, updateCycle } from '../../../src/plan/service/cycle';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import type { DayTask } from '../../../src/plan/model/types';
-import { cellState } from '../../../src/plan/ui/cycle/WeekGrid';
+import {
+  PeriodGrid,
+  periodState,
+  type PeriodCell,
+  type PeriodGroup,
+} from '../../../src/plan/ui/PeriodGrid';
 import { memoryServices } from '../../helpers/plan-app';
 
 const WED = new Date(2026, 5, 17, 9, 30, 0, 0); // thứ Tư 2026-06-17, tuần 3 của chu kỳ mẫu (bắt đầu 2026-06-01)
@@ -55,30 +61,122 @@ async function open(prep?: (ctx: Ctx) => Promise<void>, at: Date = WED) {
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   navigate('/plan/cycle/demo-cycle');
   await screen.findByRole('heading', { level: 2, name: 'Điểm 12 tuần' });
-  const grid = document.querySelector('.week-grid') as HTMLElement;
+  const grid = document.querySelector('.period-grid') as HTMLElement;
   return { services, grid, links: Array.from(grid.querySelectorAll('a')) };
 }
 
-const sc = (passed: boolean | null) => ({
-  planned: 0,
-  done: 0,
-  value: passed === null ? null : 50,
-  threshold: 70,
-  passed,
-});
-const row = (w: boolean | null, s: boolean | null) => ({ work: sc(w), self: sc(s) });
-
-test('FR-STAT-02 cellState: chỉ tuần đã xong mới tô màu', () => {
-  expect(cellState(row(true, false), 2, 3, false)).toBe('no');
-  expect(cellState(row(true, true), 2, 3, false)).toBe('ok');
-  expect(cellState(row(true, null), 2, 3, false)).toBe('ok');
-  expect(cellState(row(null, null), 2, 3, false)).toBe('none');
-  expect(cellState(row(false, false), 3, 3, false)).toBe('none'); // tuần hiện tại chưa xong
-  expect(cellState(row(false, true), 12, null, true)).toBe('no'); // chu kỳ đã đóng
-  expect(cellState(row(true, true), 5, null, false)).toBe('none');
+const pg = (value: number | null, threshold = 70): PeriodGroup => ({
+  group: 'work',
+  value,
+  threshold,
 });
 
-const cls = (a: HTMLElement) =>
+test('FR-STAT-02 periodState: chỉ kỳ đã xong mới tô màu', () => {
+  expect(periodState([pg(80), pg(70)], true)).toBe('ok'); // đúng ngưỡng là đạt
+  expect(periodState([pg(80), pg(69)], true)).toBe('no');
+  expect(periodState([pg(80), pg(null)], true)).toBe('ok');
+  expect(periodState([pg(null), pg(40)], true)).toBe('no');
+  expect(periodState([pg(null), pg(null)], true)).toBe('none');
+  expect(periodState([], true)).toBe('none');
+  expect(periodState([pg(10)], false)).toBe('none'); // chưa xong
+  expect(periodState([pg(90)], false)).toBe('none');
+});
+
+const fake = (over: Partial<PeriodCell> & { key: string }): PeriodCell => ({
+  title: 'T2',
+  sub: '1/6',
+  groups: [
+    { group: 'work', value: 80, threshold: 70, name: 'Công ty' },
+    { group: 'self', value: 40, threshold: 50, name: 'Cá nhân' },
+  ],
+  state: 'none',
+  current: false,
+  future: false,
+  label: 'Ô thử',
+  ...over,
+});
+
+test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted làm mờ nhóm, 7 cột', async () => {
+  const picked: string[] = [];
+  render(
+    <PeriodGrid
+      columns={7}
+      caption="Lưới thử"
+      legend="Chú thích"
+      cells={[
+        fake({ key: 'a', label: 'Ô A', selected: true, onSelect: () => picked.push('a') }),
+        fake({
+          key: 'b',
+          label: 'Ô B',
+          selected: false,
+          onSelect: () => picked.push('b'),
+          muted: ['self'],
+        }),
+        fake({ key: 'c', label: 'Ô C', state: 'no', href: '/plan/today/2026-06-01' }),
+      ]}
+    />,
+  );
+  const grid = within(screen.getByRole('group', { name: 'Lưới thử' }));
+  expect(screen.getByRole('group', { name: 'Lưới thử' }).style.getPropertyValue('--cols')).toBe(
+    '7',
+  );
+  const a = grid.getByRole('button', { name: 'Ô A' });
+  const b = grid.getByRole('button', { name: 'Ô B' });
+  expect(a.getAttribute('aria-pressed')).toBe('true');
+  expect(b.getAttribute('aria-pressed')).toBe('false');
+  await userEvent.click(b);
+  expect(picked).toEqual(['b']);
+  expect(b.querySelector('.g-work')?.classList.contains('pg-muted')).toBe(false);
+  expect(b.querySelector('.g-self')?.classList.contains('pg-muted')).toBe(true);
+  const c = grid.getByRole('link', { name: 'Ô C' });
+  expect(c.getAttribute('href')).toBe('#/plan/today/2026-06-01');
+  expect(c.classList.contains('no')).toBe(true);
+  expect(c.textContent).toContain('Chưa đạt'); // màu luôn kèm chữ
+  expect(screen.getByText('Chú thích').className).toBe('grid-legend');
+});
+
+test('FR-STAT-02 PeriodGrid: kỳ chưa xong chỉ hiện phần trăm, không có chữ Đạt / Chưa đạt', () => {
+  render(<PeriodGrid columns={4} caption="Lưới thử" legend="x" cells={[fake({ key: 'a' })]} />);
+  const cell = within(screen.getByRole('group', { name: 'Lưới thử' })).getByRole('button', {
+    name: 'Ô thử',
+  });
+  expect(cell.textContent).toContain('80%');
+  expect(cell.textContent).not.toMatch(/Đạt/);
+});
+
+test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ gì; thanh có aria-valuenow và vạch ở ngưỡng', () => {
+  render(
+    <PeriodGrid
+      columns={4}
+      caption="Lưới thử"
+      legend="x"
+      cells={[
+        fake({
+          key: 'a',
+          state: 'ok',
+          groups: [
+            { group: 'work', value: 83.4, threshold: 70, name: 'Công ty' },
+            { group: 'self', value: null, threshold: 50, name: 'Cá nhân' },
+          ],
+        }),
+      ]}
+    />,
+  );
+  const cell = within(screen.getByRole('group', { name: 'Lưới thử' })).getByRole('button', {
+    name: 'Ô thử',
+  });
+  expect(cell.querySelectorAll('.pg-line')).toHaveLength(1);
+  expect(cell.textContent).toContain('Đạt'); // đã xong (state ok) thì kèm chữ
+  expect(cell.textContent).not.toContain('·');
+  const meter = within(cell).getByRole('meter');
+  expect(meter.getAttribute('aria-valuenow')).toBe('83');
+  expect(meter.getAttribute('aria-valuemin')).toBe('0');
+  expect(meter.getAttribute('aria-valuemax')).toBe('100');
+  expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe('70%');
+  expect((meter.querySelector('.cap-fill') as HTMLElement).style.width).toBe('83.4%');
+});
+
+const cls = (a: Element) =>
   a.classList.contains('ok') ? 'ok' : a.classList.contains('no') ? 'no' : 'none';
 
 test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đạt, tuần 13 không chấm điểm', async () => {
@@ -90,6 +188,7 @@ test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đ�
     if (n === 13) return;
     expect(a.textContent).toContain(`Tuần ${n}`);
     expect(a.textContent).toMatch(/\d+\/\d+/);
+    expect(a.textContent).not.toContain('·');
     expect(a.classList.contains('future')).toBe(n > 3);
     expect(a.getAttribute('aria-current')).toBe(n === 3 ? 'true' : null);
   });
@@ -114,6 +213,13 @@ test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đ�
   expect(cls(review)).toBe('none');
   expect(grid.nextElementSibling?.className).toBe('grid-legend');
   expect(grid.nextElementSibling?.textContent).toMatch(/chữ xanh · .*: chữ cam · nền xanh lá/);
+  expect(grid.nextElementSibling?.textContent).toContain('Vạch đứng trên thanh là ngưỡng đạt');
+  // Thanh nhỏ: tuần 1 nhóm công việc 100%, vạch ở ngưỡng.
+  const meters = within(links[0]).getAllByRole('meter');
+  expect(meters[0].getAttribute('aria-valuenow')).toBe('100');
+  expect((meters[0].querySelector('.cap-tick') as HTMLElement).style.left).toMatch(
+    /^\d+(\.\d+)?%$/,
+  );
 });
 
 test('FR-STAT-02 chu kỳ đã đóng: mọi tuần 1–12 đã xong nên tô màu, không ô nào là hiện tại', async () => {

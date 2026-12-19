@@ -194,11 +194,9 @@ export const vi = {
       gridReview: 'Tuần 13 · Tổng kết',
       gridLegend:
         '{work}: chữ xanh · {self}: chữ cam · nền xanh lá: đạt cả hai · nền hồng: có nhóm chưa đạt',
-      weekCol: 'Tuần',
-      cell: '{percent}% · {status}',
       none: '—',
       legend: 'Vạch đứng trên thanh là ngưỡng đạt của nhóm.',
-      barLabel: '{name}, tuần {week}: {text}, ngưỡng {threshold}%',
+      gridMeter: '{name}: {percent}%, ngưỡng {threshold}%',
       count: {
         goals: '{n} mục tiêu',
         blocks: '{n} khối giờ',
