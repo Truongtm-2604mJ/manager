@@ -130,24 +130,28 @@ export function TodayScreen() {
                   key={task.id}
                   class={`task-row${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}
                 >
-                  <span class="task-time">
-                    {task.start}–{task.end}
-                  </span>
-                  <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                    {name}
-                  </button>
-                  {now ? <span class="badge">{t('plan.today.now')}</span> : null}
-                  {late ? <span class="badge">{t('plan.today.late')}</span> : null}
-                  {clash.has(task.id) ? (
-                    <span role="img" aria-label={t('plan.today.overlap')}>
-                      ⚠
+                  <div class="task-meta">
+                    <span class="task-time">
+                      {task.start}–{task.end}
                     </span>
-                  ) : null}
-                  <RatingControl
-                    value={task.percent ?? null}
-                    label={name}
-                    onRate={(p) => void rate(task.id, p)}
-                  />
+                    {now ? <span class="badge">{t('plan.today.now')}</span> : null}
+                    {late ? <span class="badge">{t('plan.today.late')}</span> : null}
+                    {clash.has(task.id) ? (
+                      <span role="img" aria-label={t('plan.today.overlap')}>
+                        ⚠
+                      </span>
+                    ) : null}
+                  </div>
+                  <div class="task-main">
+                    <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                      {name}
+                    </button>
+                    <RatingControl
+                      value={task.percent ?? null}
+                      label={name}
+                      onRate={(p) => void rate(task.id, p)}
+                    />
+                  </div>
                 </li>
               );
             }}

@@ -175,7 +175,7 @@ function Cell({ c, compact }: { c: PeriodCell; compact: boolean }) {
 /** Chú thích một dòng: bốn ô màu nhỏ, nửa trên / nửa dưới là nhóm nào; chữ đầy đủ nằm sau ⓘ. */
 export function GridLegend({ work, self }: { work: string; self: string }) {
   return (
-    <p class="grid-legend">
+    <div class="grid-legend">
       <span class="lg-swatches" aria-hidden="true">
         <i class="lg-sw tone-good" />
         <i class="lg-sw tone-warn" />
@@ -187,7 +187,7 @@ export function GridLegend({ work, self }: { work: string; self: string }) {
         title={t('plan.cycle.legendTitle')}
         text={`${t('plan.cycle.gridLegend', { work, self })}\n\n${t('plan.cycle.legend')}`}
       />
-    </p>
+    </div>
   );
 }
 

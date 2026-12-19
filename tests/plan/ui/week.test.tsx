@@ -9,6 +9,7 @@ import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
 import type { Cycle, DayTask, Goal, Tactic, WeekTask } from '../../../src/plan/model/types';
 import { loadSampleData } from '../../../src/plan/service/sample';
+import { chipDetail, chipShort } from '../../helpers/chips';
 import { memoryServices } from '../../helpers/plan-app';
 
 const now = () => new Date(2026, 5, 17, 9, 30);
@@ -45,8 +46,8 @@ test('FR-WEEK-05 danh sách theo ngày có việc ngày và việc tuần; đi�
   const score = screen.getByRole('group', { name: 'Điểm tuần' });
   const chips = within(score).getAllByRole('listitem');
   expect(chips).toHaveLength(2);
-  expect(chips[0]!.getAttribute('aria-label')).toMatch(/Đạt|Chưa đạt/);
-  expect(chips[0]!.textContent).toMatch(/^.+ \d+(,\d)?% [✓✗]$/);
+  expect(chipDetail(chips[0]!)).toMatch(/Đạt|Chưa đạt/);
+  expect(chipShort(chips[0]!)).toMatch(/^.+ \d+(,\d)?% [✓✗]$/);
   expect(await item('demo-wt-w1')).toBeInTheDocument();
 });
 
@@ -310,4 +311,14 @@ test('Việc tuần theo nhóm: khung Công ty trước Cá nhân, thẻ gọn, 
   name.focus();
   await user.keyboard('{Enter}');
   expect(within(li).getByRole('button', { name: 'Xóa' })).toBeInTheDocument();
+});
+
+test('Thẻ việc tuần: tên và ☑ cùng một hàng (.task-head), các bước nằm dưới', async () => {
+  await open('/plan/week/demo-cycle/3');
+  const li = await item('demo-wt-w1');
+  const name = within(li).getByRole('button', { name: 'Mẫu: Làm việc sâu' });
+  const steps = within(li).getByRole('button', { name: 'Sửa bước' });
+  expect(name.closest('.task-head')).not.toBeNull();
+  expect(name.closest('.task-head')).toBe(steps.closest('.task-head'));
+  expect(li.querySelector('.task-head')!.nextElementSibling).not.toBe(steps.parentElement);
 });

@@ -99,6 +99,8 @@ test('Việc ngày: dòng không còn ✏️ 🗑, tên mở sửa, xóa nằm t
   const row = within(list).getAllByRole('listitem')[0];
   expect(within(row).queryByRole('button', { name: 'Sửa' })).toBeNull();
   expect(within(row).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  expect(within(row).queryByText('✏️')).toBeNull();
+  expect(within(row).queryByText('🗑')).toBeNull();
   await userEvent.click(within(row).getByRole('button', { name: /^Mẫu: / }));
   const del = within(row).getByRole('button', { name: 'Xóa' });
   expect(del).toHaveClass('danger');
@@ -160,6 +162,8 @@ test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ �
   const item = steps.closest('li') as HTMLElement;
   expect(within(item).queryByRole('button', { name: 'Sửa' })).toBeNull();
   expect(within(item).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  expect(within(item).queryByText('✏️')).toBeNull();
+  expect(within(item).queryByText('🗑')).toBeNull();
   await userEvent.click(steps);
   await waitFor(() => expect(steps).toHaveAttribute('aria-pressed', 'true'));
 });

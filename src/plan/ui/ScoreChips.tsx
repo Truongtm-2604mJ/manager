@@ -16,15 +16,22 @@ export function ScoreChips({ items }: { items: ScoreChip[] }) {
   return (
     <ul class="score-chips plain">
       {items.map((c) => (
-        <li key={c.group} class={`chip g-${c.group}`} aria-label={c.detail}>
-          {c.value === null ? (
-            <>{t('plan.today.chipNone', { name: c.name })}</>
-          ) : (
-            <>
-              {c.name} {shown({ group: c.group, value: c.value, threshold: c.threshold })}%{' '}
-              {c.value < c.threshold ? '✗' : '✓'}
-            </>
-          )}
+        <li key={c.group} class={`chip g-${c.group}`}>
+          <span class="chip-short" aria-hidden="true">
+            {c.value === null ? (
+              <span class="chip-name">{t('plan.today.chipNone', { name: c.name })}</span>
+            ) : (
+              <>
+                <span class="chip-name">{c.name}</span>
+                <span class="chip-val">
+                  {' '}
+                  {shown({ group: c.group, value: c.value, threshold: c.threshold })}%{' '}
+                  {c.value < c.threshold ? '✗' : '✓'}
+                </span>
+              </>
+            )}
+          </span>
+          <span class="sr-only">{c.detail}</span>
         </li>
       ))}
     </ul>

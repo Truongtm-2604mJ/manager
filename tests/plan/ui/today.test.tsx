@@ -10,6 +10,7 @@ import { completeDayReview } from '../../../src/plan/service/review';
 import { saveDayTask } from '../../../src/plan/service/day';
 import { saveSettings } from '../../../src/plan/store';
 import { dateLabel } from '../../../src/plan/ui/DateHeader';
+import { chipDetail, chipShort } from '../../helpers/chips';
 import { memoryServices } from '../../helpers/plan-app';
 
 const at =
@@ -46,8 +47,9 @@ test('FR-DAY-05 Hôm nay liệt kê việc theo giờ, làm nổi bật việc �
   expect(rows[0]).toHaveClass('is-now');
   expect(rows[1]).not.toHaveClass('is-now');
   const score = screen.getByRole('group', { name: 'Điểm ngày' });
-  expect(within(score).getByText(/Nghề/)).toBeInTheDocument();
-  expect(within(score).getByText(/Mình/)).toBeInTheDocument();
+  const chips = within(score).getAllByRole('listitem');
+  expect(chipShort(chips[0]!)).toMatch(/^Nghề /);
+  expect(chipShort(chips[1]!)).toMatch(/^Mình /);
   expect(screen.getByText(/Tuần 3/)).toBeInTheDocument();
 });
 
@@ -80,8 +82,7 @@ test('FR-REV-01 chỉ việc 100% tính là xong; nhóm không có việc hiện
   const { ctx } = await open();
   const score = screen.getByRole('group', { name: 'Điểm ngày' });
   // Nhóm Công việc có 1 việc, Bản thân có 1 việc; chưa việc nào xong.
-  const detail = (i: number) =>
-    within(score).getAllByRole('listitem')[i]!.getAttribute('aria-label');
+  const detail = (i: number) => chipDetail(within(score).getAllByRole('listitem')[i]!);
   expect(within(score).getAllByRole('listitem')).toHaveLength(2);
   expect(detail(0)).toMatch(/0\/1/);
   expect(detail(1)).toMatch(/0\/1/);
@@ -92,13 +93,14 @@ test('FR-REV-01 chỉ việc 100% tính là xong; nhóm không có việc hiện
   await userEvent.click(screen.getAllByRole('button', { name: /Đánh giá/ })[0]);
   await userEvent.click(screen.getByRole('button', { name: '100%' }));
   expect(detail(0)).toMatch(/1\/1/);
-  expect(within(score).getAllByRole('listitem')[0]).toHaveTextContent(/100% ✓$/);
+  expect(chipShort(within(score).getAllByRole('listitem')[0]!)).toMatch(/100% ✓$/);
+  expect(within(score).getAllByRole('listitem')[0]).not.toHaveAttribute('aria-label');
   await ctx.store.trash('dayTasks', 'demo-dt-2');
   await act(async () => undefined);
   // Nhóm không có việc: «Tên —», không bao giờ «0% ✗».
   const none = within(score).getAllByRole('listitem')[1]!;
-  expect(none).toHaveTextContent(/ —$/);
-  expect(none.textContent).not.toMatch(/%|✗/);
+  expect(chipShort(none)).toMatch(/ —$/);
+  expect(chipShort(none)).not.toMatch(/%|✗/);
 });
 
 test('FR-DAY-04 hai việc trùng giờ cùng có dấu cảnh báo', async () => {
@@ -341,4 +343,13 @@ test('FR-CYC-05 hai chu kỳ chạy song song: Hôm nay ghi tên và tuần củ
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   const sub = h1().parentElement!.querySelector('p')!;
   expect(sub).toHaveTextContent(`Hôm nay · ${demo.name}: Tuần 3/12 · Chu kỳ hai: Tuần 3/12`);
+});
+
+test('Hôm nay: tên việc và nút đánh giá cùng một hàng (.task-main)', async () => {
+  await open();
+  const row = screen.getAllByRole('listitem').find((i) => i.classList.contains('task-row'))!;
+  const name = within(row).getByRole('button', { name: /^Mẫu: / });
+  const rate = within(row).getByRole('button', { name: /Đánh giá/ });
+  expect(name.parentElement).toHaveClass('task-main');
+  expect(rate.parentElement).toBe(name.parentElement);
 });

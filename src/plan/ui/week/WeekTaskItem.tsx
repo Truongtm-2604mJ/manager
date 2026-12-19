@@ -152,12 +152,25 @@ export function WeekTaskItem({
 
   return (
     <li class="week-task" data-testid={`week-task-${wt.id}`}>
-      <h3>
-        <button type="button" class="task-name" onClick={() => setEditing(true)}>
-          {wt.name}
-        </button>
-        {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
-      </h3>
+      <div class="task-head">
+        <h3>
+          <button type="button" class="task-name" onClick={() => setEditing(true)}>
+            {wt.name}
+          </button>
+          {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
+        </h3>
+        {editing ? null : (
+          <IconButton
+            icon="☑"
+            label={t('plan.week.editSteps')}
+            pressed={stepsOpen}
+            onClick={() => {
+              setStepsOpen(!stepsOpen);
+              setEditStep(null);
+            }}
+          />
+        )}
+      </div>
       {steps.length > 0 ? (
         <p class="task-time">{t('plan.week.stepsDone', { done, total: steps.length })}</p>
       ) : null}
@@ -263,19 +276,7 @@ export function WeekTaskItem({
             })
           }
         />
-      ) : (
-        <div class="field-row">
-          <IconButton
-            icon="☑"
-            label={t('plan.week.editSteps')}
-            pressed={stepsOpen}
-            onClick={() => {
-              setStepsOpen(!stepsOpen);
-              setEditStep(null);
-            }}
-          />
-        </div>
-      )}
+      ) : null}
       <NoticeView notice={notice} />
     </li>
   );

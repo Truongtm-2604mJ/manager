@@ -437,7 +437,6 @@ export const en: Messages = {
       savedCount: 'Saved {count} tasks.',
       planned: 'Planned',
       nonePlanned: 'No tasks on this day yet.',
-      edit: 'Edit',
       addByHand: 'Add by hand',
       add: 'Add task',
       weekTask: 'Week task',
@@ -626,7 +625,7 @@ export const en: Messages = {
       ok: 'Got it',
       score: {
         title: 'How the score works',
-        text: "The {group} score = day tasks rated exactly 100% divided by day tasks planned.\n\nOnly 100% counts as done. 25%, 50% and 75% don't count yet.",
+        text: "The score of each group = day tasks rated exactly 100% divided by day tasks planned.\n\nOnly 100% counts as done. 25%, 50% and 75% don't count yet.",
         threshold: 'The pass mark for {name} is {threshold}%.',
       },
       cycleScore: {

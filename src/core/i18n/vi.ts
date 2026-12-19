@@ -434,7 +434,6 @@ export const vi = {
       savedCount: 'Đã lưu {count} việc.',
       planned: 'Đã lên kế hoạch',
       nonePlanned: 'Ngày này chưa có việc nào.',
-      edit: 'Sửa',
       addByHand: 'Thêm tay',
       add: 'Thêm việc',
       weekTask: 'Việc tuần',
@@ -622,7 +621,7 @@ export const vi = {
       ok: 'Đã hiểu',
       score: {
         title: 'Cách tính điểm',
-        text: 'Điểm nhóm {group} = số việc ngày được đánh giá đúng 100% chia cho số việc ngày đã lên kế hoạch.\n\nChỉ đánh giá 100% mới tính là xong. 25%, 50%, 75% chưa tính.',
+        text: 'Điểm mỗi nhóm = số việc ngày được đánh giá đúng 100% chia cho số việc ngày đã lên kế hoạch.\n\nChỉ đánh giá 100% mới tính là xong. 25%, 50%, 75% chưa tính.',
         threshold: 'Ngưỡng đạt của nhóm {name} là {threshold}%.',
       },
       cycleScore: {

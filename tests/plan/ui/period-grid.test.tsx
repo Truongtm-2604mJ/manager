@@ -134,7 +134,7 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
   expect(c.classList.contains('no')).toBe(true);
   expect(c.textContent).toContain('✗'); // 7 cột: màu luôn kèm dấu ✗ (chữ ở nhãn ô)
   const legend = screen.getByText(/^trên: Công ty · dưới: Cá nhân$/).closest('.grid-legend')!;
-  expect(legend.tagName).toBe('P');
+  expect(legend.tagName).toBe('DIV');
 });
 
 test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,6 so với ngưỡng 85)', () => {

@@ -753,3 +753,20 @@ test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ng
   await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
   await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
 });
+
+test('NFR-USE-03 tên nhóm dài (30 ký tự) ở 360 px: Hôm nay và Tuần không tràn ngang', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/settings');
+  await page.getByLabel('Tên nhóm công việc').fill('Công ty rất rất dài tên nhóm số 1');
+  await page.getByLabel('Tên nhóm bản thân').fill('Cá nhân rất rất dài tên nhóm số 2');
+  for (const path of ['#/plan/today', '#/plan/week']) {
+    await page.goto('/' + path);
+    await expect(page.locator('.score-bar .chip')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+});

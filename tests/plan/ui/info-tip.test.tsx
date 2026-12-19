@@ -146,7 +146,7 @@ test('Hôm nay: ⓘ giải thích điểm, không có đoạn ngưỡng', async 
   const tip = within(bar).getByRole('button', { name: 'Giải thích: Cách tính điểm' });
   await userEvent.click(tip);
   const dlg = within(bar).getByRole('dialog', { name: 'Cách tính điểm' });
-  expect(within(dlg).getByText(/^Điểm nhóm .+ = số việc ngày/)).toBeInTheDocument();
+  expect(within(dlg).getByText(/^Điểm mỗi nhóm = số việc ngày/)).toBeInTheDocument();
   expect(within(dlg).queryByText(/Ngưỡng đạt của nhóm/)).toBeNull();
 });
 

@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
+import { chipDetail, chipShort } from '../../helpers/chips';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
@@ -33,8 +34,8 @@ test('FR-REV-03 tổng kết tuần lưu bốn ô và điểm tuần có kết l
   const { ctx } = await open(3);
   const chips = within(screen.getByRole('group', { name: 'Điểm tuần' })).getAllByRole('listitem');
   expect(chips).toHaveLength(2);
-  expect(chips[0]!.textContent).toMatch(/[✓✗]$/);
-  expect(chips[0]!.getAttribute('aria-label')).toMatch(/Đạt|Chưa đạt/);
+  expect(chipShort(chips[0]!)).toMatch(/[✓✗]$/);
+  expect(chipDetail(chips[0]!)).toMatch(/Đạt|Chưa đạt/);
   await userEvent.type(screen.getByLabelText('Điều làm tốt'), 'Đều đặn');
   await userEvent.type(screen.getByLabelText('Trở ngại'), 'Họp nhiều');
   await userEvent.type(screen.getByLabelText('Điều chỉnh'), 'Chặn lịch');

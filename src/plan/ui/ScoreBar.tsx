@@ -46,7 +46,7 @@ export function ScoreBar({
   });
   // Một ⓘ cho cả hai nhóm: cách tính, rồi (điểm tuần) ngưỡng từng nhóm.
   const text = [
-    t('plan.info.score.text', { group: `${names.work} / ${names.self}` }),
+    t('plan.info.score.text'),
     ...GROUPS.flatMap((g) => {
       const s = score[g];
       return 'threshold' in s

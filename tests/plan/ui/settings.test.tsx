@@ -11,6 +11,7 @@ import type { RunnerState, SyncRunner } from '../../../src/core/sync/runner';
 import { navigate } from '../../../src/core/ui/router';
 import { clearSampleData, hasSampleData, loadSampleData } from '../../../src/plan/service/sample';
 import { getSettings, PLAN_DB_STORES } from '../../../src/plan/store';
+import { chipShort } from '../../helpers/chips';
 import { memoryServices } from '../../helpers/plan-app';
 
 const now = () => new Date(2026, 5, 17, 9, 30);
@@ -296,7 +297,7 @@ test('FR-SET-02 đổi tên nhóm thì Hôm nay hiện tên mới', async () => 
   expect(getSettings(ctx.store).groupNames.work).toBe('Sự nghiệp');
   await act(async () => navigate('/plan/today'));
   const score = await screen.findByRole('group', { name: 'Điểm ngày' });
-  expect(within(score).getByText(/^Sự nghiệp /)).toBeInTheDocument();
+  expect(chipShort(within(score).getAllByRole('listitem')[0]!)).toMatch(/^Sự nghiệp /);
 });
 
 test('FR-SET-03 đổi ngưỡng đạt từng nhóm', async () => {
