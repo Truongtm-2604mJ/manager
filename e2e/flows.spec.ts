@@ -348,7 +348,11 @@ for (const scheme of ['light', 'dark'] as const) {
     );
     expect(today.groups).toEqual(['self', 'work']);
     expect(today.bad).toEqual([]);
-    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge, .chip');
+    const week = await check(
+      '#/plan/week',
+      '.group-name, .task-group, .task-time, .badge, .chip, .progress-tag',
+    );
+    await expect(page.locator('.progress-tag').first()).toBeVisible();
     expect(week.groups).toEqual(['self', 'work']);
     expect(week.bad).toEqual([]);
 

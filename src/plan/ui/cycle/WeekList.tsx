@@ -5,10 +5,12 @@ import { REVIEW_WEEK } from '../../model/weeks';
 import { settings } from '../../service/context';
 import { cycleStatus, weekOf } from '../../service/cycle';
 import { planIndex } from '../../service/index';
+import { progressIndex } from '../../service/progress';
 import { isDayDone, weekTable } from '../../service/score';
 import { parseSteps } from '../../service/steps';
 import { navigate } from '../../../core/ui/router';
 import { GroupFrames } from '../GroupFrames';
+import { ProgressTag } from '../ProgressTag';
 import { usePlan } from '../plan-context';
 import { ScoreChips, type ScoreChip } from '../ScoreChips';
 import { useToday } from '../use-today';
@@ -30,6 +32,7 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
   const current = cycleStatus(cycle, today, false) === 'closed' ? null : weekOf(cycle, today);
   const table = weekTable(ctx, cycle.id);
   const dayTasks = ctx.store.all<DayTask>('dayTasks');
+  const prog = progressIndex(ctx);
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -128,7 +131,8 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
                     <span class="sr-only">
                       {' '}
                       {t(done ? 'plan.cycle.weekTaskDone' : 'plan.cycle.weekTaskOpen')}
-                    </span>
+                    </span>{' '}
+                    <ProgressTag progress={prog.of('weekTasks', wt.id)} />
                   </li>
                 )}
               />

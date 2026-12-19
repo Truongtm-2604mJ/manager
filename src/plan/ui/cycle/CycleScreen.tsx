@@ -15,10 +15,12 @@ import {
   reopenCycle,
   updateCycle,
 } from '../../service/cycle';
+import { progressIndex } from '../../service/progress';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
 import { IconButton, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
+import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
@@ -219,6 +221,7 @@ export function CycleScreen({ id }: { id: string }) {
   const readOnly = isReadOnly(cycle);
   const status = cycleStatus(cycle, today, false);
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
+  const prog = progressIndex(ctx);
 
   return (
     <section class="cycle">
@@ -325,7 +328,8 @@ export function CycleScreen({ id }: { id: string }) {
                 <ul class="plain">
                   {list.map((x) => (
                     <li key={x.id}>
-                      <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                      <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>{' '}
+                      <ProgressTag progress={prog.of('goals', x.id)} />
                     </li>
                   ))}
                 </ul>

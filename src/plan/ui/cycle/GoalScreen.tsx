@@ -11,9 +11,11 @@ import {
   setGoalAchieved,
   setGoalCurrent,
 } from '../../service/goal';
+import { progressIndex } from '../../service/progress';
 import { ChainNav } from '../ChainNav';
 import { AddText, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
+import { ProgressTag } from '../ProgressTag';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { GoalForm } from './GoalForm';
@@ -190,6 +192,7 @@ export function GoalScreen({ id }: { id: string }) {
     ? ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
     : undefined;
   const tactics = ctx.store.all<Tactic>('tactics').filter((x) => x.goalId === id);
+  const prog = progressIndex(ctx);
   const { start, current, target, unit } = goal;
   const dash = (n: number | null): string => (n === null ? '—' : String(n));
 
@@ -237,6 +240,9 @@ export function GoalScreen({ id }: { id: string }) {
                 unit,
               })}
             </p>
+            <p>
+              <ProgressTag progress={prog.of('goals', id)} />
+            </p>
             <ProgressBar goal={goal} />
             {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
           </div>
@@ -279,7 +285,8 @@ export function GoalScreen({ id }: { id: string }) {
               <li key={x.id}>
                 <Link to={`/plan/tactic/${x.id}`}>
                   {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
-                </Link>
+                </Link>{' '}
+                <ProgressTag progress={prog.of('tactics', x.id)} />
               </li>
             ))}
           </ul>

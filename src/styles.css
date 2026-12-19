@@ -1866,3 +1866,31 @@ button.ib[aria-pressed='true'] {
   gap: 8px;
   margin-left: auto;
 }
+
+/* Nhãn tiến độ gọn: chữ + thanh mảnh, nằm cuối dòng (không chỉ bằng màu). */
+.progress-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.progress-bar {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 4px;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p, 0%);
+  background: var(--accent);
+}

@@ -10,6 +10,7 @@ import { dayAgenda } from '../../service/day';
 import { restoreCascade } from '../../service/cascade';
 import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
+import { progressIndex } from '../../service/progress';
 import { weekScore } from '../../service/score';
 import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
@@ -172,6 +173,7 @@ function ListView({
   const from = start as Ymd;
   const several = cycles.length > 1;
   const idx = planIndex(ctx.store);
+  const prog = progressIndex(ctx);
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -199,6 +201,7 @@ function ListView({
               <WeekTaskItem
                 key={wt.id}
                 wt={wt}
+                progress={prog.of('weekTasks', wt.id)}
                 cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
                 onDeleted={onDeleted}
               />

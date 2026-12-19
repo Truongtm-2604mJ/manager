@@ -36,6 +36,9 @@ export const vi = {
       weekTask: 'Việc tuần',
       dayTask: 'Việc ngày',
     },
+    progress: {
+      tag: 'Tiến độ {percent}%',
+    },
     week: {
       title: 'Tuần',
       prev: 'Tuần trước',
@@ -346,7 +349,7 @@ export const vi = {
     tactic: {
       title: 'Nhiệm vụ 12 tuần',
       name: 'Tên nhiệm vụ',
-      desc: 'Mô tả',
+      desc: 'Hoạt động',
       kind: 'Loại',
       kindHabit: 'Thói quen',
       kindWeekly: 'Theo tuần',
@@ -650,7 +653,7 @@ export const vi = {
     },
     task: {
       close: 'Đóng',
-      desc: 'Mô tả',
+      desc: 'Hoạt động',
       comment: 'Nhận xét',
       start: 'Bắt đầu',
       end: 'Kết thúc',

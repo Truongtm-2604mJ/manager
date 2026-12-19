@@ -15,6 +15,8 @@ import { deleteLongGoal, saveLongGoal } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { ChainNav } from '../ChainNav';
 import { Link, NoticeView, useRun } from '../common';
+import { progressIndex } from '../../service/progress';
+import { ProgressTag } from '../ProgressTag';
 import { ProgressBar } from '../cycle/GoalScreen';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
@@ -313,6 +315,7 @@ export function LongGoalScreen({ id }: { id: string }) {
   const parent = lg.parentId ? ctx.store.get<LongGoal>('longGoals', lg.parentId) : undefined;
   const kids = ctx.store.all<LongGoal>('longGoals').filter((g) => g.parentId === id);
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.longGoalId === id);
+  const prog = progressIndex(ctx);
 
   return (
     <section class="longgoal">
@@ -337,6 +340,9 @@ export function LongGoalScreen({ id }: { id: string }) {
           />
         ) : (
           <div>
+            <p>
+              <ProgressTag progress={prog.of('longGoals', id)} />
+            </p>
             {lg.why ? <p>{lg.why}</p> : null}
             {parent ? (
               <p>
@@ -359,7 +365,8 @@ export function LongGoalScreen({ id }: { id: string }) {
           <ul class="plain">
             {kids.map((k) => (
               <li key={k.id}>
-                <Link to={`/plan/longgoal/${k.id}`}>{k.name}</Link>
+                <Link to={`/plan/longgoal/${k.id}`}>{k.name}</Link>{' '}
+                <ProgressTag progress={prog.of('longGoals', k.id)} />
               </li>
             ))}
           </ul>
@@ -377,7 +384,8 @@ export function LongGoalScreen({ id }: { id: string }) {
               return (
                 <li key={g.id}>
                   <Link to={`/plan/goal/${g.id}`}>{g.name}</Link>
-                  {cycle ? <small class="task-time"> · {cycle.name}</small> : null}
+                  {cycle ? <small class="task-time"> · {cycle.name}</small> : null}{' '}
+                  <ProgressTag progress={prog.of('goals', g.id)} />
                   <ProgressBar goal={g} />
                 </li>
               );

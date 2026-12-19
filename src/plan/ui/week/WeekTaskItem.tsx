@@ -5,6 +5,8 @@ import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
 import { formatSteps, parseSteps } from '../../service/steps';
 import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
+import type { Progress } from '../../service/progress';
+import { ProgressTag } from '../ProgressTag';
 import { usePlan } from '../plan-context';
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -119,9 +121,11 @@ function EditForm({
 export function WeekTaskItem({
   wt,
   cycleName,
+  progress,
   onDeleted,
 }: {
   wt: WeekTask;
+  progress: Progress;
   /** Chỉ có khi nhiều chu kỳ cùng hiện (FR-CYC-05). */
   cycleName?: string;
   onDeleted(wt: WeekTask, counts: Record<string, number>): void;
@@ -159,6 +163,7 @@ export function WeekTaskItem({
           </button>
           {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
         </h3>
+        <ProgressTag progress={progress} />
         {editing ? null : (
           <IconButton
             icon="☑"

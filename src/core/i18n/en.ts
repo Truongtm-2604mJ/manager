@@ -38,6 +38,9 @@ export const en: Messages = {
       weekTask: 'Week task',
       dayTask: 'Day task',
     },
+    progress: {
+      tag: 'Progress {percent}%',
+    },
     week: {
       title: 'Week',
       prev: 'Previous week',
@@ -349,7 +352,7 @@ export const en: Messages = {
     tactic: {
       title: '12-week tactic',
       name: 'Tactic name',
-      desc: 'Description',
+      desc: 'Activity',
       kind: 'Type',
       kindHabit: 'Habit',
       kindWeekly: 'Weekly',
@@ -654,7 +657,7 @@ export const en: Messages = {
     },
     task: {
       close: 'Close',
-      desc: 'Description',
+      desc: 'Activity',
       comment: 'Comment',
       start: 'Start',
       end: 'End',

@@ -5,7 +5,9 @@ import { restoreCascade } from '../../service/cascade';
 import { settings } from '../../service/context';
 import { deleteTactic, setTacticActive } from '../../service/tactic';
 import { ChainNav } from '../ChainNav';
+import { progressIndex } from '../../service/progress';
 import { Link, NoticeView, useRun } from '../common';
+import { ProgressTag } from '../ProgressTag';
 import { usePlan } from '../plan-context';
 import { DAY_KEYS } from '../week/WeekTaskItem';
 import { CascadeDelete } from './CascadeDelete';
@@ -106,6 +108,9 @@ export function TacticScreen({ id }: { id: string }) {
           />
         ) : (
           <div>
+            <p>
+              <ProgressTag progress={progressIndex(ctx).of('tactics', id)} />
+            </p>
             {tactic.desc ? <p>{tactic.desc}</p> : null}
             <ul class="plain">
               <li>
