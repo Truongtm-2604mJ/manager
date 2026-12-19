@@ -127,7 +127,6 @@ export const vi = {
     },
     cycle: {
       edit: 'Sửa chu kỳ',
-      thresholds: 'Ngưỡng đạt: {work} {pW}% · {self} {pS}%',
       title: 'Các chu kỳ 12 tuần',
       add: 'Thêm chu kỳ',
       empty: 'Chưa có chu kỳ nào. Hãy thêm chu kỳ đầu tiên.',
@@ -295,7 +294,7 @@ export const vi = {
     },
     goal: {
       title: 'Mục tiêu',
-      add: 'Thêm mục tiêu',
+      addIn: 'Thêm mục tiêu {group}',
       group: 'Nhóm',
       name: 'Tên mục tiêu',
       why: 'Vì sao',

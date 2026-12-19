@@ -538,7 +538,7 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm mục tiêu', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Thêm mục tiêu Công ty', exact: true }).click();
   await page.getByLabel('Tên mục tiêu').fill('Mục tiêu thử');
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);

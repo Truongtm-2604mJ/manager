@@ -66,18 +66,17 @@ test('Tuần: bốn thẻ (đầu tuần, sơ đồ tuần, việc tuần, khố
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });
 
-test('Chu kỳ: bốn thẻ (tóm tắt, mục tiêu, điểm + sơ đồ, xóa)', async () => {
+test('Chu kỳ: ba thẻ (tóm tắt, mục tiêu, điểm + sơ đồ)', async () => {
   const { ctx } = await open('/plan/today');
   const id = ctx.store.all<Cycle>('cycles')[0].id;
   navigate(`/plan/cycle/${id}`);
   const h2 = await screen.findByRole('heading', { level: 2, name: 'Mục tiêu' });
   const root = h2.closest('section.cycle') as HTMLElement;
   const list = cards(root);
-  expect(list).toHaveLength(4);
-  expect(within(list[0]).getByRole('button', { name: 'Sửa chu kỳ' })).toBeInTheDocument();
+  expect(list).toHaveLength(3);
+  expect(within(root).getByRole('button', { name: 'Sửa chu kỳ' })).toBeInTheDocument();
   expect(within(list[1]).getByRole('heading', { level: 2, name: 'Mục tiêu' })).toBeInTheDocument();
   expect(within(list[2]).getByText('Sơ đồ 12 tuần')).toBeInTheDocument();
-  expect(within(list[3]).getByRole('button', { name: /Xóa chu kỳ/ })).toBeInTheDocument();
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });

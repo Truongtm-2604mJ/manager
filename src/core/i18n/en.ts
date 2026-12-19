@@ -129,7 +129,6 @@ export const en: Messages = {
     },
     cycle: {
       edit: 'Edit cycle',
-      thresholds: 'Pass thresholds: {work} {pW}% · {self} {pS}%',
       title: '12-week cycles',
       add: 'Add cycle',
       empty: 'No cycles yet. Add your first cycle.',
@@ -297,7 +296,7 @@ export const en: Messages = {
     },
     goal: {
       title: 'Goal',
-      add: 'Add goal',
+      addIn: 'Add goal to {group}',
       group: 'Group',
       name: 'Goal name',
       why: 'Why',
