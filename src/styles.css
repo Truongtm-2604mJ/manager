@@ -870,6 +870,11 @@ button.link {
   gap: 2px;
   margin-bottom: 8px;
 }
+.cap-text {
+  display: block;
+  font-size: 0.85em;
+  color: var(--fg);
+}
 .cap {
   position: relative;
   display: block;
@@ -972,6 +977,7 @@ li > .tree {
   border-style: dashed;
 }
 .pg-line {
+  display: block;
   width: 100%;
   margin: 0;
 }
@@ -1004,6 +1010,10 @@ li > .tree {
   background: var(--paper);
   border: 1px solid var(--border);
   border-radius: 12px;
+}
+.timeline-card h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
 }
 .timeline-fold {
   margin: 8px 0 12px;

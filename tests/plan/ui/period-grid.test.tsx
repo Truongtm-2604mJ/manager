@@ -135,6 +135,31 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
   expect(screen.getByText('Chú thích').className).toBe('grid-legend');
 });
 
+test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,6 so với ngưỡng 85)', () => {
+  const g = (value: number): PeriodGroup => ({
+    group: 'work',
+    value,
+    threshold: 85,
+    name: 'Công ty',
+  });
+  render(
+    <PeriodGrid
+      columns={4}
+      caption="Lưới thử"
+      legend="x"
+      cells={[
+        fake({ key: 'a', label: 'Ô A', state: 'no', groups: [g(84.6)] }),
+        fake({ key: 'b', label: 'Ô B', state: 'ok', groups: [g(85.2)] }),
+      ]}
+    />,
+  );
+  const grid = within(screen.getByRole('group', { name: 'Lưới thử' }));
+  const a = grid.getByRole('button', { name: 'Ô A' });
+  expect(a.textContent).toContain('84.6% Chưa đạt');
+  expect(a.textContent).not.toMatch(/(^|\D)85%/);
+  expect(grid.getByRole('button', { name: 'Ô B' }).textContent).toContain('85% Đạt');
+});
+
 test('FR-STAT-02 PeriodGrid: kỳ chưa xong chỉ hiện phần trăm, không có chữ Đạt / Chưa đạt', () => {
   render(<PeriodGrid columns={4} caption="Lưới thử" legend="x" cells={[fake({ key: 'a' })]} />);
   const cell = within(screen.getByRole('group', { name: 'Lưới thử' })).getByRole('button', {
@@ -214,12 +239,10 @@ test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đ�
   expect(grid.nextElementSibling?.className).toBe('grid-legend');
   expect(grid.nextElementSibling?.textContent).toMatch(/chữ xanh · .*: chữ cam · nền xanh lá/);
   expect(grid.nextElementSibling?.textContent).toContain('Vạch đứng trên thanh là ngưỡng đạt');
-  // Thanh nhỏ: tuần 1 nhóm công việc 100%, vạch ở ngưỡng.
-  const meters = within(links[0]).getAllByRole('meter');
-  expect(meters[0].getAttribute('aria-valuenow')).toBe('100');
-  expect((meters[0].querySelector('.cap-tick') as HTMLElement).style.left).toMatch(
-    /^\d+(\.\d+)?%$/,
-  );
+  // Thanh nhỏ: tuần 1 nhóm công việc 100%, vạch đúng ngưỡng mẫu 85%.
+  const meter = links[0].querySelector('.g-work [role="meter"]') as HTMLElement;
+  expect(meter.getAttribute('aria-valuenow')).toBe('100');
+  expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe('85%');
 });
 
 test('FR-STAT-02 chu kỳ đã đóng: mọi tuần 1–12 đã xong nên tô màu, không ô nào là hiện tại', async () => {

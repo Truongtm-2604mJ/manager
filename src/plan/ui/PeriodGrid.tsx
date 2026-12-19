@@ -27,6 +27,12 @@ export interface PeriodCell {
 }
 
 const pct = (n: number): number => Math.round(n);
+/** Số hiển thị: làm tròn, trừ khi làm tròn khiến số chạm ngưỡng mà nhóm vẫn chưa đạt thì cắt xuống một chữ số thập phân (vd. 84,6 so với 85 hiện 84,6, không phải 85). */
+function shown(g: PeriodGroup & { value: number }): string {
+  const r = pct(g.value);
+  if (g.value < g.threshold && r >= g.threshold) return `${Math.floor(g.value * 10) / 10}`;
+  return String(r);
+}
 const clamp = (n: number): number => Math.min(100, Math.max(0, n));
 
 /** Màu ô: chỉ kỳ đã xong mới tô màu; có nhóm dưới ngưỡng → no; còn lại có điểm → ok. */
@@ -49,7 +55,7 @@ export function periodLabel(
       const status = finished
         ? `, ${g.value! < g.threshold ? t('plan.week.notYet') : t('plan.week.passed')}`
         : '';
-      return `${g.name ?? ''} ${pct(g.value!)}%${status}`.trim();
+      return `${g.name ?? ''} ${shown({ ...g, value: g.value! })}%${status}`.trim();
     });
   return parts.length ? `${title}, ${sub}: ${parts.join('; ')}` : `${title}, ${sub}`;
 }
@@ -59,9 +65,9 @@ function Line({ g, finished, muted }: { g: PeriodGroup; finished: boolean; muted
   const value = clamp(g.value);
   const status = g.value < g.threshold ? t('plan.week.notYet') : t('plan.week.passed');
   return (
-    <p class={`pg-line g-${g.group}${muted ? ' pg-muted' : ''}`}>
+    <span class={`pg-line g-${g.group}${muted ? ' pg-muted' : ''}`}>
       <span class="pg-text">
-        {pct(g.value)}%{finished ? ` ${status}` : ''}
+        {shown({ ...g, value: g.value })}%{finished ? ` ${status}` : ''}
       </span>
       <span
         class="cap"
@@ -78,7 +84,7 @@ function Line({ g, finished, muted }: { g: PeriodGroup; finished: boolean; muted
         <span class="cap-fill" style={{ width: `${value}%` }} />
         <span class="cap-tick" style={{ left: `${clamp(g.threshold)}%` }} />
       </span>
-    </p>
+    </span>
   );
 }
 

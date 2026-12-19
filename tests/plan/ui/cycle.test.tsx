@@ -155,13 +155,13 @@ test('FR-STAT-02 trang chu kỳ chỉ còn lưới điểm: không có bảng, s
   const data = weekTable(ctx, 'demo-cycle');
   let measured = 0;
   data.forEach((row, i) => {
-    const meters = within(cells[i]).queryAllByRole('meter');
     const expected = (['work', 'self'] as const).filter((g) => row[g].value !== null);
-    expect(meters).toHaveLength(expected.length);
-    expected.forEach((g, j) => {
+    expect(cells[i].querySelectorAll('[role="meter"]')).toHaveLength(expected.length);
+    expected.forEach((g) => {
       measured++;
-      expect(meters[j].getAttribute('aria-valuenow')).toBe(String(Math.round(row[g].value!)));
-      expect((meters[j].querySelector('.cap-tick') as HTMLElement).style.left).toBe(
+      const meter = cells[i].querySelector(`.g-${g} [role="meter"]`) as HTMLElement;
+      expect(meter.getAttribute('aria-valuenow')).toBe(String(Math.round(row[g].value!)));
+      expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe(
         `${row[g].threshold}%`,
       );
     });
