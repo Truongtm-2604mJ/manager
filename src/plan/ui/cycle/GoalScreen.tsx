@@ -11,9 +11,12 @@ import {
   setGoalAchieved,
   setGoalCurrent,
 } from '../../service/goal';
+import { progressIndex } from '../../service/progress';
 import { ChainNav } from '../ChainNav';
-import { AddText, Link, NoticeView, useRun } from '../common';
+import { IconButton, Link, NoticeView, useRun } from '../common';
+import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
+import { ProgressTag } from '../ProgressTag';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { GoalForm } from './GoalForm';
@@ -185,11 +188,13 @@ export function GoalScreen({ id }: { id: string }) {
 
   const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
   const readOnly = cycle ? isReadOnly(cycle) : false;
+  const canAdd = cycle ? canAddInCycle(cycle) : true;
   const names = settings(ctx).groupNames;
   const parent = goal.longGoalId
     ? ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
     : undefined;
   const tactics = ctx.store.all<Tactic>('tactics').filter((x) => x.goalId === id);
+  const prog = progressIndex(ctx);
   const { start, current, target, unit } = goal;
   const dash = (n: number | null): string => (n === null ? '—' : String(n));
 
@@ -237,6 +242,9 @@ export function GoalScreen({ id }: { id: string }) {
                 unit,
               })}
             </p>
+            <p>
+              <ProgressTag progress={prog.of('goals', id)} />
+            </p>
             <ProgressBar goal={goal} />
             {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
           </div>
@@ -277,16 +285,21 @@ export function GoalScreen({ id }: { id: string }) {
           <ul class="plain">
             {tactics.map((x) => (
               <li key={x.id}>
-                <Link to={`/plan/tactic/${x.id}`}>
-                  {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
-                </Link>
+                <div class="row-main">
+                  <Link to={`/plan/tactic/${x.id}`}>
+                    {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
+                  </Link>
+                </div>
+                <p class="meta row-meta">
+                  <ProgressTag progress={prog.of('tactics', x.id)} />
+                </p>
               </li>
             ))}
           </ul>
         )}
-        {readOnly ? null : addingTactic ? (
+        {!canAdd ? null : addingTactic ? (
           <TacticForm
-            goalId={id}
+            defaultGoalId={id}
             onSaved={(saved) => {
               setAddingTactic(false);
               navigate(`/plan/tactic/${saved.id}`);
@@ -294,9 +307,12 @@ export function GoalScreen({ id }: { id: string }) {
             onCancel={() => setAddingTactic(false)}
           />
         ) : (
-          <button type="button" onClick={() => setAddingTactic(true)}>
-            <AddText>{t('plan.goal.addTactic')}</AddText>
-          </button>
+          <IconButton
+            icon="＋"
+            tone="add"
+            label={t('plan.goal.addTacticFor', { goal: goal.name })}
+            onClick={() => setAddingTactic(true)}
+          />
         )}
       </section>
 

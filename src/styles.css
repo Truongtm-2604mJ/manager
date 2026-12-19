@@ -350,6 +350,33 @@ button:disabled {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.row-meta {
+  margin: 0 0 4px;
+}
+.row-main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row-main > a {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.heading-row > .ib.add {
+  margin-left: auto;
+}
+.nested-form {
+  margin: 8px 0 8px 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 8px;
+}
+.nested-form > h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
 .chip {
   position: relative;
   display: inline-flex;
@@ -1852,4 +1879,45 @@ button.ib[aria-pressed='true'] {
   border: 0;
   padding: 0;
   font-weight: 600;
+}
+
+/* Tuần: «Lên kế hoạch tuần» bên trái, ☰ / 📅 bên phải, cùng một hàng. */
+.week-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.week-actions .view-switch {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Nhãn tiến độ gọn: chữ + thanh mảnh, nằm cuối dòng (không chỉ bằng màu). */
+.progress-tag {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.8rem;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.progress-bar {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 4px;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p, 0%);
+  background: var(--accent);
 }

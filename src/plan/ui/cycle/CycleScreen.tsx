@@ -15,13 +15,17 @@ import {
   reopenCycle,
   updateCycle,
 } from '../../service/cycle';
+import { progressIndex } from '../../service/progress';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
 import { IconButton, Link, NoticeView, useRun } from '../common';
+import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
+import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
+import { TacticForm } from './TacticForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
 import { CycleScoreGrid } from './CycleScoreGrid';
@@ -175,6 +179,7 @@ export function CycleScreen({ id }: { id: string }) {
     null,
   );
   const [adding, setAdding] = useState<Group | null>(null);
+  const [addingTactic, setAddingTactic] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const cycle = ctx.store.get<Cycle>('cycles', id);
 
@@ -217,8 +222,10 @@ export function CycleScreen({ id }: { id: string }) {
 
   const s = settings(ctx);
   const readOnly = isReadOnly(cycle);
+  const canAdd = canAddInCycle(cycle);
   const status = cycleStatus(cycle, today, false);
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
+  const prog = progressIndex(ctx);
 
   return (
     <section class="cycle">
@@ -310,7 +317,7 @@ export function CycleScreen({ id }: { id: string }) {
             <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
               <div class="heading-row group-head">
                 <h3>{s.groupNames[g]}</h3>
-                {readOnly || adding === g ? null : (
+                {!canAdd || adding === g ? null : (
                   <IconButton
                     icon="＋"
                     tone="add"
@@ -325,12 +332,34 @@ export function CycleScreen({ id }: { id: string }) {
                 <ul class="plain">
                   {list.map((x) => (
                     <li key={x.id}>
-                      <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                      <div class="row-main">
+                        <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                        {!canAdd || addingTactic === x.id ? null : (
+                          <IconButton
+                            icon="＋"
+                            label={t('plan.goal.addTacticFor', { goal: x.name })}
+                            onClick={() => setAddingTactic(x.id)}
+                          />
+                        )}
+                      </div>
+                      <p class="meta row-meta">
+                        <ProgressTag progress={prog.of('goals', x.id)} />
+                      </p>
+                      {!canAdd || addingTactic !== x.id ? null : (
+                        <TacticForm
+                          defaultGoalId={x.id}
+                          onSaved={(saved) => {
+                            setAddingTactic(null);
+                            navigate(`/plan/tactic/${saved.id}`);
+                          }}
+                          onCancel={() => setAddingTactic(null)}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
-              {readOnly ? null : adding === g ? (
+              {!canAdd ? null : adding === g ? (
                 <GoalForm
                   cycleId={id}
                   group={g}

@@ -63,7 +63,7 @@ test('FR-NOTI-06 bật tắt theo nhóm; việc ngày chọn Theo mặc định 
   await loadSampleData(ctx);
   await act(async () => navigate('/plan/day/2026-06-18/plan'));
   await userEvent.click(await screen.findByRole('button', { name: 'Thêm việc' }));
-  const form = document.querySelector('form') as HTMLElement;
+  const form = document.querySelector('.task-form') as HTMLElement;
   const select = within(form).getByLabelText('Nhắc việc') as HTMLSelectElement;
   expect(select.value).toBe('');
   expect(within(select).getByRole('option', { name: 'Theo cài đặt' })).toBeInTheDocument();

@@ -152,3 +152,11 @@ test('FR-WEEK-05 nút Danh sách / Lịch là biểu tượng ☰ / 📅, tên t
   expect(within(group).getByRole('button', { name: 'Danh sách' }).textContent).toBe('☰');
   expect(within(group).getByRole('button', { name: 'Lịch' }).textContent).toBe('📅');
 });
+
+test('FR-WEEK-05 "Lên kế hoạch tuần" và ☰ / 📅 cùng một hàng', async () => {
+  await open('/plan/week/demo-cycle/3');
+  const group = screen.getByRole('group', { name: 'Kiểu xem' });
+  const row = group.parentElement as HTMLElement;
+  expect(row).toHaveClass('week-actions');
+  expect(within(row).getByRole('button', { name: 'Lên kế hoạch tuần' })).toBeInTheDocument();
+});

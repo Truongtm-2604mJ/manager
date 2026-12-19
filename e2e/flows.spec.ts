@@ -348,7 +348,11 @@ for (const scheme of ['light', 'dark'] as const) {
     );
     expect(today.groups).toEqual(['self', 'work']);
     expect(today.bad).toEqual([]);
-    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge, .chip');
+    const week = await check(
+      '#/plan/week',
+      '.group-name, .task-group, .task-time, .badge, .chip, .progress-tag',
+    );
+    await expect(page.locator('.progress-tag').first()).toBeVisible();
     expect(week.groups).toEqual(['self', 'work']);
     expect(week.bad).toEqual([]);
 
@@ -543,7 +547,7 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Mục tiêu thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm nhiệm vụ', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm nhiệm vụ cho Mục tiêu thử', exact: true }).click();
   await page.getByLabel('Tên nhiệm vụ').fill('Nhiệm vụ thử');
   await page.getByRole('button', { name: 'Tạo nhiệm vụ', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/tactic\//);
@@ -726,6 +730,33 @@ test('FR-REV-04 từ tuần 13 vào tổng kết chu kỳ', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Tổng kết chu kỳ' })).toBeVisible();
 });
 
+test('UI-ROW-01 hàng việc tuần và hàng mục tiêu ở 360 px: nhãn tiến độ nằm dưới tên, không tràn ngang', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await openWithSample(page);
+  for (const [route, rowSel] of [
+    ['/#/plan/week', '.task-head'],
+    ['/#/plan/cycle/demo-cycle', '.row-main'],
+  ] as const) {
+    await page.goto(route);
+    const rows = page.locator(rowSel);
+    await expect(rows.first()).toBeVisible();
+    const n = await rows.count();
+    for (let i = 0; i < n; i++) {
+      const row = rows.nth(i);
+      const name = (await row.locator('.task-name, a').first().boundingBox())!;
+      const tag = (await row
+        .locator('xpath=following-sibling::p[1]//*[contains(@class,"progress-tag")]')
+        .boundingBox())!;
+      expect(tag.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+});
+
 test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ngày rồi mở trên Hôm nay', async ({
   page,
 }) => {
@@ -792,7 +823,19 @@ test('NFR-USE-03 360 px: cả năm thẻ nằm gọn trong màn hình, không c�
       360,
     );
   }
+  // Dải 7 ngày: chọn một ngày để hiện bảng ngày (có ＋ việc ngày); thẻ việc tuần cũng có ＋ việc ngày.
   await page.goto('/#/plan/week');
+  await page.locator('.week-strip button').nth(2).click();
+  await expect(page.getByRole('button', { name: 'Thêm việc ngày', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Thêm việc ngày cho / }).first()).toBeVisible();
+  const over = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    heads: [...document.querySelectorAll('.task-head, .day-panel-head')].filter(
+      (e) => e.scrollWidth > e.clientWidth,
+    ).length,
+  }));
+  expect(over.doc).toBeLessThanOrEqual(360);
+  expect(over.heads).toBe(0);
   const ws = await page
     .locator('.time-range')
     .first()
@@ -909,4 +952,44 @@ test('NFR-USE-03 tab 12 tuần ở 360 px: 13 hàng tóm tắt, hàng tuần hi�
     .boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
+
+test('FR-ADD-02 thêm việc tuần bằng ＋ rồi thêm việc ngày từ thẻ việc tuần', async ({ page }) => {
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  await expect(page.getByRole('heading', { level: 1, name: /^Tuần \d/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm việc tuần', exact: true }).click();
+  const form = page.locator('.week-task-form');
+  await form.getByLabel('Nhiệm vụ 12 tuần').selectOption({ label: 'Mẫu: Làm việc sâu' });
+  await form.getByLabel('Tên việc tuần').fill('Đọc sách ABC');
+  await form.getByLabel('Hoạt động').fill('Chương 3');
+  await form.getByRole('button', { name: 'Lưu', exact: true }).click();
+  const item = page.locator('li.week-task', { hasText: 'Đọc sách ABC' });
+  await expect(item).toBeVisible();
+  await item.getByRole('button', { name: 'Thêm việc ngày cho Đọc sách ABC' }).click();
+  await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveValue('Đọc sách ABC');
+  await item.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveCount(0);
+});
+
+test('FR-ADD-10 FR-ADD-11 Hôm nay ＋ tạo việc tuần và nhiệm vụ lồng, rồi việc ngày hiện ở Hôm nay', async ({
+  page,
+}) => {
+  await openWithSample(page);
+  await page.getByRole('button', { name: 'Thêm việc ngày' }).click();
+  const outer = page.locator('.task-form');
+  await outer.locator('select').first().selectOption('__new');
+  const week = page.locator('.week-task-form');
+  await week.getByLabel('Nhiệm vụ 12 tuần').selectOption('__new');
+  const tactic = page.locator('form.tactic-form');
+  await tactic.getByLabel('Thuộc mục tiêu').selectOption({ index: 0 });
+  await tactic.getByLabel('Tên nhiệm vụ').fill('Đọc 2 quyển sách');
+  await tactic.getByRole('button', { name: 'Tạo nhiệm vụ' }).click();
+  await expect(week.getByLabel('Nhiệm vụ 12 tuần')).toHaveValue(/.+/);
+  await week.getByLabel('Tên việc tuần').fill('Đọc sách ABC');
+  await week.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.locator('.week-task-form')).toHaveCount(0);
+  await outer.getByLabel('Tên riêng (tùy chọn)').fill('Đọc sách ABC chương 3');
+  await outer.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page.getByText('Đọc sách ABC chương 3').first()).toBeVisible();
 });

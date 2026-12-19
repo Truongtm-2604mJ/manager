@@ -28,13 +28,15 @@ async function open(sample = true) {
 }
 
 const dayCard = () =>
-  screen.getByText('Sơ đồ ngày', { selector: 'summary' }).closest('section') as HTMLElement;
+  screen.getByRole('heading', { level: 2, name: 'Sơ đồ ngày' }).closest('section') as HTMLElement;
 
-test('FR-DAY-05 Sơ đồ ngày: ban đầu thu gọn (details đóng, tóm tắt "Sơ đồ ngày")', async () => {
+test('FR-DAY-05 Sơ đồ ngày ở Hôm nay luôn hiện, không thu gọn', async () => {
   await open();
-  const fold = screen.getByText('Sơ đồ ngày', { selector: 'summary' }).closest('details')!;
-  expect(fold).not.toHaveAttribute('open');
-  expect(within(dayCard()).queryByRole('heading', { name: 'Sơ đồ ngày' })).toBeNull();
+  const card = dayCard();
+  expect(card.querySelector('details')).toBeNull();
+  expect(
+    within(card).getByRole('button', { name: 'Mẫu: Làm việc sâu, 09:00–10:30' }),
+  ).toBeVisible();
 });
 
 test('FR-DAY-05 Sơ đồ ngày: mỗi việc và mỗi khối một hàng, nhãn kèm giờ, vạch bây giờ', async () => {
@@ -96,13 +98,13 @@ test('FR-DAY-05 Sơ đồ ngày: chạm thanh việc mở TaskSheet', async () =
 
 test('FR-DAY-05 Sơ đồ ngày: ngoài mọi chu kỳ thì không hiện', async () => {
   await open(false);
-  expect(screen.queryByText('Sơ đồ ngày', { selector: 'summary' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Sơ đồ ngày' })).toBeNull();
 });
 
 test('FR-DAY-05 Sơ đồ ngày: tên nhóm theo Cài đặt trong chú thích; tiếng Anh có tiêu đề riêng', async () => {
   lang.value = 'en';
   await open();
-  const card = screen.getByText('Day timeline', { selector: 'summary' }).closest('section')!;
+  const card = screen.getByRole('heading', { level: 2, name: 'Day timeline' }).closest('section')!;
   expect(within(card).getByText('Time blocks')).toBeInTheDocument();
   expect(card.querySelector('.tl-legend')).not.toBeNull();
 });

@@ -8,11 +8,14 @@ import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { dayAgenda, overlaps, rateDayTask } from '../service/day';
 import { dayReviewView } from '../service/review';
 import { settings } from '../service/context';
+import { canAddDayTask } from './add-rules';
+import { IconButton } from './common';
 import { DateHeader, dateLabel } from './DateHeader';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
 import { ScoreBar } from './ScoreBar';
+import { TaskForm } from './TaskForm';
 import { dayTaskName, TaskSheet } from './TaskSheet';
 import { DayTimeline } from './timeline/DayTimeline';
 import { useToday } from './use-today';
@@ -40,6 +43,7 @@ export function TodayScreen() {
   const routed = /^\/plan\/today\/([^/]+)$/.exec(route.value)?.[1];
   const date = routed && isYmd(routed) ? routed : today;
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const rate = async (id: string, p: Percent): Promise<void> => {
     try {
@@ -111,6 +115,22 @@ export function TodayScreen() {
         <DayTimeline date={date} nowMin={date === today ? nowMin : null} />
       ) : null}
       <section class="card">
+        {canAddDayTask(ctx, date) ? (
+          <div class="heading-row">
+            <h2>{t('plan.today.dayTasks')}</h2>
+            {adding ? null : (
+              <IconButton
+                icon="＋"
+                tone="add"
+                label={t('plan.day.addDayTask')}
+                onClick={() => setAdding(true)}
+              />
+            )}
+          </div>
+        ) : null}
+        {adding && canAddDayTask(ctx, date) ? (
+          <TaskForm key={date} date={date} onDone={() => setAdding(false)} />
+        ) : null}
         {agenda.length === 0 ? (
           <p>
             {t('plan.today.noTasks')}{' '}

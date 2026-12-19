@@ -1,13 +1,16 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t, type MessageKey } from '../../core/i18n/i18n';
 import type { Ymd } from '../../core/util/date';
 import type { Hm } from '../../core/util/time';
 import type { DayTask, Goal, Notify, Priority, Tactic, WeekTask } from '../model/types';
-import { runningCycles } from '../service/cycle';
+import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { deleteDayTask, saveDayTask, type DayTaskInput } from '../service/day';
-import { ConfirmButton } from './common';
+import { ConfirmButton, enterSubmits } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
+import { WeekTaskForm } from './week/WeekTaskForm';
+
+const NEW = '__new';
 
 /** Cảnh báo cần người dùng quyết định (giữ hay hoàn tác) → khóa i18n; cảnh báo khác chỉ báo. */
 const CONFIRM_WARN: Record<string, MessageKey> = {
@@ -24,19 +27,37 @@ interface Pending {
 }
 
 /** Thêm tay hoặc sửa một việc ngày; việc ngoài tuần / ngày không làm việc được lưu rồi hỏi Giữ hay Hoàn tác. */
-export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; onDone(): void }) {
+export function TaskForm({
+  date,
+  task,
+  defaultWeekTaskId,
+  onDone,
+}: {
+  date: Ymd;
+  task?: DayTask;
+  /** Việc tuần chọn sẵn khi thêm mới; tên điền sẵn theo việc tuần cho tới khi người dùng tự sửa. */
+  defaultWeekTaskId?: string;
+  onDone(): void;
+}) {
   const { ctx } = usePlan();
-  const [weekTaskId, setWeekTaskId] = useState(task?.weekTaskId ?? '');
+  const initial = task ? undefined : ctx.store.get<WeekTask>('weekTasks', defaultWeekTaskId ?? '');
+  const nameTouched = useRef(false);
+  const [weekTaskId, setWeekTaskId] = useState(task?.weekTaskId ?? initial?.id ?? '');
   const [start, setStart] = useState<string>(task?.start ?? '09:00');
   const [end, setEnd] = useState<string>(task?.end ?? '10:00');
   const [priority, setPriority] = useState<string>(task?.priority ?? '');
-  const [name, setName] = useState(task?.name ?? '');
+  const [name, setName] = useState(task?.name ?? initial?.name ?? '');
   const [notify, setNotify] = useState<Notify>(task?.notify ?? '');
   const [desc, setDesc] = useState(task?.desc ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const [info, setInfo] = useState<string[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [creating, setCreating] = useState(false);
+  // Chu kỳ chứa ngày và tuần của ngày: nơi tạo việc tuần lồng.
+  const parentSlot = runningCycles(ctx, date)
+    .map((c) => ({ cycle: c, week: weekOf(c, date) }))
+    .find((x) => x.week !== null && x.week < REVIEW_WEEK);
 
   // Việc tuần của các chu kỳ đang chạy trong ngày, gom theo mục tiêu.
   const groups: { goal: Goal; items: WeekTask[] }[] = [];
@@ -61,8 +82,7 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
   }
   groups.sort((a, b) => a.goal.name.localeCompare(b.goal.name));
 
-  const submit = async (e: Event): Promise<void> => {
-    e.preventDefault();
+  const submit = async (): Promise<void> => {
     if (saving) return;
     setSaving(true);
     setError(null);
@@ -124,12 +144,21 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
   };
 
   return (
-    <form class="task-form" onSubmit={(e) => void submit(e)}>
+    <div class="task-form" onKeyDown={enterSubmits(() => void submit())}>
       <label class="field">
         {t('plan.day.weekTask')}
         <select
-          value={weekTaskId}
-          onChange={(e) => setWeekTaskId((e.target as HTMLSelectElement).value)}
+          value={creating ? NEW : weekTaskId}
+          onChange={(e) => {
+            const id = (e.target as HTMLSelectElement).value;
+            if (id === NEW) {
+              setCreating(true);
+              return;
+            }
+            setWeekTaskId(id);
+            const wt = ctx.store.get<WeekTask>('weekTasks', id);
+            if (!task && wt && !nameTouched.current) setName(wt.name);
+          }}
         >
           <option value="">{t('plan.day.chooseWeekTask')}</option>
           {groups.map(({ goal, items }) => (
@@ -141,11 +170,34 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
               ))}
             </optgroup>
           ))}
+          {parentSlot && !task ? <option value={NEW}>{t('plan.day.newWeekTask')}</option> : null}
         </select>
       </label>
+      {creating && parentSlot ? (
+        <div class="nested-form">
+          <h3>{t('plan.day.nestedWeekTask')}</h3>
+          <WeekTaskForm
+            cycleId={parentSlot.cycle.id}
+            week={parentSlot.week as number}
+            onDone={() => setCreating(false)}
+            onCancel={() => setCreating(false)}
+            onSaved={(wt) => {
+              setCreating(false);
+              setWeekTaskId(wt.id);
+              if (!task && !nameTouched.current) setName(wt.name);
+            }}
+          />
+        </div>
+      ) : null}
       <label class="field">
         {t('plan.day.name')}
-        <input value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+        <input
+          value={name}
+          onInput={(e) => {
+            nameTouched.current = true;
+            setName((e.target as HTMLInputElement).value);
+          }}
+        />
       </label>
       <div class="field-row">
         <label class="field">
@@ -222,9 +274,14 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
           </button>
         </div>
       ) : (
-        <button type="submit" class="big" disabled={saving}>
-          {t('plan.task.save')}
-        </button>
+        <div class="field-row">
+          <button type="button" class="big" disabled={saving} onClick={() => void submit()}>
+            {t('plan.task.save')}
+          </button>
+          <button type="button" onClick={onDone}>
+            {t('plan.task.cancel')}
+          </button>
+        </div>
       )}
       {task && !pending ? (
         <ConfirmButton
@@ -234,6 +291,6 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
           onConfirm={() => void remove(task.id)}
         />
       ) : null}
-    </form>
+    </div>
   );
 }

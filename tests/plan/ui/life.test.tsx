@@ -192,7 +192,7 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
   const old = within(tree).getByRole('link', { name: 'Mục tiêu chu kỳ cũ' });
   expect(old.getAttribute('href')).toMatch(/^#\/plan\/goal\//);
   expect(old.parentElement!.textContent).toContain('Chu kỳ Chu kỳ cũ');
-  expect(old.parentElement!.textContent).toContain('50%');
+  expect(old.parentElement!.textContent).not.toContain('50%');
   expect(
     within(tree).getByRole('link', { name: 'Mẫu: Hoàn thành dự án A' }).getAttribute('href'),
   ).toBe('#/plan/goal/demo-goal-1');
@@ -314,7 +314,7 @@ test('UI-LIFE-02 ＋ nằm trong hàng tiêu đề Cây mục tiêu; mục tiêu
   const li = within(tree).getByRole('link', { name: 'Mục tiêu chu kỳ cũ' }).closest('li')!;
   const meta = li.querySelector(':scope > .meta') as HTMLElement;
   expect(meta.textContent).toContain('Chu kỳ Chu kỳ cũ');
-  expect(meta.textContent).toContain('50%');
+  expect(meta.textContent).not.toContain('50%');
   const lg = within(tree).getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' }).closest('li')!;
   expect((lg.querySelector(':scope > .meta') as HTMLElement).textContent).toContain('Mốc 3 năm');
 });
