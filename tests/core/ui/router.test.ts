@@ -60,3 +60,25 @@ test('4b-định tuyến nhận mọi đường mới, tuần ngoài 1–13 về
     expect(route.value).toBe('/plan/today');
   }
 });
+
+test('định tuyến nhận /plan/today/<ngày>; navigate replace đổi đường mà không đổi độ sâu Back', async () => {
+  const { canGoBack } = await import('../../../src/core/ui/router');
+  await go('#/plan/today');
+  while (canGoBack()) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  const len = history.length;
+  navigate('/plan/today/2026-12-18', { replace: true });
+  expect(route.value).toBe('/plan/today/2026-12-18');
+  expect(location.hash).toBe('#/plan/today/2026-12-18');
+  expect(history.length).toBe(len);
+  expect(canGoBack()).toBe(false);
+  navigate('/plan/today/2026-12-17', { replace: true });
+  expect(canGoBack()).toBe(false);
+  navigate('/plan/settings');
+  expect(canGoBack()).toBe(true);
+  navigate('/plan/today', { replace: true });
+  expect(route.value).toBe('/plan/today');
+  expect(canGoBack()).toBe(true);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  navigate('/xyz', { replace: true });
+  expect(route.value).toBe('/plan/today');
+});

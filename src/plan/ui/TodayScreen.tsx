@@ -1,8 +1,8 @@
 import { GroupFrames } from './GroupFrames';
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
-import { navigate } from '../../core/ui/router';
-import { addDays, type Ymd } from '../../core/util/date';
+import { navigate, route } from '../../core/ui/router';
+import { addDays, isYmd } from '../../core/util/date';
 import type { Percent, WeekTask } from '../model/types';
 import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { dayAgenda, overlaps, rateDayTask } from '../service/day';
@@ -37,8 +37,8 @@ const hm = (s: string): number => Number(s.slice(0, 2)) * 60 + Number(s.slice(3,
 export function TodayScreen() {
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
-  const [picked, setPicked] = useState<Ymd | null>(null);
-  const date = picked ?? today;
+  const routed = /^\/plan\/today\/([^/]+)$/.exec(route.value)?.[1];
+  const date = routed && isYmd(routed) ? routed : today;
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const rate = async (id: string, p: Percent): Promise<void> => {
@@ -69,7 +69,7 @@ export function TodayScreen() {
         : cycles
             .map((c) => t('plan.today.cycleWeek', { name: c.name, week: weekLabelOf(c) }))
             .join(' · ');
-  const move = (n: number): void => setPicked(addDays(date, n));
+  const move = (n: number): void => navigate(`/plan/today/${addDays(date, n)}`, { replace: true });
 
   return (
     <section class="today">
@@ -80,7 +80,11 @@ export function TodayScreen() {
             {date === today ? (
               t('plan.nav.today')
             ) : (
-              <button type="button" class="link" onClick={() => setPicked(null)}>
+              <button
+                type="button"
+                class="link"
+                onClick={() => navigate('/plan/today', { replace: true })}
+              >
                 {t('plan.today.backToToday')}
               </button>
             )}

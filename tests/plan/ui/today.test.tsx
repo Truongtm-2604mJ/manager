@@ -250,6 +250,35 @@ test('FR-DAY-05 bấm Ngày sau xem ngày mai (việc, điểm), có nút Về h
   expect(h1()).toHaveTextContent(dateLabel('2026-06-16', 'vi'));
 });
 
+test('Hôm nay mở theo ngày trong đường dẫn; ‹ › và Về hôm nay thay mục lịch sử', async () => {
+  const user = userEvent.setup();
+  location.hash = '#/plan/today/2026-06-16';
+  navigate('/plan/today/2026-06-16');
+  await open();
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-16', 'vi'));
+  const nav = screen.getByRole('navigation', { name: 'Kế hoạch' });
+  expect(within(nav).getByRole('link', { name: 'Hôm nay' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const len = history.length;
+  await user.click(screen.getByRole('button', { name: 'Ngày trước' }));
+  expect(location.hash).toBe('#/plan/today/2026-06-15');
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-15', 'vi'));
+  expect(history.length).toBe(len);
+  await user.click(screen.getByRole('button', { name: 'Về hôm nay' }));
+  expect(location.hash).toBe('#/plan/today');
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-17', 'vi'));
+  expect(history.length).toBe(len);
+});
+
+test.each(['2026-02-30', 'abc'])('đường dẫn Hôm nay có ngày sai %s thì mở hôm nay', async (bad) => {
+  location.hash = '#/plan/today/' + bad;
+  navigate('/plan/today/' + bad);
+  await open();
+  expect(h1()).toHaveTextContent(dateLabel('2026-06-17', 'vi'));
+});
+
 test('FR-DAY-05 ngày ngoài mọi chu kỳ hoặc chưa có chu kỳ: đầu vẫn chạy, ghi Ngoài chu kỳ', async () => {
   const user = userEvent.setup();
   await open(at(9, 30), false);
