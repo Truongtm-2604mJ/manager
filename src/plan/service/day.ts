@@ -15,7 +15,7 @@ import type {
 } from '../model/types';
 import type { PlanCtx } from './context';
 import { existing, settings, today } from './context';
-import { stepKey } from './step';
+import { stepKey, withAutoPercent } from './step';
 import { planIndex } from './index';
 import { runningCycles, weekOf } from './cycle';
 
@@ -83,6 +83,12 @@ function prepareDayTask(
     rec.steps = cur.steps;
   }
   if (cur?.autoPercent && input.percent === undefined) rec.autoPercent = true;
+
+  if (input.steps !== undefined && input.percent === undefined) {
+    const next = withAutoPercent(ctx, wt.tacticId, rec);
+    Object.assign(rec, next);
+    if (next.autoPercent === undefined) delete rec.autoPercent;
+  }
 
   const warnings: string[] = [];
   const idx = planIndex(store);

@@ -170,4 +170,63 @@ describe('step service', () => {
     expect(stepWeeks(ctx, fresh)).toEqual([]);
     expect(stepWeeks(ctx, later)).toEqual([5]);
   });
+
+  it('FR-STEP auto 100% được tính lại khi danh sách bước của việc ngày đổi', async () => {
+    const { ctx, t } = await base();
+    const a = await saveStep(ctx, { tacticId: t.id, name: 'A' });
+    await saveStep(ctx, { tacticId: t.id, name: 'B' });
+    await setStepDone(ctx, a.id, true);
+    const wt = await weekTask(ctx, t.id, 1, ['A', 'B']);
+    const dt = await day(ctx, wt, ['A']);
+    expect(ctx.store.get<DayTask>('dayTasks', dt.id)).toMatchObject({
+      percent: 100,
+      autoPercent: true,
+    });
+    await saveDayTask(ctx, {
+      id: dt.id,
+      weekTaskId: wt.id,
+      date: dt.date,
+      start: dt.start,
+      end: dt.end,
+      steps: ['A', 'B'],
+    });
+    const after = ctx.store.get<DayTask>('dayTasks', dt.id)!;
+    expect(after.percent).toBeNull();
+    expect('autoPercent' in after).toBe(false);
+  });
+
+  it('FR-STEP đánh giá tay không bị đổi khi sửa danh sách bước', async () => {
+    const { ctx, t } = await base();
+    const a = await saveStep(ctx, { tacticId: t.id, name: 'A' });
+    await saveStep(ctx, { tacticId: t.id, name: 'B' });
+    await setStepDone(ctx, a.id, true);
+    const wt = await weekTask(ctx, t.id, 1, ['A', 'B']);
+    const dt = await day(ctx, wt, ['A']);
+    await rateDayTask(ctx, dt.id, 50);
+    await saveDayTask(ctx, {
+      id: dt.id,
+      weekTaskId: wt.id,
+      date: dt.date,
+      start: dt.start,
+      end: dt.end,
+      steps: ['A', 'B'],
+    });
+    expect(ctx.store.get<DayTask>('dayTasks', dt.id)?.percent).toBe(50);
+  });
+
+  it('FR-STEP bỏ bước chưa xong khỏi việc tuần thì việc ngày xong hết được 100% tự động', async () => {
+    const { ctx, t } = await base();
+    const a = await saveStep(ctx, { tacticId: t.id, name: 'A' });
+    await saveStep(ctx, { tacticId: t.id, name: 'B' });
+    await setStepDone(ctx, a.id, true);
+    const wt = await weekTask(ctx, t.id, 1, ['A', 'B']);
+    const dt = await day(ctx, wt, ['A', 'B']);
+    expect(ctx.store.get<DayTask>('dayTasks', dt.id)?.percent).toBeNull();
+    await saveWeekTasks(ctx, [{ id: wt.id, tacticId: t.id, week: 1, steps: ['A'] }]);
+    expect(ctx.store.get<DayTask>('dayTasks', dt.id)).toMatchObject({
+      steps: ['A'],
+      percent: 100,
+      autoPercent: true,
+    });
+  });
 });

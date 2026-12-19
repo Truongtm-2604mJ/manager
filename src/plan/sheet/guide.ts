@@ -53,7 +53,10 @@ export function planGuideRows(): Cell[][] {
     ['Giờ', 'HH:MM, ví dụ 07:30'],
     ['Các ngày', 'T2 T3 T4 T5 T6 T7 CN, cách nhau bằng dấu cách'],
     ['Có / không', 'Có hoặc để trống'],
-    ['Các bước', 'Mỗi bước một dòng trong ô; bước xong ghi [x] ở đầu'],
+    [
+      'Các bước',
+      'Bước nằm ở sheet "Bước" (mỗi bước một dòng: Nhiệm vụ 12 tuần, Tên bước, STT, Xong, Xong ngày). Cột "Các bước" ở "Nhiệm vụ tuần" và "Việc ngày" ghi tên các bước của tuần/ngày đó, mỗi tên một dòng trong ô; tên chưa có thì tạo bước mới',
+    ],
     ['Nhóm', 'Công việc hoặc Bản thân'],
     [],
     ['Chọn dòng cha'],

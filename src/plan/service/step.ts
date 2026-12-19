@@ -61,6 +61,30 @@ function rewriteNames(
   }
 }
 
+/**
+ * Quy tắc 100% tự động theo danh sách bước của việc ngày: xong hết bước và chưa đánh giá thì
+ * 100 + `autoPercent`; hết xong hết (hoặc không còn bước) mà đang `autoPercent` thì về chưa đánh
+ * giá. Đánh giá tay không bao giờ bị đụng. `doneByKey` ghi đè trạng thái xong (để dùng trong lô).
+ */
+export function withAutoPercent<T extends Pick<DayTask, 'steps' | 'percent' | 'autoPercent'>>(
+  ctx: PlanCtx,
+  tacticId: string,
+  d: T,
+  doneByKey?: Map<string, boolean>,
+): T {
+  const done =
+    doneByKey ?? new Map(stepsOf(ctx, tacticId).map((s) => [stepKey(s.name), s.done] as const));
+  const names = d.steps ?? [];
+  const allDone = names.length > 0 && names.every((n) => done.get(stepKey(n)) === true);
+  if (allDone && d.percent == null) return { ...d, percent: 100, autoPercent: true };
+  if (!allDone && d.autoPercent) {
+    const rest = { ...d, percent: null };
+    delete rest.autoPercent;
+    return rest;
+  }
+  return d;
+}
+
 export async function saveStep(
   ctx: PlanCtx,
   input: { id?: string; tacticId: string; name: string },
@@ -131,14 +155,8 @@ export async function setStepDone(ctx: PlanCtx, id: string, done: boolean): Prom
     tx.put<Step>('steps', next);
     for (const d of ctx.store.all<DayTask>('dayTasks')) {
       if (!ids.has(d.weekTaskId) || !d.steps?.some((n) => stepKey(n) === k)) continue;
-      const allDone = d.steps.every((n) => doneByKey.get(stepKey(n)) === true);
-      if (allDone && d.percent == null) {
-        tx.put<DayTask>('dayTasks', { ...d, percent: 100, autoPercent: true });
-      } else if (!allDone && d.autoPercent) {
-        const rest = { ...d };
-        delete rest.autoPercent;
-        tx.put<DayTask>('dayTasks', { ...rest, percent: null });
-      }
+      const next = withAutoPercent(ctx, cur.tacticId, d, doneByKey);
+      if (next !== d) tx.put<DayTask>('dayTasks', next);
     }
   });
 }

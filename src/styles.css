@@ -1969,6 +1969,7 @@ button.ib[aria-pressed='true'] {
   min-height: 44px;
 }
 .step-check input[type='checkbox'] {
+  accent-color: var(--accent);
   width: 24px;
   height: 24px;
   margin: 0;

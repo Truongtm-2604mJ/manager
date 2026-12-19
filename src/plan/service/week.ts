@@ -9,7 +9,7 @@ import type { PlanCtx } from './context';
 import { existing } from './context';
 import { REVIEW_WEEK } from './cycle';
 import { planIndex } from './index';
-import { stepKey } from './step';
+import { stepKey, withAutoPercent } from './step';
 
 export type WeekTaskDraft = Omit<WeekTask, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -110,10 +110,8 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
       if (dropped.size === 0) continue;
       for (const d of store.all<DayTask>('dayTasks')) {
         if (d.weekTaskId !== r.id || !d.steps?.some((n) => dropped.has(stepKey(n)))) continue;
-        tx.put<DayTask>('dayTasks', {
-          ...d,
-          steps: d.steps.filter((n) => !dropped.has(stepKey(n))),
-        });
+        const pruned = { ...d, steps: d.steps.filter((n) => !dropped.has(stepKey(n))) };
+        tx.put<DayTask>('dayTasks', withAutoPercent(ctx, r.tacticId, pruned));
       }
     }
   });
