@@ -105,13 +105,15 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
               ) : null}
               <a
                 href={`#${href}`}
-                class="quick-link week-open"
+                class="go-link week-open"
+                aria-label={t('plan.cycle.openWeek', { week: n })}
+                title={t('plan.cycle.openWeek', { week: n })}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate(href);
                 }}
               >
-                {t('plan.cycle.openWeek')}
+                <span aria-hidden="true">›</span>
               </a>
             </div>
             {scoredChips ? <ScoreChips items={scoredChips} /> : null}

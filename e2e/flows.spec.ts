@@ -748,7 +748,7 @@ test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ng
   await cells.nth(3).click();
   await expect(page.locator('.day-panel')).toHaveCount(0);
   await cells.nth(3).click();
-  await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
+  await page.getByRole('link', { name: /^Mở ngày \d/ }).click();
   await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
 });
 

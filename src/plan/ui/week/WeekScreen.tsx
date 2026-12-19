@@ -114,7 +114,23 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
   const items = dayAgenda(ctx, date).filter((a) => !a.cycle || shown.has(a.cycle.id));
   return (
     <div class="day-panel">
-      <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+      <div class="day-panel-head">
+        <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+        <a
+          href={`#/plan/today/${date}`}
+          class="go-link"
+          aria-label={t('plan.week.openDay', {
+            date: fmt(date, { day: 'numeric', month: 'numeric' }),
+          })}
+          title={t('plan.week.openDay', { date: fmt(date, { day: 'numeric', month: 'numeric' }) })}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate(`/plan/today/${date}`);
+          }}
+        >
+          <span aria-hidden="true">›</span>
+        </a>
+      </div>
       {items.length === 0 ? (
         <p class="task-time">{t('plan.week.noDayTasks')}</p>
       ) : (
@@ -138,7 +154,6 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
           }}
         />
       )}
-      <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
     </div>
   );

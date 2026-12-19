@@ -213,3 +213,11 @@ test('FR-WEEK-03 việc tuần có bước: mọi bước xong thì «xong»', a
   expect(li.textContent).toMatch(/xong/);
   expect(li.textContent).not.toMatch(/chưa xong/);
 });
+
+test('FR-CYC-01 liên kết mở tuần chỉ là biểu tượng ›, tên đầy đủ «Mở tuần n» cho trình đọc màn hình', async () => {
+  await open();
+  const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[1]!;
+  const link = within(row).getByRole('link', { name: 'Mở tuần 2' });
+  expect(link.textContent).toBe('›');
+  expect(link).toHaveAttribute('href', '#/plan/week/demo-cycle/2');
+});
