@@ -5,7 +5,7 @@ import type { Group, Vision } from '../../model/types';
 import { settings } from '../../service/context';
 import { setVision } from '../../service/life';
 import { GROUPS } from '../../service/score';
-import { AddText, NoticeView, useRun } from '../common';
+import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { Areas } from './Areas';
 import { GoalTree } from './GoalTree';
@@ -14,7 +14,7 @@ import { Milestones } from './Milestones';
 
 function VisionField({ group, name }: { group: Group; name: string }) {
   const { ctx } = usePlan();
-  const { notice, run, busy } = useRun();
+  const { notice, run } = useRun();
   const saved = ctx.store.all<Vision>('visions').find((v) => v.group === group)?.text ?? '';
   // Chỉ giữ bản sửa chưa lưu; không có thì hiện đúng giá trị đang lưu (tự làm mới khi đồng bộ).
   const [edit, setEdit] = useState<string | null>(null);
@@ -37,20 +37,6 @@ function VisionField({ group, name }: { group: Group; name: string }) {
           onBlur={save}
         />
       </label>
-      <button
-        type="button"
-        disabled={busy}
-        aria-label={`${t('plan.life.visionSave')}: ${name}`}
-        onClick={() =>
-          void run(async () => {
-            await setVision(ctx, group, text);
-            setEdit(null);
-            return t('plan.life.visionSaved');
-          })
-        }
-      >
-        {t('plan.life.visionSave')}
-      </button>
       <NoticeView notice={notice} />
     </div>
   );
@@ -73,7 +59,17 @@ export function LifeScreen() {
       </section>
 
       <section class="card" aria-labelledby="life-tree">
-        <h2 id="life-tree">{t('plan.life.tree')}</h2>
+        <div class="screen-head">
+          <h2 id="life-tree">{t('plan.life.tree')}</h2>
+          {adding ? null : (
+            <IconButton
+              icon="＋"
+              label={t('plan.life.addLongGoal')}
+              tone="add"
+              onClick={() => setAdding(true)}
+            />
+          )}
+        </div>
         {adding ? (
           <LongGoalForm
             onSaved={(lg) => {
@@ -82,11 +78,7 @@ export function LifeScreen() {
             }}
             onCancel={() => setAdding(false)}
           />
-        ) : (
-          <button type="button" onClick={() => setAdding(true)}>
-            <AddText>{t('plan.life.addLongGoal')}</AddText>
-          </button>
-        )}
+        ) : null}
         <GoalTree />
       </section>
 

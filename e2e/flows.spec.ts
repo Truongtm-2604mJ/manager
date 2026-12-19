@@ -554,7 +554,7 @@ test('FR-DIARY-02 viết rồi tìm nhật ký không dấu', async ({ page }) =
   await page.clock.setFixedTime(NOW);
   await page.goto('/#/plan/diary');
   await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
-  await page.getByRole('link', { name: 'Viết hôm nay', exact: true }).click();
+  await page.getByRole('button', { name: 'Viết hôm nay', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/diary\/2026-12-16$/);
   await page.getByLabel('Tiêu đề').fill('Nhật ký thử');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();

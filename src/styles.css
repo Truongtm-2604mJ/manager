@@ -769,7 +769,8 @@ button.primary:disabled {
   margin: 0 0 8px;
 }
 
-.dayhead .nav {
+.dayhead .nav,
+.month-picker .nav {
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--border);
@@ -1823,4 +1824,15 @@ button.ib[aria-pressed='true'] {
 .day-panel-head h3 {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* Hàng phẳng (Cuộc sống, Nhật ký): không khung viền; chi tiết ở dòng phụ nhỏ bên dưới. */
+.flat-row {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.flat-row > .meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
 }

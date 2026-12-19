@@ -4,7 +4,8 @@ import type { DiaryEntry } from '../../model/types';
 import { diaryByMonth, restoreDiary, searchDiary } from '../../service/diary';
 import { today } from '../../service/context';
 import { fmtDate } from '../cycle/cycle-util';
-import { Link, NoticeView, useRun } from '../common';
+import { navigate } from '../../../core/ui/router';
+import { IconButton, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 
 function shiftMonth(month: string, by: number): string {
@@ -22,9 +23,11 @@ const DAY_FMT: Intl.DateTimeFormatOptions = {
 
 function EntryRow({ e }: { e: DiaryEntry }) {
   return (
-    <li>
-      <Link to={`/plan/diary/${e.date}`}>{fmtDate(e.date, DAY_FMT)}</Link>{' '}
-      <span>{e.title || t('plan.diary.untitled')}</span>
+    <li class="flat-row">
+      <Link to={`/plan/diary/${e.date}`}>
+        <strong>{fmtDate(e.date, DAY_FMT)}</strong>
+      </Link>
+      <span class="meta">{e.title || t('plan.diary.untitled')}</span>
     </li>
   );
 }
@@ -47,10 +50,17 @@ export function DiaryScreen() {
 
   return (
     <section class="diary">
-      <h1>{t('plan.diary.title')}</h1>
+      <div class="screen-head">
+        <h1>{t('plan.diary.title')}</h1>
+        <IconButton
+          icon="＋"
+          label={t('plan.diary.write')}
+          tone="add"
+          onClick={() => navigate(`/plan/diary/${today(ctx)}`)}
+        />
+      </div>
       <section class="card">
         <NoticeView notice={notice} />
-        <Link to={`/plan/diary/${today(ctx)}`}>{t('plan.diary.write')}</Link>
         <label class="field">
           {t('plan.diary.search')}
           <input
@@ -74,14 +84,24 @@ export function DiaryScreen() {
         ) : (
           <>
             <div class="field-row month-picker">
-              <button type="button" onClick={() => setMonth(shiftMonth(month, -1))}>
-                {t('plan.diary.prevMonth')}
+              <button
+                type="button"
+                class="nav"
+                aria-label={t('plan.diary.prevMonth')}
+                onClick={() => setMonth(shiftMonth(month, -1))}
+              >
+                ‹
               </button>
               <p class="month-title">
                 <strong>{t('plan.diary.month', { month: Number(mm), year })}</strong>
               </p>
-              <button type="button" onClick={() => setMonth(shiftMonth(month, 1))}>
-                {t('plan.diary.nextMonth')}
+              <button
+                type="button"
+                class="nav"
+                aria-label={t('plan.diary.nextMonth')}
+                onClick={() => setMonth(shiftMonth(month, 1))}
+              >
+                ›
               </button>
             </div>
             {entries.length === 0 ? (
