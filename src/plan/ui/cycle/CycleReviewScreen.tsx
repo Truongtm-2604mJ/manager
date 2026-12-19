@@ -11,6 +11,7 @@ import { Link } from '../common';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { fmtDate, isReadOnly, newCycleRequest, SHORT } from './cycle-util';
+import { BackBar } from '../BackBar';
 
 type Field = 'lessons' | 'carryOver';
 
@@ -97,7 +98,7 @@ export function CycleReviewScreen({ id }: { id: string }) {
 
   const head = (
     <>
-      <h1>{t('plan.cycle.reviewTitle')}</h1>
+      <BackBar title={t('plan.cycle.reviewTitle')} parent={`/plan/cycle/${id}`} />
       <p>
         <strong>{cycle.name}</strong>
       </p>
@@ -109,7 +110,6 @@ export function CycleReviewScreen({ id }: { id: string }) {
       <section class="cycle-review">
         {head}
         <p role="status">{t('plan.cycle.reviewTooEarly', { date: fmtDate(end, SHORT) })}</p>
-        <Link to={`/plan/cycle/${id}`}>{t('plan.cycle.reviewBack')}</Link>
       </section>
     );
   }
@@ -203,7 +203,6 @@ export function CycleReviewScreen({ id }: { id: string }) {
           {t('plan.cycle.reviewCreateNew')}
         </button>
       ) : null}
-      <Link to={`/plan/cycle/${id}`}>{t('plan.cycle.reviewBack')}</Link>
     </section>
   );
 }

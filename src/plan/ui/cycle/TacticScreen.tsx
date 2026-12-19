@@ -11,6 +11,7 @@ import { DAY_KEYS } from '../week/WeekTaskItem';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { TacticForm } from './TacticForm';
+import { BackBar } from '../BackBar';
 
 const PRIORITY = {
   high: 'plan.day.priorityHigh',
@@ -77,7 +78,7 @@ export function TacticScreen({ id }: { id: string }) {
 
   return (
     <section class="tactic">
-      <h1>{tactic.name}</h1>
+      <BackBar title={tactic.name} parent={`/plan/goal/${tactic.goalId}`} />
       <p class="task-time">
         {goal ? `${t('plan.tactic.group')}: ${names[goal.group]} · ` : ''}
         {t('plan.tactic.weeks', { from: tactic.fromWeek, to: tactic.toWeek })} ·{' '}

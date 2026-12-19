@@ -26,6 +26,11 @@ async function open(path: string, sample = true) {
   return services;
 }
 
+/** Mở biểu mẫu sửa chu kỳ (mặc định gập lại, mở bằng nút Sửa chu kỳ). */
+async function openEdit() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Sửa chu kỳ' }));
+}
+
 const cycles = (ctx: Awaited<ReturnType<typeof open>>['ctx']) => ctx.store.all<Cycle>('cycles');
 
 test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () => {
@@ -42,6 +47,7 @@ test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () =
   expect(location.hash).toBe(`#/plan/cycle/${made!.id}`);
 
   // sửa tên, tầm nhìn, ngưỡng
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa chu kỳ' }));
   const name = screen.getByLabelText('Tên chu kỳ');
   await userEvent.clear(name);
   await userEvent.type(name, 'Quý 4 mới');
@@ -55,7 +61,8 @@ test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () =
       thresholdWork: 80,
     }),
   );
-  // tên trùng báo lỗi dễ hiểu
+  // tên trùng báo lỗi dễ hiểu (lưu xong đã gập lại, mở lại để sửa)
+  await openEdit();
   await userEvent.clear(screen.getByLabelText('Tên chu kỳ'));
   await userEvent.type(screen.getByLabelText('Tên chu kỳ'), 'Mẫu: Chu kỳ 12 tuần');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -89,6 +96,7 @@ test('FR-CYC-02 ngày không phải đầu tuần thì hỏi giữ hay lùi', as
 test('FR-CYC-03 đổi ngày bắt đầu báo số việc ngày bị ảnh hưởng và hỏi', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   await screen.findByRole('heading', { name: /Mẫu/, level: 1 });
+  await openEdit();
   const before = ctx.store.all<DayTask>('dayTasks').map((d) => [d.id, d.date] as const);
   expect(before.length).toBeGreaterThan(0);
   const input = document.querySelector('.start-change input[type="date"]') as HTMLInputElement;
@@ -128,10 +136,11 @@ test('FR-CYC-06 chu kỳ đã kết thúc chỉ xem; mở lại thì sửa đư�
   await screen.findByText(/chỉ xem được/);
   expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.closedAt).toBeTruthy();
   expect(document.querySelectorAll('input, textarea')).toHaveLength(0);
-  for (const name of ['Lưu', 'Đổi ngày bắt đầu', 'Xóa chu kỳ', 'Kết thúc chu kỳ'])
+  for (const name of ['Lưu', 'Sửa chu kỳ', 'Đổi ngày bắt đầu', 'Xóa chu kỳ', 'Kết thúc chu kỳ'])
     expect(screen.queryByRole('button', { name })).toBeNull();
   expect(screen.getAllByText('Đã kết thúc', { exact: false }).length).toBeGreaterThan(0);
   await userEvent.click(screen.getByRole('button', { name: 'Mở lại' }));
+  await openEdit();
   await screen.findByLabelText('Tên chu kỳ');
   expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.closedAt).toBeUndefined();
   expect(screen.getByRole('button', { name: 'Lưu' })).toBeTruthy();
@@ -168,6 +177,7 @@ test('FR-STAT-02 bảng 12 tuần có thanh và vạch ngưỡng, đạt / chưa
 
 test('FR-CYC-02 đổi ngày bắt đầu sang ngày giữa tuần thì hỏi giữ hay lùi, rồi mới hỏi số việc', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
+  await openEdit();
   const input =
     (await screen.findByRole('heading', { level: 1 })) &&
     (document.querySelector('.start-change input[type="date"]') as HTMLInputElement);
@@ -185,6 +195,7 @@ test('FR-CYC-02 đổi ngày bắt đầu sang ngày giữa tuần thì hỏi gi
 
 test('FR-CYC-02 đổi ngày bắt đầu: giữ ngày giữa tuần được; hủy ở bước xác nhận không đổi gì', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
+  await openEdit();
   const before = JSON.stringify(ctx.store.all<DayTask>('dayTasks'));
   const input =
     (await screen.findAllByRole('heading')) &&
@@ -200,6 +211,7 @@ test('FR-CYC-02 đổi ngày bắt đầu: giữ ngày giữa tuần được; h
 
 test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc định', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
+  await openEdit();
   const field = await screen.findByLabelText(/Ngưỡng đạt .*Công ty/);
   for (const bad of ['abc', '150', '0x10', '1e1', '-5']) {
     await userEvent.clear(field);
@@ -214,9 +226,45 @@ test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc đị
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBe(75.5),
   );
+  await openEdit();
   await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Công ty/));
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBeNull(),
   );
+});
+
+test('đầu trang chu kỳ gọn: tầm nhìn và ngưỡng chỉ đọc, biểu mẫu mở bằng Sửa chu kỳ, lưu thì gập lại', async () => {
+  const { ctx } = await open('/plan/cycle/demo-cycle');
+  const edit = await screen.findByRole('button', { name: 'Sửa chu kỳ' });
+  expect(edit.getAttribute('aria-expanded')).toBe('false');
+  expect(screen.queryByLabelText('Tên chu kỳ')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Đổi ngày bắt đầu' })).toBeNull();
+  const section = document.querySelector('section.cycle') as HTMLElement;
+  expect(within(section).getByText(/^Ngưỡng đạt: .+ \d+% · .+ \d+%$/)).toBeTruthy();
+  await userEvent.click(edit);
+  expect(edit.getAttribute('aria-expanded')).toBe('true');
+  const name = screen.getByLabelText('Tên chu kỳ');
+  expect(screen.getByRole('button', { name: 'Đổi ngày bắt đầu' })).toBeTruthy();
+  await userEvent.clear(screen.getByLabelText('Tầm nhìn'));
+  await userEvent.type(screen.getByLabelText('Tầm nhìn'), 'Khỏe hơn');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await waitFor(() =>
+    expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.vision).toBe('Khỏe hơn'),
+  );
+  await waitFor(() => expect(screen.queryByLabelText('Tên chu kỳ')).toBeNull());
+  expect(name.isConnected).toBe(false);
+  expect(within(section).getByText('Khỏe hơn')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Sửa chu kỳ' }).getAttribute('aria-expanded')).toBe(
+    'false',
+  );
+});
+
+test('chu kỳ đã đóng không có nút Sửa chu kỳ, vẫn thấy ngưỡng', async () => {
+  await open('/plan/cycle/demo-cycle');
+  await userEvent.click(await screen.findByRole('button', { name: 'Kết thúc chu kỳ' }));
+  await screen.findByText(/chỉ xem được/);
+  expect(screen.queryByRole('button', { name: 'Sửa chu kỳ' })).toBeNull();
+  const section = document.querySelector('section.cycle') as HTMLElement;
+  expect(within(section).getByText(/^Ngưỡng đạt: .+ \d+% · .+ \d+%$/)).toBeTruthy();
 });

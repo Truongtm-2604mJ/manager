@@ -34,8 +34,21 @@ function sync(): void {
   state.value = ok;
 }
 
+// Độ sâu điều hướng trong ứng dụng: `navigate` (đổi hash) cộng 1; hashchange không do `navigate`
+// (nút Back của trình duyệt) trừ 1. `canGoBack()` cho biết có mục lịch sử của chính ứng dụng để quay về.
+let depth = 0;
+let pending = 0;
+
+export function canGoBack(): boolean {
+  return depth > 0;
+}
+
 if (typeof window !== 'undefined') {
-  window.addEventListener('hashchange', sync);
+  window.addEventListener('hashchange', () => {
+    if (pending > 0) pending--;
+    else depth = Math.max(0, depth - 1);
+    sync();
+  });
   sync();
 }
 
@@ -45,6 +58,8 @@ export function navigate(path: string): void {
     state.value = ok;
     return;
   }
+  pending++;
+  depth++;
   location.hash = '#' + ok;
   state.value = ok;
 }

@@ -9,8 +9,9 @@ import {
   restoreDiary,
   saveDiary,
 } from '../../service/diary';
-import { ConfirmButton, Link, NoticeView, useRun } from '../common';
+import { ConfirmButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
+import { BackBar } from '../BackBar';
 
 /** Độ dài theo cùng thước với dịch vụ (NFC), để bộ đếm và lúc lưu không lệch nhau. */
 const len = (s: string): number => s.normalize('NFC').length;
@@ -71,7 +72,7 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
 
   return (
     <section class="diary-entry">
-      <h1>{t('plan.diary.entryOf', { date })}</h1>
+      <BackBar title={t('plan.diary.entryOf', { date })} parent="/plan/diary" />
       <NoticeView notice={notice} />
       {trashed ? (
         <div>
@@ -124,7 +125,6 @@ export function DiaryEntryScreen({ date }: { date: Ymd }) {
           />
         ) : null}
       </div>
-      <Link to="/plan/diary">{t('plan.diary.back')}</Link>
     </section>
   );
 }

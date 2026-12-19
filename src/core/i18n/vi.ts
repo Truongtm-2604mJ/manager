@@ -8,6 +8,7 @@ export const vi = {
     lang: { switch: 'English' },
   },
   plan: {
+    back: '← Quay lại',
     nav: {
       today: 'Hôm nay',
       week: 'Tuần',
@@ -124,6 +125,8 @@ export const vi = {
       },
     },
     cycle: {
+      edit: 'Sửa chu kỳ',
+      thresholds: 'Ngưỡng đạt: {work} {pW}% · {self} {pS}%',
       title: 'Các chu kỳ 12 tuần',
       add: 'Thêm chu kỳ',
       empty: 'Chưa có chu kỳ nào. Hãy thêm chu kỳ đầu tiên.',

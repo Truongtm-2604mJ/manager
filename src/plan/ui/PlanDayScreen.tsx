@@ -11,6 +11,7 @@ import { usePlan } from './plan-context';
 import { TaskForm } from './TaskForm';
 import { dayTaskName } from './TaskSheet';
 import { useToday } from './use-today';
+import { BackBar } from './BackBar';
 
 export function PlanDayScreen({ date }: { date: Ymd }) {
   const { ctx } = usePlan();
@@ -82,7 +83,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
 
   return (
     <section class="plan-day">
-      <h1>{t('plan.day.title')}</h1>
+      <BackBar title={t('plan.day.title')} parent="/plan/today" />
       <div class="day-switch" role="group" aria-label={t('plan.day.switch')}>
         <button type="button" aria-pressed={date === today} onClick={() => go(today)}>
           {t('plan.day.today')}

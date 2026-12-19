@@ -12,6 +12,7 @@ import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
 import { ScoreBar } from './ScoreBar';
 import { dayTaskName } from './TaskSheet';
+import { BackBar } from './BackBar';
 
 type Field = 'gratitude' | 'oneSentence' | 'notes';
 const FIELDS: Field[] = ['gratitude', 'oneSentence', 'notes'];
@@ -54,7 +55,7 @@ export function DayReviewScreen({ date }: { date: Ymd }) {
 
   return (
     <section class="day-review">
-      <h1>{t('plan.today.reviewDay')}</h1>
+      <BackBar title={t('plan.today.reviewDay')} parent="/plan/today" />
       {error ? (
         <p role="alert">
           {error.message}

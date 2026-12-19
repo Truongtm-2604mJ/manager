@@ -10,6 +10,7 @@ export const en: Messages = {
     lang: { switch: 'Tiếng Việt' },
   },
   plan: {
+    back: '← Back',
     nav: {
       today: 'Today',
       week: 'Week',
@@ -126,6 +127,8 @@ export const en: Messages = {
       },
     },
     cycle: {
+      edit: 'Edit cycle',
+      thresholds: 'Pass thresholds: {work} {pW}% · {self} {pS}%',
       title: '12-week cycles',
       add: 'Add cycle',
       empty: 'No cycles yet. Add your first cycle.',

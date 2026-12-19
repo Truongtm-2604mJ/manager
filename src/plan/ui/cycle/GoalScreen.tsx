@@ -18,6 +18,7 @@ import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { GoalForm } from './GoalForm';
 import { TacticForm } from './TacticForm';
+import { BackBar } from '../BackBar';
 
 /** Thanh tiến độ: chữ phần trăm (hoặc —) đi kèm, không dựa vào màu. */
 export function ProgressBar({ goal }: { goal: Goal }) {
@@ -194,7 +195,7 @@ export function GoalScreen({ id }: { id: string }) {
 
   return (
     <section class="goal">
-      <h1>{goal.name}</h1>
+      <BackBar title={goal.name} parent={`/plan/cycle/${goal.cycleId}`} />
       <p class="task-time">
         {names[goal.group]}
         {cycle ? ' · ' : ''}
