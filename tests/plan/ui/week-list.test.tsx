@@ -184,3 +184,32 @@ test('FR-CYC-01 tuần có việc tuần mà chưa có điểm: có việc, khô
   expect(row.querySelectorAll('.score-chips')).toHaveLength(0);
   expect(within(row).queryByText(/Chưa có việc tuần/)).toBeNull();
 });
+
+test('FR-WEEK-03 việc tuần có bước: chỉ «xong» khi mọi bước xong, dù các việc ngày đã 100%', async () => {
+  const rowText = () => {
+    const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[2]!;
+    const work = within(row).getByRole('region', { name: 'Công ty' });
+    return within(work).getByText('Mẫu: Làm việc sâu').closest('li')!.textContent ?? '';
+  };
+  await open(async (ctx) => {
+    const wt = ctx.store.all<WeekTask>('weekTasks').find((w) => w.name === 'Mẫu: Làm việc sâu')!;
+    for (const d of ctx.store.all<DayTask>('dayTasks').filter((x) => x.weekTaskId === wt.id))
+      await ctx.store.put<DayTask>('dayTasks', { ...d, percent: 100 });
+  });
+  expect(rowText()).toMatch(/chưa xong/);
+});
+
+test('FR-WEEK-03 việc tuần có bước: mọi bước xong thì «xong»', async () => {
+  await open(async (ctx) => {
+    const wt = ctx.store.all<WeekTask>('weekTasks').find((w) => w.name === 'Mẫu: Làm việc sâu')!;
+    await ctx.store.put<WeekTask>('weekTasks', {
+      ...wt,
+      steps: wt.steps.map((s) => (s.startsWith('[x] ') ? s : `[x] ${s}`)),
+    });
+  });
+  const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[2]!;
+  const work = within(row).getByRole('region', { name: 'Công ty' });
+  const li = within(work).getByText('Mẫu: Làm việc sâu').closest('li')!;
+  expect(li.textContent).toMatch(/xong/);
+  expect(li.textContent).not.toMatch(/chưa xong/);
+});
