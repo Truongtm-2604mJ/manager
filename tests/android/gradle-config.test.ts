@@ -16,7 +16,7 @@ test('NFR-UPD-01 versionCode lấy từ BUILD_NUMBER, không cố định', () =
 });
 
 test('versionName có dạng 2.0.<BUILD_NUMBER>', () => {
-  expect(gradle).toMatch(/versionName\s+"2\.0\."\s*\+/);
+  expect(gradle).toMatch(/versionName\s+(?:=\s*)?"2\.0\."\s*\+/);
 });
 
 test('NFR-SEC-03 ký bằng biến môi trường, không có mật khẩu trong file', () => {
@@ -37,4 +37,10 @@ test('NFR-PRT-01 minSdkVersion ≤ 26 (Android 8.0)', () => {
   const m = variables.match(/minSdkVersion\s*=\s*(\d+)/);
   expect(m).not.toBeNull();
   expect(Number(m![1])).toBeLessThanOrEqual(26);
+});
+
+// `versionCode (x).toInteger()` bị Groovy hiểu là `versionCode(x).toInteger()` → "Value is null" khi dựng.
+test('versionCode gán bằng "=" để Groovy không gọi toInteger() trên kết quả rỗng', () => {
+  expect(gradle).toMatch(/versionCode = \(System\.getenv\("BUILD_NUMBER"\) \?: "1"\)\.toInteger\(\)/);
+  expect(gradle).not.toMatch(/versionCode\s*\(/);
 });
