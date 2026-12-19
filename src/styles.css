@@ -462,15 +462,65 @@ button:disabled {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .field input,
 .field select,
 .field textarea {
+  width: 100%;
   min-height: 44px;
   font: inherit;
+  font-size: 16px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.field input[type='checkbox'] {
+  width: 24px;
+}
+
+.field textarea {
+  padding: 12px;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.seg {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.seg button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.seg button[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--surface);
+}
+
+.seg button:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: -3px;
 }
 
 .field-row {
@@ -535,6 +585,9 @@ button.big {
   border: 1px solid var(--accent);
   border-radius: 12px;
   font-weight: 600;
+  min-height: 52px;
+  font-size: 17px;
+  margin-top: 12px;
 }
 
 button.primary:disabled {
@@ -561,16 +614,6 @@ button.primary:disabled {
 .settings fieldset {
   border: 1px solid var(--border);
   margin: 8px 0;
-}
-
-.settings .field input[type='text'],
-.settings .field input[type='number'],
-.settings .field input[type='time'],
-.settings .field select {
-  background: var(--surface);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  padding: 0 8px;
 }
 
 .sync-error {
@@ -743,7 +786,8 @@ button.link {
   flex: 1 1 100%;
 }
 .block-text {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .block-swatch {
   width: 20px;
@@ -1256,4 +1300,94 @@ button.tl-bar {
   min-height: 44px;
   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px);
   border-radius: 4px;
+}
+
+/* Thanh "← Quay lại" đầu màn chi tiết (như .plsheet-top của v1) */
+.backbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  margin: 4px 0 12px;
+  background: var(--bg);
+}
+
+.backbar h1 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backbar-btn {
+  flex: 0 0 auto;
+}
+
+/* Nút biểu tượng như v1 (.ib): chỉ hiện biểu tượng, tên và gợi ý là chữ hành động. */
+button.ib {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.ib.danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+button.ib[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Nút ⓘ giải thích (như .tip của v1) */
+.tipi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.heading-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.heading-row h2 {
+  margin: 0;
+}
+
+.info-sheet {
+  border-radius: 12px;
+  margin: auto 12px;
+  /* Hộp có thể nằm trong dòng chữ đậm (ScoreBar): đặt lại kiểu chữ thường. */
+  font-weight: 400;
+  text-align: start;
+}
+.info-sheet h2 {
+  font-weight: 700;
+}
+
+.sheet-backdrop:has(.info-sheet) {
+  align-items: center;
+  z-index: 20;
 }

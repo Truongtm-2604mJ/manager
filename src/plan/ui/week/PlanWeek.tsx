@@ -258,7 +258,7 @@ export function PlanWeek({
       <div class="field-row">
         <button
           type="button"
-          class="primary"
+          class="big"
           disabled={saving || kept.length === 0}
           onClick={() => void save()}
         >

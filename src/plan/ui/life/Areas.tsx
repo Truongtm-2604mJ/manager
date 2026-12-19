@@ -4,7 +4,8 @@ import type { Area, Group } from '../../model/types';
 import { settings } from '../../service/context';
 import { addArea, deleteArea, renameArea } from '../../service/life';
 import { GROUPS } from '../../service/score';
-import { ConfirmButton, NoticeView, useRun } from '../common';
+import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
+import { InfoTip } from '../InfoTip';
 import { usePlan } from '../plan-context';
 
 function Row({ area }: { area: Area }) {
@@ -31,6 +32,7 @@ function Row({ area }: { area: Area }) {
           {t('plan.life.save')}
         </button>
         <ConfirmButton
+          icon="🗑"
           label={t('plan.life.deleteArea', { name: area.name })}
           confirmLabel={t('plan.life.confirmDelete')}
           disabled={busy}
@@ -64,7 +66,7 @@ function AddArea({ group }: { group: Group }) {
             })
           }
         >
-          {t('plan.life.addArea')}
+          <AddText>{t('plan.life.addArea')}</AddText>
         </button>
       </div>
       <NoticeView notice={notice} />
@@ -80,7 +82,10 @@ export function Areas() {
   const areas = ctx.store.all<Area>('areas');
   return (
     <section aria-labelledby="life-areas">
-      <h2 id="life-areas">{t('plan.life.areas')}</h2>
+      <div class="heading-row">
+        <h2 id="life-areas">{t('plan.life.areas')}</h2>
+        <InfoTip title={t('plan.info.areas.title')} text={t('plan.info.areas.text')} />
+      </div>
       {editing ? <p role="note">{t('plan.life.areaNote')}</p> : null}
       {GROUPS.map((g) => {
         const list = areas.filter((a) => a.group === g);
@@ -97,14 +102,12 @@ export function Areas() {
           </section>
         );
       })}
-      <button
-        type="button"
-        aria-pressed={editing}
-        aria-label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.areas')}`}
+      <IconButton
+        icon={editing ? '✓' : '✏️'}
+        label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.areas')}`}
+        pressed={editing}
         onClick={() => setEditing(!editing)}
-      >
-        {editing ? t('plan.life.done') : t('plan.life.edit')}
-      </button>
+      />
     </section>
   );
 }

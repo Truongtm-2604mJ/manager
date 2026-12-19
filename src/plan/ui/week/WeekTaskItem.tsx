@@ -4,7 +4,7 @@ import { countDescendants } from '../../service/cascade';
 import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
 import { formatSteps, parseSteps } from '../../service/steps';
-import { ConfirmButton, NoticeView, useRun } from '../common';
+import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { settings } from '../../service/context';
 import { planIndex } from '../../service/index';
 import { usePlan } from '../plan-context';
@@ -187,26 +187,22 @@ export function WeekTaskItem({
                   </label>
                   {stepsOpen ? (
                     <>
-                      <button
-                        type="button"
-                        aria-label={t('plan.week.editStep', { text: s.text })}
+                      <IconButton
+                        icon="✏️"
+                        label={t('plan.week.editStep', { text: s.text })}
                         onClick={() => {
                           setEditStep(i);
                           setStepDraft(s.text);
                         }}
-                      >
-                        {t('plan.week.edit')}
-                      </button>
-                      <button
-                        type="button"
-                        class="danger"
-                        aria-label={t('plan.week.removeStep', { text: s.text })}
+                      />
+                      <IconButton
+                        icon="🗑"
+                        tone="danger"
+                        label={t('plan.week.removeStep', { text: s.text })}
                         onClick={() =>
                           act(async () => void (await saveSteps(steps.filter((_, j) => j !== i))))
                         }
-                      >
-                        {t('plan.week.delete')}
-                      </button>
+                      />
                     </>
                   ) : null}
                 </div>
@@ -245,20 +241,18 @@ export function WeekTaskItem({
         <EditForm wt={wt} onDone={() => setEditing(false)} />
       ) : (
         <div class="field-row">
-          <button type="button" onClick={() => setEditing(true)}>
-            {t('plan.week.edit')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={stepsOpen}
+          <IconButton icon="✏️" label={t('plan.week.edit')} onClick={() => setEditing(true)} />
+          <IconButton
+            icon="☑"
+            label={t('plan.week.editSteps')}
+            pressed={stepsOpen}
             onClick={() => {
               setStepsOpen(!stepsOpen);
               setEditStep(null);
             }}
-          >
-            {t('plan.week.editSteps')}
-          </button>
+          />
           <ConfirmButton
+            icon="🗑"
             label={t('plan.week.delete')}
             confirmLabel={t('plan.week.deleteConfirm', { count: dayCount })}
             disabled={busy}

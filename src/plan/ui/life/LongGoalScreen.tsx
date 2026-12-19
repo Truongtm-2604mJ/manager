@@ -18,6 +18,7 @@ import { Link, NoticeView, useRun } from '../common';
 import { ProgressBar } from '../cycle/GoalScreen';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { BackBar } from '../BackBar';
 
 const text = (e: Event): string =>
   (e.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
@@ -228,7 +229,7 @@ export function LongGoalForm({
         </p>
       ) : null}
       <div class="field-row">
-        <button type="submit" class="primary" disabled={milestones.length === 0}>
+        <button type="submit" class="big" disabled={milestones.length === 0}>
           {longGoal ? t('plan.longgoal.save') : t('plan.longgoal.create')}
         </button>
         <button type="button" onClick={onCancel}>
@@ -315,7 +316,7 @@ export function LongGoalScreen({ id }: { id: string }) {
 
   return (
     <section class="longgoal">
-      <h1>{lg.name}</h1>
+      <BackBar title={lg.name} parent="/plan/life" />
       <p class="task-time">
         {[names[lg.group], ms?.name, area?.name, t(STATUS_KEY[lg.status])]
           .filter(Boolean)

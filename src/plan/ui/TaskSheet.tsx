@@ -6,6 +6,7 @@ import type { DayTask, Percent, WeekTask } from '../model/types';
 import { deleteDayTask, moveDayTask, rateDayTask, saveDayTask } from '../service/day';
 import { ChainNav } from './ChainNav';
 import { errorText } from './errors';
+import { InfoTip } from './InfoTip';
 import { usePlan } from './plan-context';
 import { RatingControl } from './RatingControl';
 
@@ -86,7 +87,10 @@ export function TaskSheet({ id, onClose }: { id: string; onClose(): void }) {
           </p>
         ) : null}
         <ChainNav table="dayTasks" id={id} />
-        <RatingControl value={task.percent ?? null} onRate={rate} label={name} />
+        <div class="heading-row">
+          <RatingControl value={task.percent ?? null} onRate={rate} label={name} />
+          <InfoTip title={t('plan.info.rating.title')} text={t('plan.info.rating.text')} />
+        </div>
         <label class="field">
           {t('plan.task.comment')}
           <textarea

@@ -7,7 +7,7 @@ import {
   deleteBlock,
   saveBlock,
 } from '../../service/block';
-import { ConfirmButton, NoticeView, useRun } from '../common';
+import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { DAY_KEYS, WEEKDAYS } from './WeekTaskItem';
 
@@ -127,7 +127,7 @@ function BlockForm({
       </label>
       <NoticeView notice={notice} />
       <div class="field-row">
-        <button type="submit" class="primary" disabled={busy}>
+        <button type="submit" class="big" disabled={busy}>
           {t('plan.week.save')}
         </button>
         <button type="button" onClick={onDone}>
@@ -172,10 +172,9 @@ export function BlocksSection({ cycleId, week }: { cycleId: string; week: number
                     {b.note ? ` · ${b.note}` : ''}
                   </span>
                 </span>
-                <button type="button" onClick={() => setForm(b.id)}>
-                  {t('plan.week.edit')}
-                </button>
+                <IconButton icon="✏️" label={t('plan.week.edit')} onClick={() => setForm(b.id)} />
                 <ConfirmButton
+                  icon="🗑"
                   label={t('plan.week.delete')}
                   confirmLabel={t('plan.block.deleteConfirm', { name: b.name })}
                   disabled={busy}
@@ -192,7 +191,7 @@ export function BlocksSection({ cycleId, week }: { cycleId: string; week: number
       ) : (
         <div class="field-row">
           <button type="button" onClick={() => setForm('new')}>
-            {t('plan.block.add')}
+            <AddText>{t('plan.block.add')}</AddText>
           </button>
           <button
             type="button"

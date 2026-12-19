@@ -6,6 +6,7 @@ import { saveGoal } from '../../service/goal';
 import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { Seg } from '../Seg';
 
 const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
 
@@ -107,16 +108,12 @@ export function GoalForm({
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {others >= 3 ? <p role="note">{t('plan.goal.tooMany', { count: others })}</p> : null}
       {goal ? (
-        <label class="field">
-          {t('plan.goal.group')}
-          <select value={group} onChange={(e) => changeGroup(text(e) as Group)}>
-            {GROUPS.map((g) => (
-              <option key={g} value={g}>
-                {settings(ctx).groupNames[g]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Seg
+          label={t('plan.goal.group')}
+          value={group}
+          options={GROUPS.map((g) => ({ value: g, label: settings(ctx).groupNames[g] }))}
+          onChange={changeGroup}
+        />
       ) : null}
       {dropped ? <p role="note">{t('plan.goal.droppedParent')}</p> : null}
       <label class="field">
@@ -188,7 +185,7 @@ export function GoalForm({
         </p>
       ) : null}
       <div class="field-row">
-        <button type="submit" class="primary">
+        <button type="submit" class="big">
           {goal ? t('plan.goal.save') : t('plan.goal.create')}
         </button>
         <button type="button" onClick={onCancel}>

@@ -38,19 +38,76 @@ export function NoticeView({ notice }: { notice: Notice | null }) {
   );
 }
 
+export type IconTone = 'plain' | 'danger';
+
+/** Nút biểu tượng như v1: chỉ hiện biểu tượng, nhưng tên truy cập và gợi ý là chữ hành động. */
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  tone = 'plain',
+  pressed,
+  disabled,
+}: {
+  icon: string;
+  label: string;
+  onClick(): void;
+  tone?: IconTone;
+  pressed?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      class={tone === 'plain' ? 'ib' : `ib ${tone}`}
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span aria-hidden="true">{icon}</span>
+    </button>
+  );
+}
+
+/** Nhãn nút thêm: dấu ＋ chỉ để nhìn, tên truy cập vẫn là chữ. */
+export function AddText({ children }: { children: string }) {
+  return (
+    <>
+      <span aria-hidden="true">＋ </span>
+      {children}
+    </>
+  );
+}
+
 /** Nút hai bước: bấm lần một hiện câu xác nhận, lần hai mới làm (cùng kiểu với xóa việc). */
 export function ConfirmButton({
   label,
   confirmLabel,
   onConfirm,
   disabled,
+  icon,
 }: {
   label: string;
   confirmLabel: string;
   onConfirm(): void;
   disabled?: boolean;
+  /** Có thì nút đầu chỉ hiện biểu tượng; hàng xác nhận vẫn là chữ. */
+  icon?: string;
 }) {
   const [asking, setAsking] = useState(false);
+  if (!asking && icon) {
+    return (
+      <IconButton
+        icon={icon}
+        label={label}
+        tone="danger"
+        disabled={disabled}
+        onClick={() => setAsking(true)}
+      />
+    );
+  }
   if (!asking) {
     return (
       <button type="button" class="danger" disabled={disabled} onClick={() => setAsking(true)}>

@@ -17,7 +17,7 @@ import {
 } from '../../service/cycle';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
-import { Link, NoticeView, useRun } from '../common';
+import { AddText, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
@@ -26,6 +26,8 @@ import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
 import { ScoreTable } from './ScoreTable';
 import { WeekGrid } from './WeekGrid';
+import { BackBar } from '../BackBar';
+import { InfoTip } from '../InfoTip';
 
 /** Đổi ngày bắt đầu: báo số việc ngày bị dời theo rồi mới hỏi xác nhận (FR-CYC-03). */
 function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
@@ -174,6 +176,7 @@ export function CycleScreen({ id }: { id: string }) {
     null,
   );
   const [adding, setAdding] = useState<Group | null>(null);
+  const [editing, setEditing] = useState(false);
   const cycle = ctx.store.get<Cycle>('cycles', id);
 
   if (!cycle) {
@@ -224,7 +227,7 @@ export function CycleScreen({ id }: { id: string }) {
 
   return (
     <section class="cycle">
-      <h1>{cycle.name}</h1>
+      <BackBar title={cycle.name} parent="/plan/cycles" />
       <p class="task-time">
         {t(`plan.cycle.status.${status}`)} ·{' '}
         {t('plan.cycle.range', {
@@ -235,28 +238,38 @@ export function CycleScreen({ id }: { id: string }) {
       {readOnly ? <p role="status">{t('plan.cycle.readOnly')}</p> : null}
       <NoticeView notice={notice} />
 
-      {readOnly ? (
-        <div>
-          {cycle.vision ? <p>{cycle.vision}</p> : null}
-          <ul class="plain">
-            {GROUPS.map((g) => (
-              <li key={g}>
-                {t(g === 'work' ? 'plan.cycle.thresholdWork' : 'plan.cycle.thresholdSelf', {
-                  name: s.groupNames[g],
-                })}
-                : {thresholds[g]}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
+      {cycle.vision ? <p>{cycle.vision}</p> : null}
+      <p class="task-time">
+        {t('plan.cycle.thresholds', {
+          work: s.groupNames.work,
+          pW: thresholds.work,
+          self: s.groupNames.self,
+          pS: thresholds.self,
+        })}
+      </p>
+      {readOnly ? null : (
         <>
-          <CycleForm
-            key={`${cycle.name}|${cycle.vision}|${cycle.thresholdWork}|${cycle.thresholdSelf}`}
-            cycle={cycle}
-            onSaved={() => setNotice({ text: t('plan.cycle.saved'), ok: true })}
-          />
-          <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
+          <button
+            type="button"
+            aria-expanded={editing}
+            aria-controls="cycle-edit"
+            onClick={() => setEditing((v) => !v)}
+          >
+            {t('plan.cycle.edit')}
+          </button>
+          {editing ? (
+            <div id="cycle-edit">
+              <CycleForm
+                key={`${cycle.name}|${cycle.vision}|${cycle.thresholdWork}|${cycle.thresholdSelf}`}
+                cycle={cycle}
+                onSaved={() => {
+                  setEditing(false);
+                  setNotice({ text: t('plan.cycle.saved'), ok: true });
+                }}
+              />
+              <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
+            </div>
+          ) : null}
         </>
       )}
 
@@ -274,6 +287,9 @@ export function CycleScreen({ id }: { id: string }) {
           <button type="button" disabled={busy} onClick={() => void run(() => closeCycle(ctx, id))}>
             {t('plan.cycle.close')}
           </button>
+        )}
+        {readOnly ? null : (
+          <InfoTip title={t('plan.info.cycleClose.title')} text={t('plan.info.cycleClose.text')} />
         )}
       </div>
       {cycleReviewAvailable(ctx, id, today) ? (
@@ -309,14 +325,17 @@ export function CycleScreen({ id }: { id: string }) {
               />
             ) : (
               <button type="button" onClick={() => setAdding(g)}>
-                {t('plan.goal.add')}
+                <AddText>{t('plan.goal.add')}</AddText>
               </button>
             )}
           </section>
         );
       })}
 
-      <h2>{t('plan.cycle.scoreTitle')}</h2>
+      <div class="heading-row">
+        <h2>{t('plan.cycle.scoreTitle')}</h2>
+        <InfoTip title={t('plan.info.cycleScore.title')} text={t('plan.info.cycleScore.text')} />
+      </div>
       <WeekGrid cycle={cycle} />
       <CycleTimeline cycle={cycle} />
       <ScoreTable cycle={cycle} />

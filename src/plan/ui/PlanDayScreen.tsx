@@ -6,11 +6,13 @@ import type { WeekTask } from '../model/types';
 import { settings } from '../service/context';
 import { dayAgenda, deleteDayTask, overlaps, saveDayTasks, suggestDay } from '../service/day';
 import { planIndex } from '../service/index';
+import { AddText, IconButton } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { TaskForm } from './TaskForm';
 import { dayTaskName } from './TaskSheet';
 import { useToday } from './use-today';
+import { BackBar } from './BackBar';
 
 export function PlanDayScreen({ date }: { date: Ymd }) {
   const { ctx } = usePlan();
@@ -82,7 +84,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
 
   return (
     <section class="plan-day">
-      <h1>{t('plan.day.title')}</h1>
+      <BackBar title={t('plan.day.title')} parent="/plan/today" />
       <div class="day-switch" role="group" aria-label={t('plan.day.switch')}>
         <button type="button" aria-pressed={date === today} onClick={() => go(today)}>
           {t('plan.day.today')}
@@ -167,9 +169,11 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
                       ⚠
                     </span>
                   ) : null}
-                  <button type="button" onClick={() => setEditing(task.id)}>
-                    {t('plan.day.edit')}
-                  </button>
+                  <IconButton
+                    icon="✏️"
+                    label={t('plan.day.edit')}
+                    onClick={() => setEditing(task.id)}
+                  />
                   {deleting === task.id ? (
                     <>
                       <button type="button" class="danger" onClick={() => void remove(task.id)}>
@@ -180,9 +184,12 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
                       </button>
                     </>
                   ) : (
-                    <button type="button" class="danger" onClick={() => setDeleting(task.id)}>
-                      {t('plan.task.delete')}
-                    </button>
+                    <IconButton
+                      icon="🗑"
+                      tone="danger"
+                      label={t('plan.task.delete')}
+                      onClick={() => setDeleting(task.id)}
+                    />
                   )}
                 </>
               )}
@@ -195,7 +202,7 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
         <TaskForm date={date} onDone={() => setAdding(false)} />
       ) : (
         <button type="button" onClick={() => setAdding(true)}>
-          {t('plan.day.add')}
+          <AddText>{t('plan.day.add')}</AddText>
         </button>
       )}
     </section>

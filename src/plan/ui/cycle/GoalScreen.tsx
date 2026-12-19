@@ -12,12 +12,13 @@ import {
   setGoalCurrent,
 } from '../../service/goal';
 import { ChainNav } from '../ChainNav';
-import { Link, NoticeView, useRun } from '../common';
+import { AddText, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { GoalForm } from './GoalForm';
 import { TacticForm } from './TacticForm';
+import { BackBar } from '../BackBar';
 
 /** Thanh tiến độ: chữ phần trăm (hoặc —) đi kèm, không dựa vào màu. */
 export function ProgressBar({ goal }: { goal: Goal }) {
@@ -194,7 +195,7 @@ export function GoalScreen({ id }: { id: string }) {
 
   return (
     <section class="goal">
-      <h1>{goal.name}</h1>
+      <BackBar title={goal.name} parent={`/plan/cycle/${goal.cycleId}`} />
       <p class="task-time">
         {names[goal.group]}
         {cycle ? ' · ' : ''}
@@ -291,7 +292,7 @@ export function GoalScreen({ id }: { id: string }) {
         />
       ) : (
         <button type="button" onClick={() => setAddingTactic(true)}>
-          {t('plan.goal.addTactic')}
+          <AddText>{t('plan.goal.addTactic')}</AddText>
         </button>
       )}
 

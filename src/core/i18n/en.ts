@@ -10,6 +10,7 @@ export const en: Messages = {
     lang: { switch: 'Tiếng Việt' },
   },
   plan: {
+    back: '← Back',
     nav: {
       today: 'Today',
       week: 'Week',
@@ -126,6 +127,8 @@ export const en: Messages = {
       },
     },
     cycle: {
+      edit: 'Edit cycle',
+      thresholds: 'Pass thresholds: {work} {pW}% · {self} {pS}%',
       title: '12-week cycles',
       add: 'Add cycle',
       empty: 'No cycles yet. Add your first cycle.',
@@ -182,7 +185,6 @@ export const en: Messages = {
       reviewClosedNote:
         'This cycle was closed without a review, so it is read-only. Reopen the cycle to edit.',
       reviewCreateNew: 'Create a new cycle',
-      reviewBack: 'Back to cycle',
       scoreTitle: '12-week score',
       scoreCaption: 'Score per week by group',
       timeline: '12-week timeline',
@@ -616,6 +618,35 @@ export const en: Messages = {
       },
     },
     rating: { label: 'Rate {name}', unrated: 'Not rated', levels: 'Completion level' },
+    info: {
+      open: 'Explain: {title}',
+      ok: 'Got it',
+      score: {
+        title: 'How the score works',
+        text: "The {group} score = day tasks rated exactly 100% divided by day tasks planned.\n\nOnly 100% counts as done. 25%, 50% and 75% don't count yet.",
+        threshold: "The group's pass mark is {threshold}%.",
+      },
+      cycleScore: {
+        title: '12-week score',
+        text: "One cell per week. A finished week is green when every group reached its pass mark, pink when a group missed. The current week only has an outline.\n\nWeek 13 is the review week and isn't scored.",
+      },
+      cycleStart: {
+        title: '12-week cycle',
+        text: 'A cycle has 12 working weeks plus week 13 for review. Start on a Monday.',
+      },
+      cycleClose: {
+        title: 'End cycle',
+        text: "End the cycle once you've reviewed it. The old cycle becomes read-only; you can reopen it.",
+      },
+      areas: {
+        title: 'Life areas',
+        text: 'Split your life into a few areas (Health, Family, Career, Money…). Each 12-week goal links to one area.',
+      },
+      rating: {
+        title: 'Rating',
+        text: 'Only 100% counts as done and adds to the score.',
+      },
+    },
     task: {
       close: 'Close',
       desc: 'Description',

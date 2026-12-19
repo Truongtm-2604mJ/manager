@@ -10,6 +10,7 @@ import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
 import { requestPlanWeek } from './PlanWeek';
 import { weekLabel } from './WeekScreen';
+import { BackBar } from '../BackBar';
 
 type Field = 'good' | 'obstacles' | 'adjust' | 'commit';
 const FIELDS: Field[] = ['good', 'obstacles', 'adjust', 'commit'];
@@ -69,7 +70,7 @@ export function WeekReviewScreen({ cycleId, week }: { cycleId: string; week: num
 
   return (
     <section class="week-review">
-      <h1>{t('plan.week.reviewTitle')}</h1>
+      <BackBar title={t('plan.week.reviewTitle')} parent={`/plan/week/${cycleId}/${week}`} />
       <p>
         <strong>{weekLabel(week)}</strong>
       </p>
