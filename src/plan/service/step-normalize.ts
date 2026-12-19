@@ -28,6 +28,7 @@ export async function normalizeSteps(ctx: PlanCtx): Promise<number> {
   const byTactic = new Map<string, Map<string, Step>>();
   const live = new Map<string, Step[]>();
   for (const s of store.all<Step>('steps')) {
+    if (!tactics.has(s.tacticId)) continue;
     const l = live.get(s.tacticId) ?? [];
     l.push(s);
     live.set(s.tacticId, l);

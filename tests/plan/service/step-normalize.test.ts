@@ -102,4 +102,18 @@ describe('normalizeSteps', () => {
     expect(store.get<WeekTask>('weekTasks', wt.id)?.steps).toEqual(['Chương 1', 'Chương 9']);
     expect(await normalizeSteps(ctx)).toBe(0);
   });
+
+  it('FR-STEP-19 bước của nhiệm vụ mất tích không bị gộp hay xóa', async () => {
+    const { ctx, store } = await base();
+    for (const id of ['x1', 'x2'])
+      await store.put<Step>('steps', {
+        id,
+        tacticId: 'ghost',
+        name: 'Chương 1',
+        order: 1,
+        done: false,
+      } as Step);
+    expect(await normalizeSteps(ctx)).toBe(0);
+    expect(store.all<Step>('steps')).toHaveLength(2);
+  });
 });
