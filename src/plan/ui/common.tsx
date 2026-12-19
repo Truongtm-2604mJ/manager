@@ -38,7 +38,7 @@ export function NoticeView({ notice }: { notice: Notice | null }) {
   );
 }
 
-export type IconTone = 'plain' | 'danger' | 'accent';
+export type IconTone = 'plain' | 'danger';
 
 /** Nút biểu tượng như v1: chỉ hiện biểu tượng, nhưng tên truy cập và gợi ý là chữ hành động. */
 export function IconButton({

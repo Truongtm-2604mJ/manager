@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/preact';
+import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
@@ -88,7 +88,9 @@ test('AddText: chữ hiện bắt đầu bằng ＋ nhưng tên truy cập khôn
   );
   const b = screen.getByRole('button', { name: 'Thêm khối' });
   expect(b.textContent?.startsWith('＋')).toBe(true);
-  expect(within(b).getByText('＋', { exact: false })).toHaveAttribute('aria-hidden', 'true');
+  const glyph = b.querySelector('span[aria-hidden="true"]');
+  expect(glyph?.textContent).toMatch(/^＋/);
+  expect(b.firstElementChild).toBe(glyph);
 });
 
 test('Việc ngày: Sửa/Xóa của dòng là nút biểu tượng, hàng xác nhận là chữ, Thêm việc có ＋', async () => {
@@ -138,9 +140,10 @@ test('Cuộc sống: nút Sửa lĩnh vực/mốc là biểu tượng có aria-p
     true,
   );
   expect(within(ms).getAllByRole('button', { name: /^Xóa mốc / })[0]).toHaveClass('ib');
-  expect(within(ms).getAllByRole('button', { name: /^Chuyển mốc .* lên$/ }).length).toBeGreaterThan(
-    0,
-  );
+  const down = within(ms).getAllByRole('button', { name: /^Chuyển mốc .* xuống$/ })[0];
+  expect(down).toHaveClass('ib');
+  expect(down).toHaveTextContent(/^↓$/);
+  expect(down).toHaveAttribute('title', down.getAttribute('aria-label') ?? '');
 
   expect(
     screen.getByRole('button', { name: 'Thêm mục tiêu dài hạn' }).textContent?.startsWith('＋'),
@@ -161,5 +164,19 @@ test('Tuần: việc tuần có ✏️ 🗑 ☑ (aria-pressed) và khối có �
   expect(del).toHaveClass('ib', 'danger');
   await userEvent.click(steps);
   await waitFor(() => expect(steps).toHaveAttribute('aria-pressed', 'true'));
-  cleanup();
+});
+
+test('Tuần: dòng khối có ✏️ 🗑 là nút biểu tượng, xóa vẫn hỏi xác nhận bằng chữ', async () => {
+  await open('/plan/week/demo-cycle/3');
+  const row = await screen.findByTestId('block-demo-block-1');
+  const edit = within(row).getByRole('button', { name: 'Sửa' });
+  const del = within(row).getByRole('button', { name: 'Xóa' });
+  expect(edit).toHaveClass('ib');
+  expect(edit).toHaveTextContent(/^✏️$/);
+  expect(del).toHaveClass('ib', 'danger');
+  expect(del).toHaveTextContent(/^🗑$/);
+  await userEvent.click(del);
+  const yes = within(row).getByRole('button', { name: /^Xóa khối/ });
+  expect(yes).not.toHaveClass('ib');
+  expect(yes.textContent).toMatch(/^Xóa khối/);
 });

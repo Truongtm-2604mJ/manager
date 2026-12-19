@@ -1344,7 +1344,6 @@ button.ib.danger {
   border-color: var(--danger);
 }
 
-button.ib.accent,
 button.ib[aria-pressed='true'] {
   color: var(--surface);
   background: var(--accent);

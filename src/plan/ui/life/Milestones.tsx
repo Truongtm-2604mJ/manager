@@ -60,22 +60,18 @@ function Row({
         </button>
       </div>
       <div class="field-row">
-        <button
-          type="button"
+        <IconButton
+          icon="↑"
+          label={t('plan.life.up', { name: m.name })}
           disabled={busy || moving || index === 0}
-          aria-label={t('plan.life.up', { name: m.name })}
           onClick={() => move(-1)}
-        >
-          ↑
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon="↓"
+          label={t('plan.life.down', { name: m.name })}
           disabled={busy || moving || index === total - 1}
-          aria-label={t('plan.life.down', { name: m.name })}
           onClick={() => move(1)}
-        >
-          ↓
-        </button>
+        />
         <ConfirmButton
           icon="🗑"
           label={t('plan.life.deleteMilestone', { name: m.name })}
