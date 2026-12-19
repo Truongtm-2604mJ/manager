@@ -267,4 +267,17 @@ describe('tiến độ cộng dồn', () => {
     await day(ctx, 'd1', 'w1', 100);
     expect(progressIndex(ctx).of('tactics', 't').value).toBe(50);
   });
+
+  it('FR-STEP-14 tên không trỏ tới bước sống bị bỏ qua: việc ngày dùng percent, việc tuần dùng TB việc ngày', async () => {
+    const { ctx } = await setup();
+    await goal(ctx, 'g');
+    await tactic(ctx, 't', 'g');
+    await step(ctx, 't', 'A', true, 1);
+    await week(ctx, 'w', 't', ['Không có']);
+    await day(ctx, 'd1', 'w', 50, ['Không có']);
+    await day(ctx, 'd2', 'w', 100);
+    const p = progressIndex(ctx);
+    expect(p.of('dayTasks', 'd1').value).toBe(50);
+    expect(p.of('weekTasks', 'w').value).toBe(75);
+  });
 });
