@@ -79,95 +79,93 @@ export function DayTimeline({ date, nowMin }: { date: Ymd; nowMin: number | null
 
   return (
     <section class="card timeline-card">
-      <details class="timeline-fold">
-        <summary>{t('plan.timeline.day')}</summary>
-        {rows.length === 0 ? (
-          <p>{t('plan.timeline.emptyDay')}</p>
-        ) : (
-          <>
-            <div class="tl">
-              <div class="tl-axis" aria-hidden="true">
-                <span class="tl-lab" />
-                <div class="tl-track">
-                  {marks.map((m) => (
-                    <span key={m} style={{ left: `${pct(m, lo, hi)}%` }}>
-                      {String(m / 60).padStart(2, '0')}h
-                    </span>
-                  ))}
-                </div>
+      <h2>{t('plan.timeline.day')}</h2>
+      {rows.length === 0 ? (
+        <p>{t('plan.timeline.emptyDay')}</p>
+      ) : (
+        <>
+          <div class="tl">
+            <div class="tl-axis" aria-hidden="true">
+              <span class="tl-lab" />
+              <div class="tl-track">
+                {marks.map((m) => (
+                  <span key={m} style={{ left: `${pct(m, lo, hi)}%` }}>
+                    {String(m / 60).padStart(2, '0')}h
+                  </span>
+                ))}
               </div>
-              {rows.map((r) => {
-                const left = pct(hm(r.start), lo, hi);
-                const w = Math.min(100 - left, Math.max(1.5, pct(hm(r.end), lo, hi) - left));
-                const style = { left: `${left}%`, width: `${w}%` };
-                const range = `${r.start}–${r.end}`;
-                return (
-                  <div class="tl-row" key={`${r.kind}-${r.id}`}>
-                    <span class="tl-lab" title={r.name}>
-                      {r.name}
-                      <small>{range}</small>
-                    </span>
-                    <div class="tl-track">
-                      {bands}
-                      {grid}
-                      {showNow ? (
-                        <i
-                          class="tl-now"
-                          style={{ left: `${pct(nowMin, lo, hi)}%` }}
-                          title={t('plan.timeline.now')}
-                        />
-                      ) : null}
-                      {r.kind === 'block' ? (
-                        <div class={`tl-bar block block-${r.color}`} style={style} />
-                      ) : (
-                        <button
-                          type="button"
-                          class={`tl-bar ${r.group === 'self' ? 'self' : 'work'}${r.done ? ' done' : ''}${r.clash ? ' clash' : ''}`}
-                          style={{ ...style, '--l': left, '--w': w }}
-                          aria-label={`${r.name}, ${range}`}
-                          onClick={() => setOpen(r.id)}
-                        >
-                          <span class="tl-fill" aria-hidden="true">
-                            {r.done ? '✓' : null}
-                          </span>
-                        </button>
-                      )}
-                    </div>
+            </div>
+            {rows.map((r) => {
+              const left = pct(hm(r.start), lo, hi);
+              const w = Math.min(100 - left, Math.max(1.5, pct(hm(r.end), lo, hi) - left));
+              const style = { left: `${left}%`, width: `${w}%` };
+              const range = `${r.start}–${r.end}`;
+              return (
+                <div class="tl-row" key={`${r.kind}-${r.id}`}>
+                  <span class="tl-lab" title={r.name}>
+                    {r.name}
+                    <small>{range}</small>
+                  </span>
+                  <div class="tl-track">
+                    {bands}
+                    {grid}
+                    {showNow ? (
+                      <i
+                        class="tl-now"
+                        style={{ left: `${pct(nowMin, lo, hi)}%` }}
+                        title={t('plan.timeline.now')}
+                      />
+                    ) : null}
+                    {r.kind === 'block' ? (
+                      <div class={`tl-bar block block-${r.color}`} style={style} />
+                    ) : (
+                      <button
+                        type="button"
+                        class={`tl-bar ${r.group === 'self' ? 'self' : 'work'}${r.done ? ' done' : ''}${r.clash ? ' clash' : ''}`}
+                        style={{ ...style, '--l': left, '--w': w }}
+                        aria-label={`${r.name}, ${range}`}
+                        onClick={() => setOpen(r.id)}
+                      >
+                        <span class="tl-fill" aria-hidden="true">
+                          {r.done ? '✓' : null}
+                        </span>
+                      </button>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-            <div class="tl-legend">
+                </div>
+              );
+            })}
+          </div>
+          <div class="tl-legend">
+            <span>
+              <i class="work" />
+              {cfg.groupNames.work}
+            </span>
+            <span>
+              <i class="self" />
+              {cfg.groupNames.self}
+            </span>
+            {anyBlock ? (
               <span>
-                <i class="work" />
-                {cfg.groupNames.work}
+                <i class="block-gray" />
+                {t('plan.timeline.blocks')}
               </span>
+            ) : null}
+            {band.length > 0 ? (
               <span>
-                <i class="self" />
-                {cfg.groupNames.self}
+                <i class="band" />
+                {t('plan.timeline.workHours')}
               </span>
-              {anyBlock ? (
-                <span>
-                  <i class="block-gray" />
-                  {t('plan.timeline.blocks')}
-                </span>
-              ) : null}
-              {band.length > 0 ? (
-                <span>
-                  <i class="band" />
-                  {t('plan.timeline.workHours')}
-                </span>
-              ) : null}
-              {anyClash ? (
-                <span>
-                  <i class="clash" />
-                  {t('plan.timeline.clash')}
-                </span>
-              ) : null}
-            </div>
-          </>
-        )}
-      </details>
+            ) : null}
+            {anyClash ? (
+              <span>
+                <i class="clash" />
+                {t('plan.timeline.clash')}
+              </span>
+            ) : null}
+          </div>
+        </>
+      )}
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
     </section>
   );

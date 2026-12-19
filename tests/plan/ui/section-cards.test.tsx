@@ -33,13 +33,15 @@ const cards = (root: HTMLElement) =>
 
 test('Hôm nay: bốn thẻ (đầu ngày, sơ đồ, việc, liên kết nhanh), không thẻ lồng thẻ', async () => {
   await open('/plan/today');
-  const root = (await screen.findByText('Sơ đồ ngày', { selector: 'summary' })).closest(
+  const root = (await screen.findByRole('heading', { level: 2, name: 'Sơ đồ ngày' })).closest(
     'section.today',
   ) as HTMLElement;
   const list = cards(root);
   expect(list).toHaveLength(4);
   expect(within(list[0]).getByRole('heading', { level: 1 })).toBeInTheDocument();
-  expect(within(list[1]).getByText('Sơ đồ ngày', { selector: 'summary' })).toBeInTheDocument();
+  expect(
+    within(list[1]).getByRole('heading', { level: 2, name: 'Sơ đồ ngày' }),
+  ).toBeInTheDocument();
   expect(within(list[2]).getAllByRole('region')).toHaveLength(2); // khung Công ty, Cá nhân
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
   expect(root.querySelectorAll('.paper')).toHaveLength(0);

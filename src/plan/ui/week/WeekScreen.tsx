@@ -297,24 +297,26 @@ export function WeekScreen() {
           </div>
         ) : null}
         <NoticeView notice={notice} />
-        {planning ? null : (
-          <button type="button" class="primary" onClick={() => setPlanning(true)}>
-            {t('plan.week.planWeek')}
-          </button>
-        )}
-        <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
-          <IconButton
-            icon="☰"
-            label={t('plan.week.viewList')}
-            pressed={view === 'list'}
-            onClick={() => setView('list')}
-          />
-          <IconButton
-            icon="📅"
-            label={t('plan.week.viewCalendar')}
-            pressed={view === 'calendar'}
-            onClick={() => setView('calendar')}
-          />
+        <div class="week-actions">
+          {planning ? null : (
+            <button type="button" class="primary" onClick={() => setPlanning(true)}>
+              {t('plan.week.planWeek')}
+            </button>
+          )}
+          <div class="view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
+            <IconButton
+              icon="☰"
+              label={t('plan.week.viewList')}
+              pressed={view === 'list'}
+              onClick={() => setView('list')}
+            />
+            <IconButton
+              icon="📅"
+              label={t('plan.week.viewCalendar')}
+              pressed={view === 'calendar'}
+              onClick={() => setView('calendar')}
+            />
+          </div>
         </div>
       </section>
       {planning ? (

@@ -1853,3 +1853,16 @@ button.ib[aria-pressed='true'] {
   padding: 0;
   font-weight: 600;
 }
+
+/* Tuần: «Lên kế hoạch tuần» bên trái, ☰ / 📅 bên phải, cùng một hàng. */
+.week-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.week-actions .view-switch {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
