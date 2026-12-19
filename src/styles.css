@@ -965,10 +965,19 @@ li > .tree {
   background: var(--bg);
   border-style: dotted;
 }
-.period-grid [aria-current],
-.period-grid [aria-pressed='true'] {
+.period-grid [aria-current] {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+/* Ô đang chọn: viền đậm màu chữ, nền nhuốm màu nhấn, tiêu đề in đậm — khác hẳn ô hôm nay. */
+.period-grid [aria-pressed='true'] {
+  outline: 3px solid var(--fg);
+  outline-offset: 1px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.period-grid [aria-pressed='true'] strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .period-grid .review {
   grid-column: 1 / -1;
