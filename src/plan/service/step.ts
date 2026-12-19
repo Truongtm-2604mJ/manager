@@ -6,9 +6,8 @@ import type { DayTask, Step, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
 import { existing, today } from './context';
 
-/** Khóa so tên bước: bỏ khoảng trắng thừa, không phân biệt hoa thường. */
-export const stepKey = (name: string): string =>
-  name.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+/** Khóa so tên bước: NFC, bỏ khoảng trắng hai đầu; phân biệt hoa thường. */
+export const stepKey = (name: string): string => name.normalize('NFC').trim();
 
 const byOrder = (a: Step, b: Step): number =>
   (a.order ?? Infinity) - (b.order ?? Infinity) || a.name.localeCompare(b.name);

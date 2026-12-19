@@ -52,13 +52,14 @@ describe('step service', () => {
       ['Chương 2', 2],
       ['Chương 3', 3],
     ]);
-    expect((await code(saveStep(ctx, { tacticId: t.id, name: ' chương  1' }))).code).toBe(
+    expect((await code(saveStep(ctx, { tacticId: t.id, name: '  Chương 1  ' }))).code).toBe(
       'plan.step.duplicate',
     );
+    expect((await saveStep(ctx, { tacticId: t.id, name: 'chương 1' })).name).toBe('chương 1');
     expect((await code(saveStep(ctx, { tacticId: t.id, name: '   ' }))).code).toBe(
       'plan.step.name_required',
     );
-    expect(findStep(ctx, t.id, 'CHƯƠNG 2')?.name).toBe('Chương 2');
+    expect(findStep(ctx, t.id, ' Chương 2 ')?.name).toBe('Chương 2');
   });
 
   it('FR-STEP-02 đổi tên sửa việc tuần và việc ngày; trùng thì không đổi gì', async () => {
@@ -71,7 +72,7 @@ describe('step service', () => {
     expect(ctx.store.get<WeekTask>('weekTasks', wt.id)?.steps).toEqual(['Ch. 3', 'Chương 2']);
     expect(ctx.store.get<DayTask>('dayTasks', dt.id)?.steps).toEqual(['Ch. 3']);
     const before = ctx.store.get<WeekTask>('weekTasks', wt.id);
-    expect((await code(saveStep(ctx, { id: s3.id, tacticId: t.id, name: 'chương 2' }))).code).toBe(
+    expect((await code(saveStep(ctx, { id: s3.id, tacticId: t.id, name: ' Chương 2' }))).code).toBe(
       'plan.step.duplicate',
     );
     expect(ctx.store.get<WeekTask>('weekTasks', wt.id)).toEqual(before);
