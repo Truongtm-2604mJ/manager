@@ -1,4 +1,5 @@
 import { t } from '../../core/i18n/i18n';
+import { InfoTip } from './InfoTip';
 import type { Group } from '../model/types';
 import type { Score, WeekScore } from '../service/score';
 
@@ -42,6 +43,17 @@ export function ScoreBar({
                     planned: s.planned,
                     percent: Math.round(s.value),
                   })}
+            <InfoTip
+              title={t('plan.info.score.title')}
+              text={[
+                t('plan.info.score.text', { group: names[g] }),
+                'threshold' in s
+                  ? t('plan.info.score.threshold', { threshold: Math.round(s.threshold) })
+                  : '',
+              ]
+                .filter(Boolean)
+                .join('\n\n')}
+            />
           </span>
         );
       })}

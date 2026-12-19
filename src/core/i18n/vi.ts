@@ -615,6 +615,35 @@ export const vi = {
       },
     },
     rating: { label: 'Đánh giá {name}', unrated: 'Chưa đánh giá', levels: 'Mức hoàn thành' },
+    info: {
+      open: 'Giải thích: {title}',
+      ok: 'Đã hiểu',
+      score: {
+        title: 'Cách tính điểm',
+        text: 'Điểm nhóm {group} = số việc ngày được đánh giá đúng 100% chia cho số việc ngày đã lên kế hoạch.\n\nChỉ đánh giá 100% mới tính là xong. 25%, 50%, 75% chưa tính.',
+        threshold: 'Ngưỡng đạt của nhóm là {threshold}%.',
+      },
+      cycleScore: {
+        title: 'Điểm 12 tuần',
+        text: 'Mỗi tuần một ô. Tuần đã qua có nền xanh lá khi mọi nhóm đạt ngưỡng, nền hồng khi có nhóm chưa đạt. Tuần đang chạy chỉ có viền.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
+      },
+      cycleStart: {
+        title: 'Chu kỳ 12 tuần',
+        text: 'Một chu kỳ gồm 12 tuần làm việc và tuần 13 để tổng kết. Nên bắt đầu vào Thứ Hai.',
+      },
+      cycleClose: {
+        title: 'Kết thúc chu kỳ',
+        text: 'Tổng kết xong thì kết thúc chu kỳ. Chu kỳ cũ chuyển sang chỉ xem; bạn có thể mở lại.',
+      },
+      areas: {
+        title: 'Lĩnh vực cuộc sống',
+        text: 'Chia cuộc sống thành vài lĩnh vực (Sức khỏe, Gia đình, Nghề nghiệp, Tài chính…). Mỗi mục tiêu 12 tuần sẽ gắn với một lĩnh vực.',
+      },
+      rating: {
+        title: 'Đánh giá',
+        text: 'Chỉ 100% mới tính là hoàn thành và được cộng vào điểm.',
+      },
+    },
     task: {
       close: 'Đóng',
       desc: 'Mô tả',

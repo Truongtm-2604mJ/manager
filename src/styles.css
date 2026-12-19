@@ -1349,3 +1349,38 @@ button.ib[aria-pressed='true'] {
   background: var(--accent);
   border-color: var(--accent);
 }
+
+/* Nút ⓘ giải thích (như .tip của v1) */
+.tipi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+}
+
+.heading-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.heading-row h2 {
+  margin: 0;
+}
+
+.info-sheet {
+  border-radius: 12px;
+  margin: auto 12px;
+}
+
+.sheet-backdrop:has(.info-sheet) {
+  align-items: center;
+  z-index: 20;
+}

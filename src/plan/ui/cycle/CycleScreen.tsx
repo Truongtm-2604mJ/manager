@@ -27,6 +27,7 @@ import { CycleTimeline } from '../timeline/CycleTimeline';
 import { ScoreTable } from './ScoreTable';
 import { WeekGrid } from './WeekGrid';
 import { BackBar } from '../BackBar';
+import { InfoTip } from '../InfoTip';
 
 /** Đổi ngày bắt đầu: báo số việc ngày bị dời theo rồi mới hỏi xác nhận (FR-CYC-03). */
 function StartChange({ cycle, onDone }: { cycle: Cycle; onDone(): void }) {
@@ -287,6 +288,9 @@ export function CycleScreen({ id }: { id: string }) {
             {t('plan.cycle.close')}
           </button>
         )}
+        {readOnly ? null : (
+          <InfoTip title={t('plan.info.cycleClose.title')} text={t('plan.info.cycleClose.text')} />
+        )}
       </div>
       {cycleReviewAvailable(ctx, id, today) ? (
         <Link to={`/plan/cycle/${id}/review`}>{t('plan.cycle.review')}</Link>
@@ -328,7 +332,10 @@ export function CycleScreen({ id }: { id: string }) {
         );
       })}
 
-      <h2>{t('plan.cycle.scoreTitle')}</h2>
+      <div class="heading-row">
+        <h2>{t('plan.cycle.scoreTitle')}</h2>
+        <InfoTip title={t('plan.info.cycleScore.title')} text={t('plan.info.cycleScore.text')} />
+      </div>
       <WeekGrid cycle={cycle} />
       <CycleTimeline cycle={cycle} />
       <ScoreTable cycle={cycle} />

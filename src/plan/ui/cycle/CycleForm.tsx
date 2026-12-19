@@ -5,6 +5,7 @@ import type { Cycle } from '../../model/types';
 import { settings } from '../../service/context';
 import { alignStart, createCycle, suggestStart, updateCycle } from '../../service/cycle';
 import { errorText } from '../errors';
+import { InfoTip } from '../InfoTip';
 import { usePlan } from '../plan-context';
 import { fmtDate, SHORT } from './cycle-util';
 
@@ -101,6 +102,9 @@ export function CycleForm({
             }}
           />
         </label>
+      )}
+      {cycle ? null : (
+        <InfoTip title={t('plan.info.cycleStart.title')} text={t('plan.info.cycleStart.text')} />
       )}
       <label class="field">
         {t('plan.cycle.vision')}

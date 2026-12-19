@@ -5,6 +5,7 @@ import { settings } from '../../service/context';
 import { addArea, deleteArea, renameArea } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
+import { InfoTip } from '../InfoTip';
 import { usePlan } from '../plan-context';
 
 function Row({ area }: { area: Area }) {
@@ -81,7 +82,10 @@ export function Areas() {
   const areas = ctx.store.all<Area>('areas');
   return (
     <section aria-labelledby="life-areas">
-      <h2 id="life-areas">{t('plan.life.areas')}</h2>
+      <div class="heading-row">
+        <h2 id="life-areas">{t('plan.life.areas')}</h2>
+        <InfoTip title={t('plan.info.areas.title')} text={t('plan.info.areas.text')} />
+      </div>
       {editing ? <p role="note">{t('plan.life.areaNote')}</p> : null}
       {GROUPS.map((g) => {
         const list = areas.filter((a) => a.group === g);
