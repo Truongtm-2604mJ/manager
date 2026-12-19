@@ -12,13 +12,17 @@ import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { progressIndex } from '../../service/progress';
 import { weekScore } from '../../service/score';
+import { canAddDayTask } from '../add-rules';
 import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
+import { TaskForm } from '../TaskForm';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
+import { useToday } from '../use-today';
 import { labelWeek, useWeekRef, weeksIn, type WeekRef } from './use-week';
 import { PlanWeek, planWeekRequest } from './PlanWeek';
 import { WeekTaskItem } from './WeekTaskItem';
+import { WeekTaskForm } from './WeekTaskForm';
 import { BlocksSection } from './Blocks';
 import { WeekTimeline } from '../timeline/WeekTimeline';
 import { WeekCalendar } from './WeekCalendar';
@@ -109,6 +113,7 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
 function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
   const { ctx } = usePlan();
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const several = ref_.cycles.length > 1;
   const shown = new Set(ref_.cycles.map((c) => c.id));
   const names = settings(ctx).groupNames;
@@ -131,7 +136,18 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
         >
           <span aria-hidden="true">›</span>
         </a>
+        {canAddDayTask(ctx, date) && !adding ? (
+          <IconButton
+            icon="＋"
+            tone="add"
+            label={t('plan.day.addDayTask')}
+            onClick={() => setAdding(true)}
+          />
+        ) : null}
       </div>
+      {adding && canAddDayTask(ctx, date) ? (
+        <TaskForm key={date} date={date} onDone={() => setAdding(false)} />
+      ) : null}
       {items.length === 0 ? (
         <p class="task-time">{t('plan.week.noDayTasks')}</p>
       ) : (
@@ -174,6 +190,15 @@ function ListView({
   const several = cycles.length > 1;
   const idx = planIndex(ctx.store);
   const prog = progressIndex(ctx);
+  const today = useToday(ctx.now);
+  const [adding, setAdding] = useState(false);
+  const week = ref_.week;
+  const canAddWeek =
+    week !== REVIEW_WEEK && !(cycles.find((c) => c.id === ref_.cycleId)?.closedAt != null);
+  // Ngày mặc định cho việc ngày mới: ngày đang chọn, không thì hôm nay nếu thuộc tuần, không thì ngày đầu tuần.
+  const chosenDate = selectedDay(ref_).date;
+  const defaultDate: Ymd =
+    chosenDate ?? (today >= from && today <= addDays(from, 6) ? today : from);
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -189,7 +214,25 @@ function ListView({
   return (
     <>
       <section class="card">
-        <h2>{t('plan.week.weekTasks')}</h2>
+        <div class="heading-row">
+          <h2>{t('plan.week.weekTasks')}</h2>
+          {canAddWeek && !adding ? (
+            <IconButton
+              icon="＋"
+              tone="add"
+              label={t('plan.week.addWeekTask')}
+              onClick={() => setAdding(true)}
+            />
+          ) : null}
+        </div>
+        {adding && canAddWeek ? (
+          <WeekTaskForm
+            key={`${ref_.cycleId}/${week}`}
+            cycleId={ref_.cycleId}
+            week={week}
+            onDone={() => setAdding(false)}
+          />
+        ) : null}
         {weekTasks.length === 0 ? (
           <p>{t('plan.week.noWeekTasks')}</p>
         ) : (
@@ -202,6 +245,7 @@ function ListView({
                 key={wt.id}
                 wt={wt}
                 progress={prog.of('weekTasks', wt.id)}
+                defaultDate={defaultDate}
                 cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
                 onDeleted={onDeleted}
               />

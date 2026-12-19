@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t, type MessageKey } from '../../core/i18n/i18n';
 import type { Ymd } from '../../core/util/date';
 import type { Hm } from '../../core/util/time';
@@ -24,13 +24,26 @@ interface Pending {
 }
 
 /** Thêm tay hoặc sửa một việc ngày; việc ngoài tuần / ngày không làm việc được lưu rồi hỏi Giữ hay Hoàn tác. */
-export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; onDone(): void }) {
+export function TaskForm({
+  date,
+  task,
+  defaultWeekTaskId,
+  onDone,
+}: {
+  date: Ymd;
+  task?: DayTask;
+  /** Việc tuần chọn sẵn khi thêm mới; tên điền sẵn theo việc tuần cho tới khi người dùng tự sửa. */
+  defaultWeekTaskId?: string;
+  onDone(): void;
+}) {
   const { ctx } = usePlan();
-  const [weekTaskId, setWeekTaskId] = useState(task?.weekTaskId ?? '');
+  const initial = task ? undefined : ctx.store.get<WeekTask>('weekTasks', defaultWeekTaskId ?? '');
+  const nameTouched = useRef(false);
+  const [weekTaskId, setWeekTaskId] = useState(task?.weekTaskId ?? initial?.id ?? '');
   const [start, setStart] = useState<string>(task?.start ?? '09:00');
   const [end, setEnd] = useState<string>(task?.end ?? '10:00');
   const [priority, setPriority] = useState<string>(task?.priority ?? '');
-  const [name, setName] = useState(task?.name ?? '');
+  const [name, setName] = useState(task?.name ?? initial?.name ?? '');
   const [notify, setNotify] = useState<Notify>(task?.notify ?? '');
   const [desc, setDesc] = useState(task?.desc ?? '');
   const [saving, setSaving] = useState(false);
@@ -129,7 +142,12 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
         {t('plan.day.weekTask')}
         <select
           value={weekTaskId}
-          onChange={(e) => setWeekTaskId((e.target as HTMLSelectElement).value)}
+          onChange={(e) => {
+            const id = (e.target as HTMLSelectElement).value;
+            setWeekTaskId(id);
+            const wt = ctx.store.get<WeekTask>('weekTasks', id);
+            if (!task && wt && !nameTouched.current) setName(wt.name);
+          }}
         >
           <option value="">{t('plan.day.chooseWeekTask')}</option>
           {groups.map(({ goal, items }) => (
@@ -145,7 +163,13 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
       </label>
       <label class="field">
         {t('plan.day.name')}
-        <input value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+        <input
+          value={name}
+          onInput={(e) => {
+            nameTouched.current = true;
+            setName((e.target as HTMLInputElement).value);
+          }}
+        />
       </label>
       <div class="field-row">
         <label class="field">

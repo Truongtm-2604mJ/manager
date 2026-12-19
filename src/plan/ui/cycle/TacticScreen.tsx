@@ -98,7 +98,7 @@ export function TacticScreen({ id }: { id: string }) {
         {editing && !readOnly ? (
           <TacticForm
             key={`${tactic.updatedAt}`}
-            goalId={tactic.goalId}
+            defaultGoalId={tactic.goalId}
             tactic={tactic}
             onSaved={() => {
               setEditing(false);

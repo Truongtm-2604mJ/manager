@@ -13,7 +13,7 @@ import {
 } from '../../service/goal';
 import { progressIndex } from '../../service/progress';
 import { ChainNav } from '../ChainNav';
-import { AddText, Link, NoticeView, useRun } from '../common';
+import { IconButton, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { ProgressTag } from '../ProgressTag';
 import { CascadeDelete } from './CascadeDelete';
@@ -293,7 +293,7 @@ export function GoalScreen({ id }: { id: string }) {
         )}
         {readOnly ? null : addingTactic ? (
           <TacticForm
-            goalId={id}
+            defaultGoalId={id}
             onSaved={(saved) => {
               setAddingTactic(false);
               navigate(`/plan/tactic/${saved.id}`);
@@ -301,9 +301,12 @@ export function GoalScreen({ id }: { id: string }) {
             onCancel={() => setAddingTactic(false)}
           />
         ) : (
-          <button type="button" onClick={() => setAddingTactic(true)}>
-            <AddText>{t('plan.goal.addTactic')}</AddText>
-          </button>
+          <IconButton
+            icon="＋"
+            tone="add"
+            label={t('plan.goal.addTacticFor', { goal: goal.name })}
+            onClick={() => setAddingTactic(true)}
+          />
         )}
       </section>
 

@@ -547,7 +547,7 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Mục tiêu thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm nhiệm vụ', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm nhiệm vụ cho Mục tiêu thử', exact: true }).click();
   await page.getByLabel('Tên nhiệm vụ').fill('Nhiệm vụ thử');
   await page.getByRole('button', { name: 'Tạo nhiệm vụ', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/tactic\//);
@@ -913,4 +913,22 @@ test('NFR-USE-03 tab 12 tuần ở 360 px: 13 hàng tóm tắt, hàng tuần hi�
     .boundingBox())!;
   expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.x + box.width).toBeLessThanOrEqual(360);
+});
+
+test('FR-ADD-02 thêm việc tuần bằng ＋ rồi thêm việc ngày từ thẻ việc tuần', async ({ page }) => {
+  await openWithSample(page);
+  await page.goto('/#/plan/week');
+  await expect(page.getByRole('heading', { level: 1, name: /^Tuần \d/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm việc tuần', exact: true }).click();
+  const form = page.locator('form.week-task-form');
+  await form.getByLabel('Nhiệm vụ 12 tuần').selectOption({ label: 'Mẫu: Làm việc sâu' });
+  await form.getByLabel('Tên việc tuần').fill('Đọc sách ABC');
+  await form.getByLabel('Hoạt động').fill('Chương 3');
+  await form.getByRole('button', { name: 'Lưu', exact: true }).click();
+  const item = page.locator('li.week-task', { hasText: 'Đọc sách ABC' });
+  await expect(item).toBeVisible();
+  await item.getByRole('button', { name: 'Thêm việc ngày cho Đọc sách ABC' }).click();
+  await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveValue('Đọc sách ABC');
+  await item.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveCount(0);
 });

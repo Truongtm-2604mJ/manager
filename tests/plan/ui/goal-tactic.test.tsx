@@ -162,11 +162,12 @@ test('FR-GOAL-05 xóa mục tiêu báo số con, Hoàn tác khôi phục đúng 
 
 test('FR-TACT-01 tạo nhiệm vụ kế thừa nhóm, ưu tiên mặc định từ cha', async () => {
   const { ctx } = await open('/plan/goal/demo-goal-4'); // nhóm self, chưa có nhiệm vụ
-  await userEvent.click(await screen.findByRole('button', { name: 'Thêm nhiệm vụ' }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Thêm nhiệm vụ cho / }));
   expect(
     within(screen.getByRole('radiogroup', { name: 'Ưu tiên' })).getByRole('radio', { name: 'Vừa' }),
   ).toHaveProperty('ariaChecked', 'true');
   expect(screen.queryByLabelText('Nhóm')).toBeNull();
+  await userEvent.clear(screen.getByLabelText('Tên nhiệm vụ'));
   await userEvent.type(screen.getByLabelText('Tên nhiệm vụ'), 'Đọc 20 trang');
   await userEvent.selectOptions(screen.getByLabelText('Từ tuần'), '2');
   await userEvent.selectOptions(screen.getByLabelText('Đến tuần'), '10');

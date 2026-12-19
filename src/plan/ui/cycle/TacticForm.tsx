@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Hm } from '../../../core/util/time';
-import type { Notify, Priority, Tactic, TacticKind, Weekday } from '../../model/types';
+import type { Goal, Notify, Priority, Tactic, TacticKind, Weekday } from '../../model/types';
 import { saveTactic } from '../../service/tactic';
 import { PLAN_WEEKS } from '../../service/cycle';
 import { errorText } from '../errors';
@@ -17,18 +17,29 @@ const WEEKS = Array.from({ length: PLAN_WEEKS }, (_, i) => i + 1);
  * Mục tiêu chưa có ưu tiên riêng, nên ưu tiên mặc định là "Vừa".
  */
 export function TacticForm({
-  goalId,
+  defaultGoalId,
   tactic,
   onSaved,
   onCancel,
 }: {
-  goalId: string;
+  /** Mục tiêu chọn sẵn (mục tiêu của nhiệm vụ khi sửa); khi thêm mới đổi được trong cùng chu kỳ. */
+  defaultGoalId: string;
   tactic?: Tactic;
   onSaved(x: Tactic): void;
   onCancel(): void;
 }) {
   const { ctx } = usePlan();
-  const [name, setName] = useState(tactic?.name ?? '');
+  const goals = ctx.store.get<Goal>('goals', defaultGoalId)
+    ? ctx.store
+        .all<Goal>('goals')
+        .filter((g) => g.cycleId === ctx.store.get<Goal>('goals', defaultGoalId)?.cycleId)
+        .sort((a, b) => a.name.localeCompare(b.name))
+    : [];
+  const [goalId, setGoalId] = useState(defaultGoalId);
+  const nameTouched = useRef(false);
+  const [name, setName] = useState(
+    tactic?.name ?? ctx.store.get<Goal>('goals', defaultGoalId)?.name ?? '',
+  );
   const [desc, setDesc] = useState(tactic?.desc ?? '');
   const [kind, setKind] = useState<TacticKind>(tactic?.kind ?? 'weekly');
   const [fromWeek, setFromWeek] = useState(tactic?.fromWeek ?? 1);
@@ -91,9 +102,35 @@ export function TacticForm({
 
   return (
     <form class="tactic-form" onSubmit={(e) => void submit(e)}>
+      {tactic || goals.length === 0 ? null : (
+        <label class="field">
+          {t('plan.tactic.goal')}
+          <select
+            value={goalId}
+            onChange={(e) => {
+              const id = text(e);
+              setGoalId(id);
+              const g = goals.find((x) => x.id === id);
+              if (g && !nameTouched.current) setName(g.name);
+            }}
+          >
+            {goals.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label class="field">
         {t('plan.tactic.name')}
-        <input value={name} onInput={(e) => setName(text(e))} />
+        <input
+          value={name}
+          onInput={(e) => {
+            nameTouched.current = true;
+            setName(text(e));
+          }}
+        />
       </label>
       <label class="field">
         {t('plan.tactic.desc')}

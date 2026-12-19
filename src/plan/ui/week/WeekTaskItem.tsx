@@ -1,5 +1,9 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
+import type { Ymd } from '../../../core/util/date';
+import { REVIEW_WEEK } from '../../service/cycle';
+import { canAddDayTask } from '../add-rules';
+import { TaskForm } from '../TaskForm';
 import { countDescendants } from '../../service/cascade';
 import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
@@ -122,10 +126,13 @@ export function WeekTaskItem({
   wt,
   cycleName,
   progress,
+  defaultDate,
   onDeleted,
 }: {
   wt: WeekTask;
   progress: Progress;
+  /** Ngày mặc định của việc ngày thêm từ thẻ này. */
+  defaultDate: Ymd;
   /** Chỉ có khi nhiều chu kỳ cùng hiện (FR-CYC-05). */
   cycleName?: string;
   onDeleted(wt: WeekTask, counts: Record<string, number>): void;
@@ -133,6 +140,7 @@ export function WeekTaskItem({
   const { ctx } = usePlan();
   const { notice, busy, run } = useRun();
   const [editing, setEditing] = useState(false);
+  const [addingDay, setAddingDay] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
   const [editStep, setEditStep] = useState<number | null>(null);
   const [stepDraft, setStepDraft] = useState('');
@@ -164,6 +172,17 @@ export function WeekTaskItem({
           {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
         </h3>
         <ProgressTag progress={progress} />
+        {editing ||
+        addingDay ||
+        wt.week === REVIEW_WEEK ||
+        !canAddDayTask(ctx, defaultDate) ? null : (
+          <IconButton
+            icon="＋"
+            tone="add"
+            label={t('plan.week.addDayTaskFor', { name: wt.name })}
+            onClick={() => setAddingDay(true)}
+          />
+        )}
         {editing ? null : (
           <IconButton
             icon="☑"
@@ -268,6 +287,9 @@ export function WeekTaskItem({
             {t('plan.week.addStep')}
           </button>
         </form>
+      ) : null}
+      {addingDay ? (
+        <TaskForm date={defaultDate} defaultWeekTaskId={wt.id} onDone={() => setAddingDay(false)} />
       ) : null}
       {editing ? (
         <EditForm

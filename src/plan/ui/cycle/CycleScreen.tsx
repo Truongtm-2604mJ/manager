@@ -24,6 +24,7 @@ import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
+import { TacticForm } from './TacticForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
 import { CycleScoreGrid } from './CycleScoreGrid';
@@ -177,6 +178,7 @@ export function CycleScreen({ id }: { id: string }) {
     null,
   );
   const [adding, setAdding] = useState<Group | null>(null);
+  const [addingTactic, setAddingTactic] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const cycle = ctx.store.get<Cycle>('cycles', id);
 
@@ -330,6 +332,24 @@ export function CycleScreen({ id }: { id: string }) {
                     <li key={x.id}>
                       <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>{' '}
                       <ProgressTag progress={prog.of('goals', x.id)} />
+                      {readOnly || addingTactic === x.id ? null : (
+                        <IconButton
+                          icon="＋"
+                          tone="add"
+                          label={t('plan.goal.addTacticFor', { goal: x.name })}
+                          onClick={() => setAddingTactic(x.id)}
+                        />
+                      )}
+                      {readOnly || addingTactic !== x.id ? null : (
+                        <TacticForm
+                          defaultGoalId={x.id}
+                          onSaved={(saved) => {
+                            setAddingTactic(null);
+                            navigate(`/plan/tactic/${saved.id}`);
+                          }}
+                          onCancel={() => setAddingTactic(null)}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>
