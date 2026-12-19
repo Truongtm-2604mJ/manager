@@ -147,14 +147,17 @@ test('FR-DAY-01 việc đã có của ngày đó hiện dưới đề xuất, s�
   const list = screen.getByRole('list', { name: 'Đã lên kế hoạch' });
   expect(within(list).getAllByRole('listitem')).toHaveLength(2);
 
-  await userEvent.click(within(list).getAllByRole('button', { name: 'Sửa' })[0]);
+  expect(within(list).queryByRole('button', { name: 'Sửa' })).toBeNull();
+  expect(within(list).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  await userEvent.click(within(list).getAllByRole('button', { name: /^Mẫu: / })[0]);
   const end = within(list).getByLabelText('Kết thúc');
   await userEvent.clear(end);
   await userEvent.type(end, '11:00');
   await userEvent.click(within(list).getByRole('button', { name: 'Lưu' }));
   await waitFor(() => expect(ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')?.end).toBe('11:00'));
 
-  await userEvent.click(within(list).getAllByRole('button', { name: 'Xóa' })[0]);
+  await userEvent.click(within(list).getAllByRole('button', { name: /^Mẫu: / })[0]);
+  await userEvent.click(within(list).getByRole('button', { name: 'Xóa' }));
   expect(ctx.store.get('dayTasks', 'demo-dt-1')).toBeDefined();
   await userEvent.click(within(list).getByRole('button', { name: 'Xóa việc này' }));
   await waitFor(() => expect(ctx.store.get('dayTasks', 'demo-dt-1')).toBeUndefined());

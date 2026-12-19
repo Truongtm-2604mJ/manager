@@ -95,6 +95,7 @@ test('FR-DIARY-02 duyệt theo tháng', async () => {
   expect(screen.queryByText('Năm')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
   await screen.findByText('Năm');
+  expect(screen.getByText('Tháng 5/2026')).toBeTruthy();
   expect(screen.queryByText('Sáu')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Tháng sau' }));
   await screen.findByText('Sáu');
@@ -219,4 +220,39 @@ test('FR-DIARY-02 hàng chọn tháng giữ bố cục riêng (month-picker, mon
   const title = await screen.findByText(/Tháng 6/);
   expect(title.closest('.month-title')).not.toBeNull();
   expect(title.closest('.month-picker')).not.toBeNull();
+});
+
+test('UI-DIARY-01 ＋ Viết hôm nay cạnh tiêu đề mở nhật ký hôm nay', async () => {
+  await open('/plan/diary');
+  const h1 = await screen.findByRole('heading', { name: 'Nhật ký', level: 1 });
+  const add = screen.getByRole('button', { name: 'Viết hôm nay' });
+  expect(add).toHaveTextContent(/^＋$/);
+  expect(add.closest('.screen-head')).toBe(h1.closest('.screen-head'));
+  expect(screen.queryByRole('link', { name: 'Viết hôm nay' })).toBeNull();
+  await userEvent.click(add);
+  expect(location.hash).toBe('#/plan/diary/2026-06-17');
+});
+
+test('UI-DIARY-02 ‹ › đổi tháng, qua năm 12 → 1', async () => {
+  await open('/plan/diary');
+  await screen.findByText('Tháng 6/2026');
+  const prev = screen.getByRole('button', { name: 'Tháng trước' });
+  const next = screen.getByRole('button', { name: 'Tháng sau' });
+  expect(prev).toHaveTextContent(/^‹$/);
+  expect(next).toHaveTextContent(/^›$/);
+  for (let i = 0; i < 6; i++) await userEvent.click(prev);
+  await screen.findByText('Tháng 12/2025');
+  await userEvent.click(next);
+  await screen.findByText('Tháng 1/2026');
+});
+
+test('UI-DIARY-03 mỗi mục là hàng phẳng: ngày in đậm, nội dung dòng dưới', async () => {
+  const { ctx } = await open('/plan/diary');
+  await saveDiary(ctx, '2026-06-05', { title: 'Sáu' });
+  const row = (await screen.findByText('Sáu')).closest('li') as HTMLElement;
+  expect(row.querySelector('strong')?.textContent).toContain('5/6/2026');
+  const line = row.querySelector('.meta') as HTMLElement;
+  expect(line.textContent).toBe('Sáu');
+  expect(row.querySelector('a')?.getAttribute('href')).toBe('#/plan/diary/2026-06-05');
+  expect(row.className).toContain('flat-row');
 });

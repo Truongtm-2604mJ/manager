@@ -45,7 +45,7 @@ async function openFirstGoal(page: Page): Promise<void> {
 test('NFR-USE-02 đánh giá việc từ Hôm nay', async ({ page }) => {
   await openWithSample(page);
   const trigger = page.getByRole('button', { name: /Đánh giá Mẫu: Làm việc sâu/ });
-  await expect(trigger).toHaveText('Chưa đánh giá');
+  await expect(trigger).toHaveText('○');
   await trigger.click();
   await page.getByRole('button', { name: '75%', exact: true }).click();
   await expect(page.getByRole('button', { name: /Đánh giá Mẫu: Làm việc sâu/ })).toHaveText('75%');
@@ -103,7 +103,7 @@ test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đ
   await expect(page).toHaveURL(/#\/plan\/cycles$/);
 });
 
-test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
+test('NFR-USE-02 năm thẻ con vừa màn ở 320 px, trang không tràn, thanh dưới không che nội dung', async ({
   page,
 }) => {
   await openWithSample(page);
@@ -118,7 +118,6 @@ test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh d�
       return {
         page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         scrolls: strip.scrollWidth > strip.clientWidth,
-        overflowX: getComputedStyle(strip).overflowX,
         barTop: bar.getBoundingClientRect().top,
         lastBottom:
           (window.scrollTo(0, document.body.scrollHeight),
@@ -126,8 +125,7 @@ test('NFR-USE-02 thẻ con cuộn ngang ở 320 px, trang không tràn, thanh d�
       };
     });
     expect(m.page).toBeLessThanOrEqual(0);
-    expect(m.scrolls).toBe(true);
-    expect(m.overflowX).toBe('auto');
+    expect(m.scrolls).toBe(false);
     expect(m.lastBottom).toBeLessThanOrEqual(m.barTop + 0.5);
   }
 });
@@ -344,10 +342,13 @@ for (const scheme of ['light', 'dark'] as const) {
         return { bad, groups: [...groups].sort() };
       }, selector);
     };
-    const today = await check('#/plan/today', '.group-name, .task-group, .task-time, .badge');
+    const today = await check(
+      '#/plan/today',
+      '.group-name, .task-group, .task-time, .badge, .chip',
+    );
     expect(today.groups).toEqual(['self', 'work']);
     expect(today.bad).toEqual([]);
-    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge');
+    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge, .chip');
     expect(week.groups).toEqual(['self', 'work']);
     expect(week.bad).toEqual([]);
 
@@ -391,7 +392,8 @@ for (const scheme of ['light', 'dark'] as const) {
     });
     await page.goto('/#/plan/week');
     const wtBorder = await page
-      .locator('li.week-task.frame')
+      .locator('section.frame')
+      .filter({ has: page.locator('li.week-task') })
       .first()
       .evaluate((el) => getComputedStyle(el).borderTopColor);
     expect(wtBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/);
@@ -510,7 +512,7 @@ test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) =
   await panel.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(`Đã lưu ${count} việc tuần.`);
   await expect(page.getByText('Tuần này chưa có việc tuần.')).toHaveCount(0);
-  await expect(page.locator('ul.week-tasks > li')).toHaveCount(count);
+  await expect(page.locator('li.week-task')).toHaveCount(count);
 });
 
 test('FR-REV-03 tổng kết tuần dẫn sang kế hoạch tuần sau', async ({ page }) => {
@@ -536,7 +538,7 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm mục tiêu', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Thêm mục tiêu Công ty', exact: true }).click();
   await page.getByLabel('Tên mục tiêu').fill('Mục tiêu thử');
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);
@@ -552,12 +554,12 @@ test('FR-DIARY-02 viết rồi tìm nhật ký không dấu', async ({ page }) =
   await page.clock.setFixedTime(NOW);
   await page.goto('/#/plan/diary');
   await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
-  await page.getByRole('link', { name: 'Viết hôm nay', exact: true }).click();
+  await page.getByRole('button', { name: 'Viết hôm nay', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/diary\/2026-12-16$/);
   await page.getByLabel('Tiêu đề').fill('Nhật ký thử');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status')).toHaveText('Đã lưu nhật ký.');
-  await page.getByRole('button', { name: '← Quay lại', exact: true }).click();
+  await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký' })).toBeVisible();
   await page.getByLabel('Tìm trong nhật ký').fill('nhat ky thu');
   await expect(
@@ -746,6 +748,165 @@ test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ng
   await cells.nth(3).click();
   await expect(page.locator('.day-panel')).toHaveCount(0);
   await cells.nth(3).click();
-  await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
+  await page.getByRole('link', { name: /^Mở ngày \d/ }).click();
   await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
+});
+
+test('NFR-USE-03 tên nhóm dài (30 ký tự) ở 360 px: Hôm nay và Tuần không tràn ngang', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/settings');
+  await page.getByLabel('Tên nhóm công việc').fill('Công ty rất rất dài tên nhóm số 1');
+  await page.getByLabel('Tên nhóm bản thân').fill('Cá nhân rất rất dài tên nhóm số 2');
+  for (const path of ['#/plan/today', '#/plan/week']) {
+    await page.goto('/' + path);
+    await expect(page.locator('.score-bar .chip')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+});
+
+test('NFR-USE-03 360 px: cả năm thẻ nằm gọn trong màn hình, không cắt chữ, không tràn ngang; giờ nowrap', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  for (const path of ['#/plan/today', '#/plan/week', '#/plan/cycles', '#/plan/settings']) {
+    await page.goto('/' + path);
+    const tabs = page.locator('.subtab');
+    await expect(tabs).toHaveCount(5);
+    for (let i = 0; i < 5; i++) {
+      const box = (await tabs.nth(i).boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    const clipped = await tabs.evaluateAll(
+      (els) => els.filter((e) => e.scrollWidth > e.clientWidth).length,
+    );
+    expect(clipped).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+  }
+  await page.goto('/#/plan/week');
+  const ws = await page
+    .locator('.time-range')
+    .first()
+    .evaluate((e) => getComputedStyle(e).whiteSpace);
+  expect(ws).toBe('nowrap');
+});
+
+test('NFR-USE-03 tên chu kỳ 60 ký tự ở 360 px: tiêu đề Tuần không tràn, tên bị cắt bằng dấu ba chấm', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.clock.setFixedTime(NOW);
+  await page.goto('/#/plan/cycles');
+  await page.getByRole('button', { name: 'Thêm chu kỳ', exact: true }).click();
+  await page.getByLabel('Tên chu kỳ').fill('Chu kỳ rất rất dài '.repeat(4).slice(0, 60));
+  await page.getByRole('button', { name: 'Tạo chu kỳ', exact: true }).click();
+  await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
+  await expect(page).toHaveURL(/#\/plan\/cycle\//);
+  await page.goto('/#/plan/week');
+  const cycle = page.locator('.sub-cycle');
+  await expect(cycle).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const w = await cycle.evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+  expect(w.sw).toBeGreaterThan(w.cw);
+});
+
+// Nhãn điểm và danh sách tuần của tab 12 tuần: chữ đạt AA ở chế độ hệ thống × giao diện chọn tay.
+for (const [scheme, theme, effective] of themeCombos) {
+  test(`NFR-USE-06 nhãn điểm và danh sách tuần ở tab 12 tuần đạt AA (hệ thống ${scheme}, giao diện ${theme})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openWithSample(page);
+    await page.goto('/#/plan/cycles');
+    await expect(page.locator('.week-row')).toHaveCount(13);
+    const res = await page.evaluate((themeAttr) => {
+      if (themeAttr !== 'system') document.documentElement.dataset.theme = themeAttr;
+      type C = [number, number, number, number];
+      const parse = (c: string): C => {
+        const m = c.match(/-?[\d.]+(?:e-?\d+)?/g)!.map(Number);
+        const k = c.startsWith('color(') ? 255 : 1;
+        return [m[0] * k, m[1] * k, m[2] * k, m[3] ?? 1];
+      };
+      const over = (top: C, base: C): C => [
+        top[0] * top[3] + base[0] * (1 - top[3]),
+        top[1] * top[3] + base[1] * (1 - top[3]),
+        top[2] * top[3] + base[2] * (1 - top[3]),
+        1,
+      ];
+      const lum = ([r, g, b]: number[]) => {
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const backdrop = (el: Element): C => {
+        const chain: Element[] = [];
+        for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+        let acc: C = [255, 255, 255, 1];
+        for (const e of chain) acc = over(parse(getComputedStyle(e).backgroundColor), acc);
+        return acc;
+      };
+      const bad: string[] = [];
+      const seen = { chip: new Set<string>(), text: 0, note: 0, task: 0 };
+      const leaves = Array.from(
+        document.querySelectorAll<HTMLElement>('.week-row *, .week-row'),
+      ).filter(
+        (el) =>
+          !el.closest('.sr-only') &&
+          Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim() !== ''),
+      );
+      for (const el of leaves) {
+        const bg = backdrop(el);
+        const ratio =
+          (Math.max(lum(over(parse(getComputedStyle(el).color), bg)), lum(bg)) + 0.05) /
+          (Math.min(lum(over(parse(getComputedStyle(el).color), bg)), lum(bg)) + 0.05);
+        const chip = el.closest('.chip');
+        if (chip) seen.chip.add(chip.classList.contains('g-work') ? 'work' : 'self');
+        if (el.matches('.week-none')) seen.note++;
+        if (el.closest('.week-list-task')) seen.task++;
+        seen.text++;
+        if (ratio < 4.5) bad.push(`"${el.textContent}" ${ratio.toFixed(2)}`);
+      }
+      return {
+        bad,
+        chips: [...seen.chip].sort(),
+        note: seen.note,
+        task: seen.task,
+        text: seen.text,
+      };
+    }, theme);
+    expect(effective).toMatch(/light|dark/);
+    expect(res.chips).toEqual(['self', 'work']);
+    expect(res.note).toBeGreaterThan(0);
+    expect(res.task).toBeGreaterThan(0);
+    expect(res.bad).toEqual([]);
+  });
+}
+
+test('NFR-USE-03 tab 12 tuần ở 360 px: 13 hàng tóm tắt, hàng tuần hiện tại đánh dấu, không tràn ngang, đích chạm ≥ 44 px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openWithSample(page);
+  await page.goto('/#/plan/cycles');
+  const rows = page.locator('.week-list .week-row');
+  await expect(rows).toHaveCount(13);
+  await expect(page.locator('.week-row[aria-current]')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  const box = (await rows
+    .first()
+    .getByRole('link', { name: /Mở tuần/ })
+    .boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
 });

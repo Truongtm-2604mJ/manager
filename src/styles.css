@@ -171,26 +171,27 @@ button:disabled {
 }
 
 .subtabs {
-  display: flex;
-  gap: 8px;
-  padding: 8px 16px 0;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px 8px 0;
 }
 
 .subtab {
-  display: inline-flex;
-  flex: 0 0 auto;
+  display: flex;
   align-items: center;
-  min-width: 44px;
+  justify-content: center;
   min-height: 44px;
-  padding: 0 14px;
-  font-size: 0.875rem;
+  min-width: 0;
+  padding: 2px 2px;
+  font-size: 0.8125rem;
+  line-height: 1.15;
   color: var(--muted);
-  white-space: nowrap;
+  text-align: center;
   text-decoration: none;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 12px;
 }
 
 .subtab[aria-current='page'] {
@@ -273,10 +274,104 @@ button:disabled {
 
 .score-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 8px 0 16px;
+  flex-wrap: nowrap;
+  gap: 0 2px;
+  align-items: center;
+  margin: 8px 0 8px;
   font-weight: 600;
+}
+
+/* Điểm nhóm dạng nhãn: viền trái màu nhóm; đạt / chưa đạt bằng ✓ / ✗, không chỉ bằng màu. */
+.score-bar .score-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.score-bar .tipi {
+  flex: none;
+  margin: -8px 0 -8px -8px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.chip-short {
+  display: flex;
+  min-width: 0;
+}
+.chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip-val {
+  flex: none;
+  white-space: pre;
+}
+/* Hai dòng của hàng việc: giờ và nhãn ở trên; tên việc (xuống dòng được) và nút ở dưới, cùng một hàng. */
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  gap: 4px 8px;
+  align-items: center;
+}
+.task-main {
+  display: flex;
+  flex: 1 1 100%;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.task-main .task-name {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.task-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.task-head h3 {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 4px 8px 4px 6px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 5px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.chip.g-work {
+  background: var(--group-work-bg);
+  border-color: var(--group-work-line);
+  border-left-color: var(--group-work);
+}
+.chip.g-self {
+  background: var(--group-self-bg);
+  border-color: var(--group-self-line);
+  border-left-color: var(--group-self);
 }
 
 .timeline {
@@ -378,6 +473,7 @@ button:disabled {
 .rating-trigger,
 .rating-level {
   min-width: 44px;
+  min-height: 44px;
   padding: 0 10px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -673,7 +769,8 @@ button.primary:disabled {
   margin: 0 0 8px;
 }
 
-.dayhead .nav {
+.dayhead .nav,
+.month-picker .nav {
   min-width: 44px;
   min-height: 44px;
   border: 1px solid var(--border);
@@ -684,6 +781,7 @@ button.primary:disabled {
 
 .dayhead .ttl {
   flex: 1;
+  min-width: 0;
   text-align: center;
 }
 
@@ -694,6 +792,25 @@ button.primary:disabled {
 
 .dayhead .ttl p {
   margin: 0;
+}
+
+.dayhead .ttl .sub-dates {
+  white-space: nowrap;
+}
+
+.dayhead .ttl .sub-dates,
+.dayhead .ttl .sub-cycle {
+  display: block;
+}
+
+.sub-cycle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time-range {
+  white-space: nowrap;
 }
 
 .muted {
@@ -1045,9 +1162,64 @@ li > .tree {
   line-height: 18px;
 }
 .grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
   color: var(--muted);
   font-size: 12px;
-  margin: 0 0 12px;
+  margin: 0 0 4px;
+}
+.grid-legend .tipi {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0;
+}
+.lg-swatches {
+  display: inline-flex;
+  gap: 4px;
+}
+.lg-sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.lg-sw.tone-good {
+  background: var(--tone-good);
+}
+.lg-sw.tone-warn {
+  background: var(--tone-warn);
+}
+.lg-sw.tone-bad {
+  background: var(--tone-bad);
+}
+.lg-sw.tone-neutral {
+  background: var(--tone-neutral);
+}
+
+/* Việc tuần trong khung nhóm: hàng phẳng, tên là nút mở sửa. */
+.week-task {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+.week-task:last-child {
+  border-bottom: 0;
+}
+.week-task h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.week-task h3 .task-name {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 /* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */
@@ -1429,6 +1601,7 @@ button.tl-bar {
 }
 
 .backbar h1 {
+  flex: 1 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -1439,6 +1612,18 @@ button.tl-bar {
 
 .backbar-btn {
   flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* Tiêu đề nhóm mục tiêu: ＋ ở bên phải. */
+.group-head {
+  justify-content: space-between;
+}
+.group-head h3 {
+  margin: 0;
 }
 
 /* Nút biểu tượng như v1 (.ib): chỉ hiện biểu tượng, tên và gợi ý là chữ hành động. */
@@ -1514,4 +1699,157 @@ button.ib[aria-pressed='true'] {
 .day-panel h3 {
   margin: 0 0 8px;
   font-size: 1rem;
+}
+
+/* Tab 12 tuần: danh sách tóm tắt từng tuần, mỗi tuần một hàng gọn. */
+.cycle-card {
+  margin: 0 0 12px;
+}
+.cycle-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.week-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.week-row {
+  padding: 2px 0 6px;
+  border-top: 1px solid var(--border);
+}
+.week-row[aria-current] {
+  margin: 2px -8px;
+  padding: 2px 8px 8px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+}
+.week-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+}
+.week-row-head .week-open {
+  margin-left: auto;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.week-row .score-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.week-row .frame {
+  margin: 4px 0 0;
+  padding: 4px 8px;
+}
+.week-row .frame h4 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.week-list-task {
+  padding: 2px 0;
+  overflow-wrap: anywhere;
+}
+.week-row.compact {
+  padding: 0;
+}
+.week-row.compact .week-row-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'title dates link' 'note note link';
+  gap: 0 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.week-row.compact .week-row-head strong {
+  grid-area: title;
+}
+.week-row.compact .week-row-head .time-range {
+  grid-area: dates;
+}
+.week-row.compact .week-row-head .week-open {
+  grid-area: link;
+  white-space: nowrap;
+}
+.week-row.compact .week-none {
+  grid-area: note;
+  font-size: 0.85em;
+}
+
+/* Đầu màn: tiêu đề và nút ＋ gọn ở góc phải cùng hàng. */
+.screen-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.screen-head h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ib.add {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+/* Liên kết «mở» chỉ có biểu tượng ›: vùng chạm 44 px, tên đầy đủ nằm ở aria-label. */
+.go-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.day-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.day-panel-head h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Hàng phẳng (Cuộc sống, Nhật ký): không khung viền; chi tiết ở dòng phụ nhỏ bên dưới. */
+.flat-row {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.flat-row > .meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Tiêu đề thẻ kèm nút ＋ (Cây mục tiêu): cỡ như tiêu đề thẻ khác, ＋ dạt phải. */
+.card > .screen-head {
+  margin-bottom: 8px;
+}
+.card > .screen-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+}
+/* Hàng phẳng: liên kết không khung, chỉ chữ đậm; vẫn đủ vùng chạm 44 px. */
+.flat-row > .quick-link {
+  border: 0;
+  padding: 0;
+  font-weight: 600;
 }

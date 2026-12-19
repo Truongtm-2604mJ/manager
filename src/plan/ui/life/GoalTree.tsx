@@ -23,10 +23,9 @@ function GoalItem({ goal }: { goal: Goal }) {
       ? t('plan.goal.progressNone')
       : t('plan.goal.progressPercent', { percent: Math.round(p * 100) });
   return (
-    <li>
+    <li class="flat-row">
       <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>
-      <small class="task-time">
-        {' · '}
+      <small class="meta">
         {cycle ? t('plan.life.cycleOf', { name: cycle.name }) : '—'}
         {' · '}
         {pct}
@@ -41,10 +40,9 @@ function Node({ node }: { node: GoalTreeNode }) {
     ? ctx.store.get<Area>('areas', node.longGoal.areaId)
     : undefined;
   return (
-    <li>
+    <li class="flat-row">
       <Link to={`/plan/longgoal/${node.longGoal.id}`}>{node.longGoal.name}</Link>
-      <small class="task-time">
-        {' · '}
+      <small class="meta">
         {[
           node.milestone ? t('plan.life.milestoneOf', { name: node.milestone.name }) : '',
           area?.name ?? '',

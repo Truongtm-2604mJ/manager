@@ -87,7 +87,7 @@ test('FR-WEEK-05 chạm T5: danh sách chỉ còn việc thứ Năm và có liê
   expect(list.getByRole('heading', { level: 3, name: 'Thứ Năm, 18/6' })).toBeInTheDocument();
   expect(list.getByText('13:00–14:00')).toBeInTheDocument();
   expect(list.queryByText('09:00–10:30')).toBeNull();
-  expect(list.getByRole('link', { name: 'Mở ngày này ›' })).toHaveAttribute(
+  expect(list.getByRole('link', { name: /^Mở ngày \d/ })).toHaveAttribute(
     'href',
     '#/plan/today/2026-06-18',
   );
@@ -126,7 +126,7 @@ test('FR-CYC-01 tuần 13 vẫn có dải ngày hoạt động', async () => {
   expect(within(strip()).getAllByRole('button')).toHaveLength(7);
   await userEvent.click(cell(/^Thứ Ba/));
   expect(cell(/^Thứ Ba/)).toHaveAttribute('aria-pressed', 'true');
-  expect(within(listRegion()).getByRole('link', { name: 'Mở ngày này ›' })).toHaveAttribute(
+  expect(within(listRegion()).getByRole('link', { name: /^Mở ngày \d/ })).toHaveAttribute(
     'href',
     '#/plan/today/2026-08-25',
   );
@@ -152,7 +152,7 @@ test('FR-WEEK-05 sơ đồ tuần nằm trong details đóng, tóm tắt "Sơ đ
   expect(within(fold).queryByRole('heading', { name: 'Sơ đồ tuần' })).toBeNull();
 });
 
-test('FR-WEEK-05 tiếng Anh: liên kết Open this day ›', async () => {
+test('FR-WEEK-05 tiếng Anh: liên kết Open day <ngày>', async () => {
   lang.value = 'en';
   await open();
   const pg = screen.getByRole('group', { name: 'Score for each day of the week' });
@@ -160,7 +160,7 @@ test('FR-WEEK-05 tiếng Anh: liên kết Open this day ›', async () => {
     within(pg.closest('section')!).getByText('Tap a day to see its tasks.'),
   ).toBeInTheDocument();
   await userEvent.click(within(pg).getByRole('button', { name: /^Wednesday/ }));
-  expect(screen.getByRole('link', { name: 'Open this day ›' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /^Open day \d/ })).toHaveAttribute(
     'href',
     '#/plan/today/2026-06-17',
   );

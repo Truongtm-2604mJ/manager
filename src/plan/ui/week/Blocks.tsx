@@ -165,7 +165,10 @@ export function BlocksSection({ cycleId, week }: { cycleId: string; week: number
               <>
                 <span class={`block-swatch block-${b.color}`} aria-hidden="true" />
                 <span class="block-text">
-                  <strong>{b.name}</strong> · {b.start}–{b.end}
+                  <strong>{b.name}</strong> ·{' '}
+                  <span class="time-range">
+                    {b.start}–{b.end}
+                  </span>
                   <br />
                   <span class="task-time">
                     {dayNames(b.days)}

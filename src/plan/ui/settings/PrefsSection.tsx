@@ -6,6 +6,7 @@ import { saveSettings } from '../../store';
 import type { Settings } from '../../model/settings';
 import type { Group } from '../../model/types';
 import { settings } from '../../service/context';
+import { Seg } from '../Seg';
 import { usePlan } from '../plan-context';
 import { NoticeView, useRun } from '../common';
 
@@ -14,8 +15,8 @@ const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
 const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const SCALES = [0.9, 1, 1.15, 1.3];
 
-/** Lịch làm việc, tên nhóm, ngưỡng, ngôn ngữ, giao diện (FR-SET-01..05). */
-export function PrefsSection() {
+/** WorkSection: lịch làm việc (FR-SET-01). */
+export function WorkSection() {
   const { ctx } = usePlan();
   const s = settings(ctx);
   const { notice, run } = useRun();
@@ -28,8 +29,8 @@ export function PrefsSection() {
   };
 
   return (
-    <section class="card" aria-labelledby="set-prefs">
-      <h2 id="set-prefs">{t('plan.settings.prefs.title')}</h2>
+    <section class="card" aria-labelledby="set-work">
+      <h2 id="set-work">{t('plan.settings.prefs.workTitle')}</h2>
 
       <fieldset>
         <legend>{t('plan.settings.prefs.workDays')}</legend>
@@ -120,6 +121,24 @@ export function PrefsSection() {
         </select>
       </label>
 
+      <NoticeView notice={notice} />
+    </section>
+  );
+}
+
+/** GroupsSection: tên nhóm và ngưỡng (FR-SET-02). */
+export function GroupsSection() {
+  const { ctx } = usePlan();
+  const s = settings(ctx);
+  const { notice, run } = useRun();
+  const save = (patch: DeepPartial<Settings>): Promise<void> =>
+    run(async () => void (await saveSettings(ctx.store, patch)));
+  const val = (e: Event): string => (e.target as HTMLInputElement | HTMLSelectElement).value;
+
+  return (
+    <section class="card" aria-labelledby="set-groups">
+      <h2 id="set-groups">{t('plan.settings.prefs.groupsTitle')}</h2>
+
       {GROUPS.map((g) => (
         <label class="field" key={`name-${g}-${s.groupNames[g]}`}>
           {t('plan.settings.prefs.groupName', { group: t(`plan.settings.groups.${g}`) })}
@@ -144,16 +163,33 @@ export function PrefsSection() {
         </label>
       ))}
 
-      <div class="field">
-        <span>{t('plan.settings.prefs.language')}</span>
-        <button
-          type="button"
-          lang={lang.value === 'vi' ? 'en' : 'vi'}
-          onClick={() => setLang(lang.value === 'vi' ? 'en' : 'vi')}
-        >
-          {t('app.lang.switch')}
-        </button>
-      </div>
+      <NoticeView notice={notice} />
+    </section>
+  );
+}
+
+/** LookSection: ngôn ngữ, chủ đề, cỡ chữ (FR-SET-04, FR-SET-05). */
+export function LookSection() {
+  const { ctx } = usePlan();
+  const s = settings(ctx);
+  const { notice, run } = useRun();
+  const save = (patch: DeepPartial<Settings>): Promise<void> =>
+    run(async () => void (await saveSettings(ctx.store, patch)));
+  const val = (e: Event): string => (e.target as HTMLInputElement | HTMLSelectElement).value;
+
+  return (
+    <section class="card" aria-labelledby="set-look">
+      <h2 id="set-look">{t('plan.settings.prefs.lookTitle')}</h2>
+
+      <Seg
+        label={t('plan.settings.prefs.language')}
+        value={lang.value}
+        options={[
+          { value: 'vi', label: 'Tiếng Việt' },
+          { value: 'en', label: 'English' },
+        ]}
+        onChange={setLang}
+      />
       <label class="field">
         {t('plan.settings.prefs.theme')}
         <select value={s.theme} onChange={(e) => void save({ theme: val(e) as Settings['theme'] })}>

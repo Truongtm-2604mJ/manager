@@ -17,7 +17,7 @@ import {
 } from '../../service/cycle';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
-import { AddText, Link, NoticeView, useRun } from '../common';
+import { IconButton, Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
@@ -219,14 +219,24 @@ export function CycleScreen({ id }: { id: string }) {
   const readOnly = isReadOnly(cycle);
   const status = cycleStatus(cycle, today, false);
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
-  const thresholds = {
-    work: cycle.thresholdWork ?? s.thresholds.work,
-    self: cycle.thresholdSelf ?? s.thresholds.self,
-  };
 
   return (
     <section class="cycle">
-      <BackBar title={cycle.name} parent="/plan/cycles" />
+      <BackBar title={cycle.name} parent="/plan/cycles">
+        {readOnly ? null : (
+          <button
+            type="button"
+            class="ib"
+            aria-label={t('plan.cycle.edit')}
+            title={t('plan.cycle.edit')}
+            aria-expanded={editing}
+            aria-controls="cycle-edit"
+            onClick={() => setEditing((v) => !v)}
+          >
+            <span aria-hidden="true">✏️</span>
+          </button>
+        )}
+      </BackBar>
       <section class="card">
         <p class="task-time">
           {t(`plan.cycle.status.${status}`)} ·{' '}
@@ -239,24 +249,8 @@ export function CycleScreen({ id }: { id: string }) {
         <NoticeView notice={notice} />
 
         {cycle.vision ? <p>{cycle.vision}</p> : null}
-        <p class="task-time">
-          {t('plan.cycle.thresholds', {
-            work: s.groupNames.work,
-            pW: thresholds.work,
-            self: s.groupNames.self,
-            pS: thresholds.self,
-          })}
-        </p>
         {readOnly ? null : (
           <>
-            <button
-              type="button"
-              aria-expanded={editing}
-              aria-controls="cycle-edit"
-              onClick={() => setEditing((v) => !v)}
-            >
-              {t('plan.cycle.edit')}
-            </button>
             {editing ? (
               <div id="cycle-edit">
                 <CycleForm
@@ -268,6 +262,10 @@ export function CycleScreen({ id }: { id: string }) {
                   }}
                 />
                 <StartChange key={cycle.start} cycle={cycle} onDone={() => undefined} />
+                <DeleteCycle
+                  cycle={cycle}
+                  onDeleted={(counts) => setDeleted({ name: cycle.name, counts })}
+                />
               </div>
             ) : null}
           </>
@@ -310,7 +308,17 @@ export function CycleScreen({ id }: { id: string }) {
           const list = goals.filter((x) => x.group === g);
           return (
             <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
-              <h3>{s.groupNames[g]}</h3>
+              <div class="heading-row group-head">
+                <h3>{s.groupNames[g]}</h3>
+                {readOnly || adding === g ? null : (
+                  <IconButton
+                    icon="＋"
+                    tone="add"
+                    label={t('plan.goal.addIn', { group: s.groupNames[g] })}
+                    onClick={() => setAdding(g)}
+                  />
+                )}
+              </div>
               {list.length === 0 ? (
                 <p class="task-time">{t('plan.cycle.noGoals')}</p>
               ) : (
@@ -332,11 +340,7 @@ export function CycleScreen({ id }: { id: string }) {
                   }}
                   onCancel={() => setAdding(null)}
                 />
-              ) : (
-                <button type="button" onClick={() => setAdding(g)}>
-                  <AddText>{t('plan.goal.add')}</AddText>
-                </button>
-              )}
+              ) : null}
             </section>
           );
         })}
@@ -353,15 +357,6 @@ export function CycleScreen({ id }: { id: string }) {
           <CycleTimeline cycle={cycle} />
         </details>
       </section>
-
-      {readOnly ? null : (
-        <section class="card">
-          <DeleteCycle
-            cycle={cycle}
-            onDeleted={(counts) => setDeleted({ name: cycle.name, counts })}
-          />
-        </section>
-      )}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
@@ -38,7 +39,7 @@ export function NoticeView({ notice }: { notice: Notice | null }) {
   );
 }
 
-export type IconTone = 'plain' | 'danger';
+export type IconTone = 'plain' | 'danger' | 'add';
 
 /** Nút biểu tượng như v1: chỉ hiện biểu tượng, nhưng tên truy cập và gợi ý là chữ hành động. */
 export function IconButton({
@@ -135,7 +136,7 @@ export function ConfirmButton({
 }
 
 /** Liên kết nội bộ: bấm thì đổi đường dẫn băm, không tải lại trang. */
-export function Link({ to, children }: { to: string; children: string }) {
+export function Link({ to, children }: { to: string; children: ComponentChildren }) {
   return (
     <a
       href={`#${to}`}

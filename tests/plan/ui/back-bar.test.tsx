@@ -16,10 +16,12 @@ beforeEach(() => {
   while (canGoBack()) window.dispatchEvent(new HashChangeEvent('hashchange'));
 });
 
-test('BackBar hiện tiêu đề h1 và nút ← Quay lại', () => {
+test('BackBar hiện tiêu đề h1 và nút ‹ (tên Quay lại)', () => {
   render(<BackBar title="Chu kỳ A" parent="/plan/cycles" />);
   expect(screen.getByRole('heading', { level: 1, name: 'Chu kỳ A' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: '← Quay lại' })).toBeTruthy();
+  const btn = screen.getByRole('button', { name: 'Quay lại' });
+  expect(btn).toHaveTextContent('‹');
+  expect(btn.textContent).toBe('‹');
 });
 
 test('BackBar chưa điều hướng trong ứng dụng thì bấm đi tới mục cha', async () => {
@@ -29,7 +31,7 @@ test('BackBar chưa điều hướng trong ứng dụng thì bấm đi tới m�
   const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
   render(<BackBar title="Chu kỳ A" parent="/plan/cycles" />);
   expect(canGoBack()).toBe(false);
-  await userEvent.click(screen.getByRole('button', { name: '← Quay lại' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
   expect(back).not.toHaveBeenCalled();
   expect(location.hash).toBe('#/plan/cycles');
 });
@@ -40,7 +42,7 @@ test('BackBar sau khi đã điều hướng trong ứng dụng thì bấm gọi 
   await waitFor(() => expect(canGoBack()).toBe(true));
   const back = vi.spyOn(history, 'back').mockImplementation(() => undefined);
   render(<BackBar title="Chu kỳ A" parent="/plan/cycles" />);
-  await userEvent.click(screen.getByRole('button', { name: '← Quay lại' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
   expect(back).toHaveBeenCalledTimes(1);
   expect(location.hash).toBe('#/plan/diary');
 });
@@ -72,7 +74,7 @@ test.each(SCREENS)(
     const bar = h1.closest('.backbar') as HTMLElement;
     expect(bar).toBeTruthy();
     vi.spyOn(history, 'back').mockImplementation(() => undefined);
-    await userEvent.click(within(bar).getByRole('button', { name: '← Quay lại' }));
+    await userEvent.click(within(bar).getByRole('button', { name: 'Quay lại' }));
     expect(location.hash).toBe('#' + parent);
   },
 );

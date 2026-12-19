@@ -93,16 +93,17 @@ test('AddText: chữ hiện bắt đầu bằng ＋ nhưng tên truy cập khôn
   expect(b.firstElementChild).toBe(glyph);
 });
 
-test('Việc ngày: Sửa/Xóa của dòng là nút biểu tượng, hàng xác nhận là chữ, Thêm việc có ＋', async () => {
+test('Việc ngày: dòng không còn ✏️ 🗑, tên mở sửa, xóa nằm trong form sửa (hàng xác nhận là chữ), Thêm việc có ＋', async () => {
   await open('/plan/day/2026-06-17/plan');
   const list = await screen.findByRole('list', { name: 'Đã lên kế hoạch' });
   const row = within(list).getAllByRole('listitem')[0];
-  const edit = within(row).getByRole('button', { name: 'Sửa' });
+  expect(within(row).queryByRole('button', { name: 'Sửa' })).toBeNull();
+  expect(within(row).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  expect(within(row).queryByText('✏️')).toBeNull();
+  expect(within(row).queryByText('🗑')).toBeNull();
+  await userEvent.click(within(row).getByRole('button', { name: /^Mẫu: / }));
   const del = within(row).getByRole('button', { name: 'Xóa' });
-  expect(edit).toHaveClass('ib');
-  expect(edit).toHaveTextContent(/^✏️$/);
-  expect(del).toHaveClass('ib', 'danger');
-  expect(del).toHaveTextContent(/^🗑$/);
+  expect(del).toHaveClass('danger');
   await userEvent.click(del);
   expect(within(row).getByRole('button', { name: 'Xóa việc này' })).toHaveTextContent(
     'Xóa việc này',
@@ -145,12 +146,10 @@ test('Cuộc sống: nút Sửa lĩnh vực/mốc là biểu tượng có aria-p
   expect(down).toHaveTextContent(/^↓$/);
   expect(down).toHaveAttribute('title', down.getAttribute('aria-label') ?? '');
 
-  expect(
-    screen.getByRole('button', { name: 'Thêm mục tiêu dài hạn' }).textContent?.startsWith('＋'),
-  ).toBe(true);
+  expect(screen.getByRole('button', { name: 'Thêm mục tiêu dài hạn' })).toHaveTextContent(/^＋$/);
 });
 
-test('Tuần: việc tuần có ✏️ 🗑 ☑ (aria-pressed) và khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
+test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ 🗑; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
   await open('/plan/week/demo-cycle/3');
   const b = await screen.findByRole('button', { name: 'Thêm khối' });
   expect(b.textContent?.startsWith('＋')).toBe(true);
@@ -159,9 +158,10 @@ test('Tuần: việc tuần có ✏️ 🗑 ☑ (aria-pressed) và khối có �
   expect(steps).toHaveTextContent(/^☑$/);
   expect(steps).toHaveAttribute('aria-pressed', 'false');
   const item = steps.closest('li') as HTMLElement;
-  expect(within(item).getByRole('button', { name: 'Sửa' })).toHaveTextContent(/^✏️$/);
-  const del = within(item).getByRole('button', { name: 'Xóa' });
-  expect(del).toHaveClass('ib', 'danger');
+  expect(within(item).queryByRole('button', { name: 'Sửa' })).toBeNull();
+  expect(within(item).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  expect(within(item).queryByText('✏️')).toBeNull();
+  expect(within(item).queryByText('🗑')).toBeNull();
   await userEvent.click(steps);
   await waitFor(() => expect(steps).toHaveAttribute('aria-pressed', 'true'));
 });

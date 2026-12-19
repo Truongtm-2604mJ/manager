@@ -11,7 +11,7 @@ import { restoreCascade } from '../../service/cascade';
 import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { weekScore } from '../../service/score';
-import { NoticeView, useRun } from '../common';
+import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
 import { dayTaskName, TaskSheet } from '../TaskSheet';
@@ -62,10 +62,19 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
     <header class="week-header">
       <DateHeader
         title={weekLabel(week)}
-        sub={`${t('plan.week.range', {
-          from: fmt(from, { day: 'numeric', month: 'numeric' }),
-          to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
-        })} · ${cycle.name}`}
+        sub={
+          <>
+            <span class="sub-dates">
+              {t('plan.week.range', {
+                from: fmt(from, { day: 'numeric', month: 'numeric' }),
+                to: fmt(addDays(from, 6), { day: 'numeric', month: 'numeric' }),
+              })}
+            </span>
+            <span class="sub-cycle" title={cycle.name}>
+              {cycle.name}
+            </span>
+          </>
+        }
         prevLabel={t('plan.week.prev')}
         nextLabel={t('plan.week.next')}
         prevDisabled={week <= 1}
@@ -105,7 +114,23 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
   const items = dayAgenda(ctx, date).filter((a) => !a.cycle || shown.has(a.cycle.id));
   return (
     <div class="day-panel">
-      <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+      <div class="day-panel-head">
+        <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+        <a
+          href={`#/plan/today/${date}`}
+          class="go-link"
+          aria-label={t('plan.week.openDay', {
+            date: fmt(date, { day: 'numeric', month: 'numeric' }),
+          })}
+          title={t('plan.week.openDay', { date: fmt(date, { day: 'numeric', month: 'numeric' }) })}
+          onClick={(e) => {
+            e.preventDefault();
+            navigate(`/plan/today/${date}`);
+          }}
+        >
+          <span aria-hidden="true">›</span>
+        </a>
+      </div>
       {items.length === 0 ? (
         <p class="task-time">{t('plan.week.noDayTasks')}</p>
       ) : (
@@ -117,7 +142,7 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
             const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
             return (
               <li key={task.id} class="task-row">
-                <span class="task-time">
+                <span class="task-time time-range">
                   {task.start}–{task.end}
                 </span>
                 <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
@@ -129,7 +154,6 @@ function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
           }}
         />
       )}
-      <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
     </div>
   );
@@ -167,16 +191,19 @@ function ListView({
         {weekTasks.length === 0 ? (
           <p>{t('plan.week.noWeekTasks')}</p>
         ) : (
-          <ul class="week-tasks plain">
-            {weekTasks.map(({ wt, cycle }) => (
+          <GroupFrames
+            items={weekTasks.map((x) => ({ ...x, group: idx.groupOf('weekTasks', x.wt) }))}
+            names={settings(ctx).groupNames}
+            label={t('plan.week.weekTasks')}
+            render={({ wt, cycle }) => (
               <WeekTaskItem
                 key={wt.id}
                 wt={wt}
                 cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
                 onDeleted={onDeleted}
               />
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
     </>
@@ -276,16 +303,18 @@ export function WeekScreen() {
           </button>
         )}
         <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-            {t('plan.week.viewList')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'calendar'}
+          <IconButton
+            icon="☰"
+            label={t('plan.week.viewList')}
+            pressed={view === 'list'}
+            onClick={() => setView('list')}
+          />
+          <IconButton
+            icon="📅"
+            label={t('plan.week.viewCalendar')}
+            pressed={view === 'calendar'}
             onClick={() => setView('calendar')}
-          >
-            {t('plan.week.viewCalendar')}
-          </button>
+          />
         </div>
       </section>
       {planning ? (

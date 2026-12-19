@@ -5,8 +5,10 @@ import type { Cycle } from '../../model/types';
 import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
-import { AddText } from '../common';
+import { IconButton } from '../common';
 import { CycleForm } from './CycleForm';
+import { CycleScoreGrid } from './CycleScoreGrid';
+import { WeekList } from './WeekList';
 import { fmtDate, newCycleRequest, SHORT, STATUS_ORDER } from './cycle-util';
 
 /** Danh sách chu kỳ theo trạng thái (FR-CYC-01) và nút thêm chu kỳ. */
@@ -29,7 +31,17 @@ export function CyclesScreen() {
 
   return (
     <section class="cycles-screen">
-      <h1>{t('plan.cycle.title')}</h1>
+      <div class="screen-head">
+        <h1>{t('plan.cycle.title')}</h1>
+        {adding ? null : (
+          <IconButton
+            icon="＋"
+            label={t('plan.cycle.add')}
+            tone="add"
+            onClick={() => setAdding(true)}
+          />
+        )}
+      </div>
       {adding ? (
         <CycleForm
           initialStart={requested ?? undefined}
@@ -42,11 +54,7 @@ export function CyclesScreen() {
             navigate(`/plan/cycle/${c.id}`);
           }}
         />
-      ) : (
-        <button type="button" class="primary" onClick={() => setAdding(true)}>
-          <AddText>{t('plan.cycle.add')}</AddText>
-        </button>
-      )}
+      ) : null}
       {cycles.length === 0 ? <p>{t('plan.cycle.empty')}</p> : null}
       {STATUS_ORDER.map((k) => {
         const list = groups.get(k) ?? [];
@@ -57,22 +65,17 @@ export function CyclesScreen() {
             <ul class="plain">
               {list.map((c) => (
                 <li key={c.id}>
-                  <a
-                    href={`#/plan/cycle/${c.id}`}
-                    class="quick-link cycle-link"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate(`/plan/cycle/${c.id}`);
-                    }}
-                  >
-                    <strong>{c.name}</strong>
-                    <span class="task-time">
-                      {t('plan.cycle.range', {
-                        from: fmtDate(c.start, SHORT),
-                        to: fmtDate(cycleEnd(c), SHORT),
-                      })}
-                    </span>
-                  </a>
+                  {k === 'running' || k === 'review' ? (
+                    <section class="card cycle-card" aria-label={c.name}>
+                      <h3>
+                        <CycleLink c={c} />
+                      </h3>
+                      <CycleScoreGrid cycle={c} />
+                      <WeekList cycle={c} />
+                    </section>
+                  ) : (
+                    <CycleLink c={c} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -80,5 +83,26 @@ export function CyclesScreen() {
         );
       })}
     </section>
+  );
+}
+
+function CycleLink({ c }: { c: Cycle }) {
+  return (
+    <a
+      href={`#/plan/cycle/${c.id}`}
+      class="quick-link cycle-link"
+      onClick={(e) => {
+        e.preventDefault();
+        navigate(`/plan/cycle/${c.id}`);
+      }}
+    >
+      <strong>{c.name}</strong>
+      <span class="task-time">
+        {t('plan.cycle.range', {
+          from: fmtDate(c.start, SHORT),
+          to: fmtDate(cycleEnd(c), SHORT),
+        })}
+      </span>
+    </a>
   );
 }

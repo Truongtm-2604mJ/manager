@@ -30,7 +30,7 @@ const live = <T extends { deletedAt?: string }>(rows: T[]) => rows.filter((r) =>
 test('FR-GOAL-01 tạo mục tiêu không cha vẫn lưu, hiện nhãn Chưa gắn; cha phải cùng nhóm', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const work = await screen.findByRole('region', { name: 'Công ty' });
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu' }));
+  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu Công ty' }));
   // chỉ liệt kê mục tiêu dài hạn cùng nhóm
   const options = within(screen.getByLabelText('Mục tiêu dài hạn'))
     .getAllByRole('option')
@@ -53,7 +53,7 @@ test('FR-GOAL-01 tạo mục tiêu không cha vẫn lưu, hiện nhãn Chưa g�
 test('FR-GOAL-02 nhóm đã có 3 mục tiêu thì nhắc, vẫn tạo được', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const work = await screen.findByRole('region', { name: 'Công ty' });
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu' }));
+  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu Công ty' }));
   expect(screen.queryByRole('note')).toBeNull(); // nhóm Công ty mới có 2
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Thứ ba');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
@@ -61,7 +61,7 @@ test('FR-GOAL-02 nhóm đã có 3 mục tiêu thì nhắc, vẫn tạo được'
 
   navigate('/plan/cycle/demo-cycle');
   const again = await screen.findByRole('region', { name: 'Công ty' });
-  await userEvent.click(within(again).getByRole('button', { name: 'Thêm mục tiêu' }));
+  await userEvent.click(within(again).getByRole('button', { name: 'Thêm mục tiêu Công ty' }));
   expect((await screen.findByRole('note')).textContent).toMatch(/đã có 3 mục tiêu/);
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Thứ tư');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));

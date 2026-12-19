@@ -58,7 +58,7 @@ export function WeekTimeline({ cycleId, week }: { cycleId: string; week: number 
                   <span class="tl-lab" title={wt.name}>
                     {wt.name}
                     {wt.start && wt.end ? (
-                      <small>
+                      <small class="time-range">
                         {wt.start}–{wt.end}
                       </small>
                     ) : null}
@@ -91,7 +91,7 @@ export function WeekTimeline({ cycleId, week }: { cycleId: string; week: number 
               <div class="tl-row" key={b.id}>
                 <span class="tl-lab" title={b.name}>
                   {b.name}
-                  <small>
+                  <small class="time-range">
                     {b.start}–{b.end}
                   </small>
                 </span>

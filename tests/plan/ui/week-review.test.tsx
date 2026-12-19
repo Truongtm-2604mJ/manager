@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/preact';
+import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
+import { chipDetail, chipShort } from '../../helpers/chips';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
@@ -31,7 +32,10 @@ const review = (ctx: Awaited<ReturnType<typeof open>>['ctx'], week: number) =>
 
 test('FR-REV-03 tổng kết tuần lưu bốn ô và điểm tuần có kết luận', async () => {
   const { ctx } = await open(3);
-  expect(screen.getByRole('group', { name: 'Điểm tuần' }).textContent).toMatch(/Đạt|Chưa đạt/);
+  const chips = within(screen.getByRole('group', { name: 'Điểm tuần' })).getAllByRole('listitem');
+  expect(chips).toHaveLength(2);
+  expect(chipShort(chips[0]!)).toMatch(/[✓✗]$/);
+  expect(chipDetail(chips[0]!)).toMatch(/Đạt|Chưa đạt/);
   await userEvent.type(screen.getByLabelText('Điều làm tốt'), 'Đều đặn');
   await userEvent.type(screen.getByLabelText('Trở ngại'), 'Họp nhiều');
   await userEvent.type(screen.getByLabelText('Điều chỉnh'), 'Chặn lịch');

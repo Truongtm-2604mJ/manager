@@ -145,3 +145,10 @@ test('FR-WEEK-05 khối 23:30–23:59 có chiều cao dương, không NaN', asyn
   expect(el.style.top).not.toMatch(/NaN/);
   expect(el.style.height).not.toMatch(/NaN/);
 });
+
+test('FR-WEEK-05 nút Danh sách / Lịch là biểu tượng ☰ / 📅, tên truy cập giữ chữ', async () => {
+  await open('/plan/week/demo-cycle/3');
+  const group = screen.getByRole('group', { name: 'Kiểu xem' });
+  expect(within(group).getByRole('button', { name: 'Danh sách' }).textContent).toBe('☰');
+  expect(within(group).getByRole('button', { name: 'Lịch' }).textContent).toBe('📅');
+});

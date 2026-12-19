@@ -5,8 +5,6 @@ import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks, toggleStep } from '../../service/week';
 import { formatSteps, parseSteps } from '../../service/steps';
 import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
-import { settings } from '../../service/context';
-import { planIndex } from '../../service/index';
 import { usePlan } from '../plan-context';
 
 export const DAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
@@ -20,7 +18,18 @@ export const PRIORITIES: {
   { value: 'low', key: 'priorityLow' },
 ];
 
-function EditForm({ wt, onDone }: { wt: WeekTask; onDone(): void }) {
+function EditForm({
+  wt,
+  onDone,
+  onDelete,
+  dayCount,
+}: {
+  wt: WeekTask;
+  onDone(): void;
+  /** Xóa việc tuần (kèm việc ngày); nút nằm trong form sửa, có hỏi xác nhận. */
+  onDelete(): void;
+  dayCount: number;
+}) {
   const { ctx } = usePlan();
   const { notice, busy, run } = useRun();
   const [name, setName] = useState(wt.name);
@@ -96,6 +105,12 @@ function EditForm({ wt, onDone }: { wt: WeekTask; onDone(): void }) {
           {t('plan.settings.cancel')}
         </button>
       </div>
+      <ConfirmButton
+        label={t('plan.week.delete')}
+        confirmLabel={t('plan.week.deleteConfirm', { count: dayCount })}
+        disabled={busy}
+        onConfirm={onDelete}
+      />
     </form>
   );
 }
@@ -119,8 +134,6 @@ export function WeekTaskItem({
   const [stepDraft, setStepDraft] = useState('');
   const [newStep, setNewStep] = useState('');
   const guard = useRef(false);
-  const group = planIndex(ctx.store).groupOf('weekTasks', wt);
-  const groupName = group ? settings(ctx).groupNames[group] : null;
   const steps = parseSteps(wt.steps);
   const done = steps.filter((s) => s.done).length;
   const dayCount = countDescendants(ctx.store, 'weekTasks', wt.id).dayTasks ?? 0;
@@ -138,12 +151,26 @@ export function WeekTaskItem({
     ]);
 
   return (
-    <li class={`week-task frame${group ? ` g-${group}` : ''}`} data-testid={`week-task-${wt.id}`}>
-      {group ? <span class="task-group group-name">{groupName}</span> : null}
-      <h3>
-        {wt.name}
-        {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
-      </h3>
+    <li class="week-task" data-testid={`week-task-${wt.id}`}>
+      <div class="task-head">
+        <h3>
+          <button type="button" class="task-name" onClick={() => setEditing(true)}>
+            {wt.name}
+          </button>
+          {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
+        </h3>
+        {editing ? null : (
+          <IconButton
+            icon="☑"
+            label={t('plan.week.editSteps')}
+            pressed={stepsOpen}
+            onClick={() => {
+              setStepsOpen(!stepsOpen);
+              setEditStep(null);
+            }}
+          />
+        )}
+      </div>
       {steps.length > 0 ? (
         <p class="task-time">{t('plan.week.stepsDone', { done, total: steps.length })}</p>
       ) : null}
@@ -238,33 +265,18 @@ export function WeekTaskItem({
         </form>
       ) : null}
       {editing ? (
-        <EditForm wt={wt} onDone={() => setEditing(false)} />
-      ) : (
-        <div class="field-row">
-          <IconButton icon="✏️" label={t('plan.week.edit')} onClick={() => setEditing(true)} />
-          <IconButton
-            icon="☑"
-            label={t('plan.week.editSteps')}
-            pressed={stepsOpen}
-            onClick={() => {
-              setStepsOpen(!stepsOpen);
-              setEditStep(null);
-            }}
-          />
-          <ConfirmButton
-            icon="🗑"
-            label={t('plan.week.delete')}
-            confirmLabel={t('plan.week.deleteConfirm', { count: dayCount })}
-            disabled={busy}
-            onConfirm={() =>
-              act(async () => {
-                const counts = await deleteWeekTask(ctx, wt.id);
-                onDeleted(wt, counts);
-              })
-            }
-          />
-        </div>
-      )}
+        <EditForm
+          wt={wt}
+          dayCount={dayCount}
+          onDone={() => setEditing(false)}
+          onDelete={() =>
+            act(async () => {
+              const counts = await deleteWeekTask(ctx, wt.id);
+              onDeleted(wt, counts);
+            })
+          }
+        />
+      ) : null}
       <NoticeView notice={notice} />
     </li>
   );

@@ -126,7 +126,7 @@ export function TacticScreen({ id }: { id: string }) {
                 </li>
               ) : null}
               {tactic.start && tactic.end ? (
-                <li>
+                <li class="time-range">
                   {tactic.start}–{tactic.end}
                 </li>
               ) : null}
