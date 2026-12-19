@@ -103,7 +103,7 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
     <PeriodGrid
       columns={7}
       caption="Lưới thử"
-      legend="Chú thích"
+      legend={{ work: 'Công ty', self: 'Cá nhân' }}
       cells={[
         fake({ key: 'a', label: 'Ô A', selected: true, onSelect: () => picked.push('a') }),
         fake({
@@ -133,7 +133,8 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
   expect(c.getAttribute('href')).toBe('#/plan/today/2026-06-01');
   expect(c.classList.contains('no')).toBe(true);
   expect(c.textContent).toContain('✗'); // 7 cột: màu luôn kèm dấu ✗ (chữ ở nhãn ô)
-  expect(screen.getByText('Chú thích').className).toBe('grid-legend');
+  const legend = screen.getByText(/^trên: Công ty · dưới: Cá nhân$/).closest('.grid-legend')!;
+  expect(legend.tagName).toBe('P');
 });
 
 test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,6 so với ngưỡng 85)', () => {
@@ -147,7 +148,7 @@ test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,
     <PeriodGrid
       columns={4}
       caption="Lưới thử"
-      legend="x"
+      legend={{ work: 'A', self: 'B' }}
       cells={[
         fake({ key: 'a', label: 'Ô A', state: 'no', groups: [g(84.6)] }),
         fake({ key: 'b', label: 'Ô B', state: 'ok', groups: [g(85.2)] }),
@@ -162,7 +163,14 @@ test('FR-STAT-02 PeriodGrid: số hiển thị khớp đạt / chưa đạt (84,
 });
 
 test('FR-STAT-02 PeriodGrid: kỳ chưa xong chỉ hiện phần trăm, không có chữ Đạt / Chưa đạt', () => {
-  render(<PeriodGrid columns={4} caption="Lưới thử" legend="x" cells={[fake({ key: 'a' })]} />);
+  render(
+    <PeriodGrid
+      columns={4}
+      caption="Lưới thử"
+      legend={{ work: 'A', self: 'B' }}
+      cells={[fake({ key: 'a' })]}
+    />,
+  );
   const cell = within(screen.getByRole('group', { name: 'Lưới thử' })).getByRole('button', {
     name: 'Ô thử',
   });
@@ -175,7 +183,7 @@ test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ dải; dải c
     <PeriodGrid
       columns={4}
       caption="Lưới thử"
-      legend="x"
+      legend={{ work: 'A', self: 'B' }}
       cells={[
         fake({
           key: 'a',
@@ -241,9 +249,17 @@ test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đ�
   expect(review.textContent).not.toMatch(/%|Đạt/);
   expect(cls(review)).toBe('none');
   expect(grid.nextElementSibling?.className).toBe('grid-legend');
-  expect(grid.nextElementSibling?.textContent).toMatch(
-    /nửa trên · .*: nửa dưới · xanh lá: đạt ngưỡng/,
-  );
+  // Chú thích một dòng: bốn ô màu + «trên … dưới …»; chữ đầy đủ sau ⓘ.
+  const legend = within(grid.nextElementSibling as HTMLElement);
+  expect(legend.getAllByText(/^trên: .+ · dưới: .+$/)).toHaveLength(1);
+  expect((grid.nextElementSibling as HTMLElement).querySelectorAll('.lg-sw')).toHaveLength(4);
+  expect(legend.queryByText(/xanh lá: đạt ngưỡng/)).toBeNull();
+  await userEvent.click(legend.getByRole('button', { name: 'Giải thích: Chú thích lưới' }));
+  expect(
+    within(screen.getByRole('dialog', { name: 'Chú thích lưới' })).getByText(
+      /nửa trên · .*: nửa dưới · xanh lá: đạt ngưỡng/,
+    ),
+  ).toBeInTheDocument();
   expect(grid.nextElementSibling?.textContent).toContain('Vạch đứng trên thanh là ngưỡng đạt');
   // Thanh nhỏ: tuần 1 nhóm công việc 100%, vạch đúng ngưỡng mẫu 85%.
   const meter = links[0].querySelector('.pg-band.g-work[role="meter"]') as HTMLElement;
@@ -307,7 +323,7 @@ test('FR-STAT-02 PeriodGrid 7 cột: ô hẹp hiện ✓ / ✗ thay chữ, nhãn
     <PeriodGrid
       columns={7}
       caption="Dải thử"
-      legend="x"
+      legend={{ work: 'A', self: 'B' }}
       cells={[
         fake({ key: 'a', label: 'Ngày A, Chưa đạt', state: 'no', groups: [g(50)] }),
         fake({ key: 'b', label: 'Ngày B, Đạt', state: 'ok', groups: [g(90)] }),
@@ -347,7 +363,7 @@ test('FR-STAT-02 PeriodGrid: mỗi ô hai nửa Công ty rồi Cá nhân, --p b�
     <PeriodGrid
       columns={4}
       caption="Lưới thử"
-      legend="x"
+      legend={{ work: 'A', self: 'B' }}
       cells={[
         fake({
           key: 'a',

@@ -80,16 +80,25 @@ test('FR-REV-01 chỉ việc 100% tính là xong; nhóm không có việc hiện
   const { ctx } = await open();
   const score = screen.getByRole('group', { name: 'Điểm ngày' });
   // Nhóm Công việc có 1 việc, Bản thân có 1 việc; chưa việc nào xong.
-  expect(within(score).getAllByText(/0\/1/)).toHaveLength(2);
+  const detail = (i: number) =>
+    within(score).getAllByRole('listitem')[i]!.getAttribute('aria-label');
+  expect(within(score).getAllByRole('listitem')).toHaveLength(2);
+  expect(detail(0)).toMatch(/0\/1/);
+  expect(detail(1)).toMatch(/0\/1/);
   await userEvent.click(screen.getAllByRole('button', { name: /Đánh giá/ })[0]);
   await userEvent.click(screen.getByRole('button', { name: '75%' }));
-  expect(within(score).getAllByText(/0\/1/)).toHaveLength(2);
+  expect(detail(0)).toMatch(/0\/1/);
+  expect(detail(1)).toMatch(/0\/1/);
   await userEvent.click(screen.getAllByRole('button', { name: /Đánh giá/ })[0]);
   await userEvent.click(screen.getByRole('button', { name: '100%' }));
-  expect(within(score).getByText(/1\/1/)).toBeInTheDocument();
+  expect(detail(0)).toMatch(/1\/1/);
+  expect(within(score).getAllByRole('listitem')[0]).toHaveTextContent(/100% ✓$/);
   await ctx.store.trash('dayTasks', 'demo-dt-2');
   await act(async () => undefined);
-  expect(within(score).getByText(/—/)).toBeInTheDocument();
+  // Nhóm không có việc: «Tên —», không bao giờ «0% ✗».
+  const none = within(score).getAllByRole('listitem')[1]!;
+  expect(none).toHaveTextContent(/ —$/);
+  expect(none.textContent).not.toMatch(/%|✗/);
 });
 
 test('FR-DAY-04 hai việc trùng giờ cùng có dấu cảnh báo', async () => {

@@ -5,6 +5,7 @@ import type { Hm } from '../../core/util/time';
 import type { DayTask, Goal, Notify, Priority, Tactic, WeekTask } from '../model/types';
 import { runningCycles } from '../service/cycle';
 import { deleteDayTask, saveDayTask, type DayTaskInput } from '../service/day';
+import { ConfirmButton } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 
@@ -100,6 +101,15 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
       setError(errorText(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const remove = async (id: string): Promise<void> => {
+    try {
+      await deleteDayTask(ctx, id);
+      onDone();
+    } catch (err) {
+      setError(errorText(err));
     }
   };
 
@@ -216,6 +226,14 @@ export function TaskForm({ date, task, onDone }: { date: Ymd; task?: DayTask; on
           {t('plan.task.save')}
         </button>
       )}
+      {task && !pending ? (
+        <ConfirmButton
+          label={t('plan.task.delete')}
+          confirmLabel={t('plan.task.confirmDelete')}
+          disabled={saving}
+          onConfirm={() => void remove(task.id)}
+        />
+      ) : null}
     </form>
   );
 }

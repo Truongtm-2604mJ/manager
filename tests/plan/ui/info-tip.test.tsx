@@ -140,12 +140,11 @@ test('hộp lồng: Esc chỉ đóng hộp trên cùng', async () => {
   expect(root.getByRole('dialog', { name: 'Ngoài' })).toBeInTheDocument();
 });
 
-test('Hôm nay: ⓘ mỗi nhóm giải thích điểm, không có đoạn ngưỡng', async () => {
+test('Hôm nay: ⓘ giải thích điểm, không có đoạn ngưỡng', async () => {
   const main = await open('/plan/today');
   const bar = await main.findByRole('group', { name: 'Điểm ngày' });
-  const tips = within(bar).getAllByRole('button', { name: 'Giải thích: Cách tính điểm' });
-  expect(tips).toHaveLength(2);
-  await userEvent.click(tips[0]!);
+  const tip = within(bar).getByRole('button', { name: 'Giải thích: Cách tính điểm' });
+  await userEvent.click(tip);
   const dlg = within(bar).getByRole('dialog', { name: 'Cách tính điểm' });
   expect(within(dlg).getByText(/^Điểm nhóm .+ = số việc ngày/)).toBeInTheDocument();
   expect(within(dlg).queryByText(/Ngưỡng đạt của nhóm/)).toBeNull();
@@ -154,11 +153,9 @@ test('Hôm nay: ⓘ mỗi nhóm giải thích điểm, không có đoạn ngư�
 test('Tuần: ⓘ điểm có ngưỡng nội suy', async () => {
   const main = await open('/plan/week');
   const bar = await main.findByRole('group', { name: /Điểm tuần/ });
-  await userEvent.click(
-    within(bar).getAllByRole('button', { name: 'Giải thích: Cách tính điểm' })[0]!,
-  );
+  await userEvent.click(within(bar).getByRole('button', { name: 'Giải thích: Cách tính điểm' }));
   const dlg = within(bar).getByRole('dialog', { name: 'Cách tính điểm' });
-  expect(within(dlg).getByText(/^Ngưỡng đạt của nhóm là \d+%\.$/)).toBeInTheDocument();
+  expect(within(dlg).getAllByText(/^Ngưỡng đạt của nhóm .+ là \d+%\.$/)).toHaveLength(2);
 });
 
 test('Chu kỳ: ⓘ Điểm 12 tuần', async () => {

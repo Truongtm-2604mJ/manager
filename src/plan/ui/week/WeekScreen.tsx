@@ -167,16 +167,19 @@ function ListView({
         {weekTasks.length === 0 ? (
           <p>{t('plan.week.noWeekTasks')}</p>
         ) : (
-          <ul class="week-tasks plain">
-            {weekTasks.map(({ wt, cycle }) => (
+          <GroupFrames
+            items={weekTasks.map((x) => ({ ...x, group: idx.groupOf('weekTasks', x.wt) }))}
+            names={settings(ctx).groupNames}
+            label={t('plan.week.weekTasks')}
+            render={({ wt, cycle }) => (
               <WeekTaskItem
                 key={wt.id}
                 wt={wt}
                 cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
                 onDeleted={onDeleted}
               />
-            ))}
-          </ul>
+            )}
+          />
         )}
       </section>
     </>

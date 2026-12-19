@@ -196,6 +196,8 @@ export const vi = {
       gridReview: 'Tuần 13 · Tổng kết',
       gridLegend:
         '{work}: nửa trên · {self}: nửa dưới · xanh lá: đạt ngưỡng · cam: chưa đạt nhưng từ 50% · đỏ: chưa đạt và dưới 50% · xám: chưa xong',
+      legendShort: 'trên: {work} · dưới: {self}',
+      legendTitle: 'Chú thích lưới',
       none: '—',
       legend: 'Vạch đứng trên thanh là ngưỡng đạt của nhóm.',
       gridMeter: '{name}: {percent}%, ngưỡng {threshold}%',
@@ -405,6 +407,7 @@ export const vi = {
       backToToday: 'Về hôm nay',
       prevDay: 'Ngày trước',
       nextDay: 'Ngày sau',
+      chipNone: '{name} —',
       scoreLabel: 'Điểm ngày',
       score: '{name}: {done}/{planned} · {percent}%',
       scoreNone: '{name}: —',
@@ -620,7 +623,7 @@ export const vi = {
       score: {
         title: 'Cách tính điểm',
         text: 'Điểm nhóm {group} = số việc ngày được đánh giá đúng 100% chia cho số việc ngày đã lên kế hoạch.\n\nChỉ đánh giá 100% mới tính là xong. 25%, 50%, 75% chưa tính.',
-        threshold: 'Ngưỡng đạt của nhóm là {threshold}%.',
+        threshold: 'Ngưỡng đạt của nhóm {name} là {threshold}%.',
       },
       cycleScore: {
         title: 'Điểm 12 tuần',

@@ -1,6 +1,7 @@
 import type { JSX } from 'preact';
 import { lang, t } from '../../core/i18n/i18n';
 import { navigate } from '../../core/ui/router';
+import { InfoTip } from './InfoTip';
 import type { Group } from '../model/types';
 
 export interface PeriodGroup {
@@ -28,7 +29,7 @@ export interface PeriodCell {
 
 const pct = (n: number): number => Math.round(n);
 /** Số hiển thị: làm tròn, trừ khi làm tròn khiến số chạm ngưỡng mà nhóm vẫn chưa đạt thì cắt xuống một chữ số thập phân (vd. 84,6 so với 85 hiện 84,6, không phải 85). */
-function shown(g: PeriodGroup & { value: number }): string {
+export function shown(g: PeriodGroup & { value: number }): string {
   const r = pct(g.value);
   if (g.value < g.threshold && r >= g.threshold)
     return (Math.floor(g.value * 10) / 10).toLocaleString(lang.value);
@@ -171,11 +172,31 @@ function Cell({ c, compact }: { c: PeriodCell; compact: boolean }) {
   );
 }
 
+/** Chú thích một dòng: bốn ô màu nhỏ, nửa trên / nửa dưới là nhóm nào; chữ đầy đủ nằm sau ⓘ. */
+export function GridLegend({ work, self }: { work: string; self: string }) {
+  return (
+    <p class="grid-legend">
+      <span class="lg-swatches" aria-hidden="true">
+        <i class="lg-sw tone-good" />
+        <i class="lg-sw tone-warn" />
+        <i class="lg-sw tone-bad" />
+        <i class="lg-sw tone-neutral" />
+      </span>
+      <span class="lg-text">{t('plan.cycle.legendShort', { work, self })}</span>
+      <InfoTip
+        title={t('plan.cycle.legendTitle')}
+        text={`${t('plan.cycle.gridLegend', { work, self })}\n\n${t('plan.cycle.legend')}`}
+      />
+    </p>
+  );
+}
+
 /** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu theo phần trăm và có vạch ngưỡng. */
 export function PeriodGrid(p: {
   cells: PeriodCell[];
   columns: 4 | 7;
-  legend: string;
+  /** Tên hai nhóm cho chú thích một dòng. */
+  legend: { work: string; self: string };
   caption: string;
 }): JSX.Element {
   return (
@@ -190,7 +211,7 @@ export function PeriodGrid(p: {
           <Cell key={c.key} c={c} compact={p.columns === 7} />
         ))}
       </div>
-      <p class="grid-legend">{p.legend}</p>
+      <GridLegend work={p.legend.work} self={p.legend.self} />
     </>
   );
 }

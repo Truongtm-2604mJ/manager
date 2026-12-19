@@ -198,6 +198,8 @@ export const en: Messages = {
       gridReview: 'Week 13 · Review',
       gridLegend:
         '{work}: top half · {self}: bottom half · green: reached the pass mark · orange: missed it but at 50% or more · red: missed it and under 50% · grey: not finished',
+      legendShort: 'top: {work} · bottom: {self}',
+      legendTitle: 'Grid legend',
       none: '—',
       legend: 'The vertical mark on each bar is the group pass threshold.',
       gridMeter: '{name}: {percent}%, threshold {threshold}%',
@@ -408,6 +410,7 @@ export const en: Messages = {
       backToToday: 'Back to today',
       prevDay: 'Previous day',
       nextDay: 'Next day',
+      chipNone: '{name} —',
       scoreLabel: 'Day score',
       score: '{name}: {done}/{planned} · {percent}%',
       scoreNone: '{name}: —',
@@ -624,7 +627,7 @@ export const en: Messages = {
       score: {
         title: 'How the score works',
         text: "The {group} score = day tasks rated exactly 100% divided by day tasks planned.\n\nOnly 100% counts as done. 25%, 50% and 75% don't count yet.",
-        threshold: "The group's pass mark is {threshold}%.",
+        threshold: 'The pass mark for {name} is {threshold}%.',
       },
       cycleScore: {
         title: '12-week score',

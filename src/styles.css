@@ -273,10 +273,46 @@ button:disabled {
 
 .score-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 8px 0 16px;
+  flex-wrap: nowrap;
+  gap: 0 2px;
+  align-items: center;
+  margin: 8px 0 8px;
   font-weight: 600;
+}
+
+/* Điểm nhóm dạng nhãn: viền trái màu nhóm; đạt / chưa đạt bằng ✓ / ✗, không chỉ bằng màu. */
+.score-bar .score-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.score-bar .tipi {
+  flex: none;
+  margin: -8px 0 -8px -8px;
+}
+.chip {
+  padding: 4px 8px 4px 6px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 5px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.chip.g-work {
+  background: var(--group-work-bg);
+  border-color: var(--group-work-line);
+  border-left-color: var(--group-work);
+}
+.chip.g-self {
+  background: var(--group-self-bg);
+  border-color: var(--group-self-line);
+  border-left-color: var(--group-self);
 }
 
 .timeline {
@@ -1045,9 +1081,64 @@ li > .tree {
   line-height: 18px;
 }
 .grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
   color: var(--muted);
   font-size: 12px;
-  margin: 0 0 12px;
+  margin: 0 0 4px;
+}
+.grid-legend .tipi {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -8px 0;
+}
+.lg-swatches {
+  display: inline-flex;
+  gap: 4px;
+}
+.lg-sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+.lg-sw.tone-good {
+  background: var(--tone-good);
+}
+.lg-sw.tone-warn {
+  background: var(--tone-warn);
+}
+.lg-sw.tone-bad {
+  background: var(--tone-bad);
+}
+.lg-sw.tone-neutral {
+  background: var(--tone-neutral);
+}
+
+/* Việc tuần trong khung nhóm: hàng phẳng, tên là nút mở sửa. */
+.week-task {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+.week-task:last-child {
+  border-bottom: 0;
+}
+.week-task h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.week-task h3 .task-name {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
 }
 
 /* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */

@@ -4,9 +4,9 @@ import { navigate } from '../../core/ui/router';
 import { addDays, type Ymd } from '../../core/util/date';
 import type { WeekTask } from '../model/types';
 import { settings } from '../service/context';
-import { dayAgenda, deleteDayTask, overlaps, saveDayTasks, suggestDay } from '../service/day';
+import { dayAgenda, overlaps, saveDayTasks, suggestDay } from '../service/day';
 import { planIndex } from '../service/index';
-import { AddText, IconButton } from './common';
+import { AddText } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { TaskForm } from './TaskForm';
@@ -26,7 +26,6 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
   const [done, setDone] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState<string | null>(null);
 
   const idx = planIndex(ctx.store);
   const suggestions = suggestDay(ctx, date);
@@ -66,15 +65,6 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
     } finally {
       busy.current = false;
       setSaving(false);
-    }
-  };
-
-  const remove = async (id: string): Promise<void> => {
-    try {
-      await deleteDayTask(ctx, id);
-      setDeleting(null);
-    } catch (e) {
-      setError(errorText(e));
     }
   };
 
@@ -161,36 +151,14 @@ export function PlanDayScreen({ date }: { date: Ymd }) {
                   <span class="task-time">
                     {task.start}–{task.end}
                   </span>
-                  <span class="task-name">
+                  <button type="button" class="task-name" onClick={() => setEditing(task.id)}>
                     {dayTaskName(task, ctx.store.get<WeekTask>('weekTasks', task.weekTaskId))}
-                  </span>
+                  </button>
                   {clash.has(task.id) ? (
                     <span role="img" aria-label={t('plan.today.overlap')}>
                       ⚠
                     </span>
                   ) : null}
-                  <IconButton
-                    icon="✏️"
-                    label={t('plan.day.edit')}
-                    onClick={() => setEditing(task.id)}
-                  />
-                  {deleting === task.id ? (
-                    <>
-                      <button type="button" class="danger" onClick={() => void remove(task.id)}>
-                        {t('plan.task.confirmDelete')}
-                      </button>
-                      <button type="button" onClick={() => setDeleting(null)}>
-                        {t('plan.task.cancel')}
-                      </button>
-                    </>
-                  ) : (
-                    <IconButton
-                      icon="🗑"
-                      tone="danger"
-                      label={t('plan.task.delete')}
-                      onClick={() => setDeleting(task.id)}
-                    />
-                  )}
                 </>
               )}
             </li>

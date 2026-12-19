@@ -344,10 +344,13 @@ for (const scheme of ['light', 'dark'] as const) {
         return { bad, groups: [...groups].sort() };
       }, selector);
     };
-    const today = await check('#/plan/today', '.group-name, .task-group, .task-time, .badge');
+    const today = await check(
+      '#/plan/today',
+      '.group-name, .task-group, .task-time, .badge, .chip',
+    );
     expect(today.groups).toEqual(['self', 'work']);
     expect(today.bad).toEqual([]);
-    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge');
+    const week = await check('#/plan/week', '.group-name, .task-group, .task-time, .badge, .chip');
     expect(week.groups).toEqual(['self', 'work']);
     expect(week.bad).toEqual([]);
 
@@ -391,7 +394,8 @@ for (const scheme of ['light', 'dark'] as const) {
     });
     await page.goto('/#/plan/week');
     const wtBorder = await page
-      .locator('li.week-task.frame')
+      .locator('section.frame')
+      .filter({ has: page.locator('li.week-task') })
       .first()
       .evaluate((el) => getComputedStyle(el).borderTopColor);
     expect(wtBorder).not.toMatch(/^rgb\(\d+, \d+, \d+\)$/);
@@ -510,7 +514,7 @@ test('FR-WEEK-01 lên kế hoạch tuần từ đề xuất', async ({ page }) =
   await panel.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status')).toContainText(`Đã lưu ${count} việc tuần.`);
   await expect(page.getByText('Tuần này chưa có việc tuần.')).toHaveCount(0);
-  await expect(page.locator('ul.week-tasks > li')).toHaveCount(count);
+  await expect(page.locator('li.week-task')).toHaveCount(count);
 });
 
 test('FR-REV-03 tổng kết tuần dẫn sang kế hoạch tuần sau', async ({ page }) => {

@@ -295,7 +295,8 @@ test('FR-SET-02 đổi tên nhóm thì Hôm nay hiện tên mới', async () => 
   await act(async () => undefined);
   expect(getSettings(ctx.store).groupNames.work).toBe('Sự nghiệp');
   await act(async () => navigate('/plan/today'));
-  expect(await screen.findByText(/Sự nghiệp:/)).toBeInTheDocument();
+  const score = await screen.findByRole('group', { name: 'Điểm ngày' });
+  expect(within(score).getByText(/^Sự nghiệp /)).toBeInTheDocument();
 });
 
 test('FR-SET-03 đổi ngưỡng đạt từng nhóm', async () => {

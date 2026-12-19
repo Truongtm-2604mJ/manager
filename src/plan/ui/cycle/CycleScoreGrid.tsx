@@ -64,7 +64,7 @@ export function CycleScoreGrid({ cycle }: { cycle: Cycle }) {
       cells={cells}
       columns={4}
       caption={t('plan.cycle.scoreCaption')}
-      legend={`${t('plan.cycle.gridLegend', { work: names.work, self: names.self })} · ${t('plan.cycle.legend')}`}
+      legend={{ work: names.work, self: names.self }}
     />
   );
 }

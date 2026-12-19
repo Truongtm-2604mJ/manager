@@ -71,7 +71,7 @@ export function WeekDayStrip({ ref_ }: { ref_: WeekRef }) {
         cells={cells}
         columns={7}
         caption={t('plan.week.daysCaption')}
-        legend={`${t('plan.cycle.gridLegend', { work: names.work, self: names.self })} · ${t('plan.cycle.legend')}`}
+        legend={{ work: names.work, self: names.self }}
       />
     </div>
   );
