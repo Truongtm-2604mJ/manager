@@ -170,7 +170,7 @@ test('FR-STAT-02 PeriodGrid: kỳ chưa xong chỉ hiện phần trăm, không c
   expect(cell.textContent).not.toMatch(/Đạt/);
 });
 
-test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ gì; thanh có aria-valuenow và vạch ở ngưỡng', () => {
+test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ dải; dải có aria-valuenow và vạch ở ngưỡng', () => {
   render(
     <PeriodGrid
       columns={4}
@@ -192,8 +192,8 @@ test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ gì; thanh có
     name: 'Ô thử',
   });
   expect(within(cell).getAllByRole('meter')).toHaveLength(1);
-  expect(cell.querySelectorAll('.pg-band')).toHaveLength(2);
-  expect(cell.querySelectorAll('.pg-band.empty')).toHaveLength(1);
+  expect(cell.querySelectorAll('.pg-band')).toHaveLength(1);
+  expect(cell.querySelector('.empty')).toBeNull();
   expect(cell.textContent).toContain('Đạt'); // đã xong (state ok) thì kèm chữ
   expect(cell.textContent).not.toContain('·');
   const meter = within(cell).getByRole('meter');
@@ -327,6 +327,7 @@ test('FR-STAT-02 bandTone: chưa xong trung tính; đạt ngưỡng xanh; từ 5
     [0, 70, false, 'neutral'],
     [70, 70, true, 'good'],
     [69.9, 70, true, 'warn'],
+    [84.6, 85, true, 'warn'],
     [50, 70, true, 'warn'],
     [49.9, 70, true, 'bad'],
     [0, 70, true, 'bad'],
@@ -366,12 +367,15 @@ test('FR-STAT-02 PeriodGrid: mỗi ô hai nửa Công ty rồi Cá nhân, --p b�
   expect(bands.map((b) => b.classList.contains('g-work'))).toEqual([true, false]);
   expect(bands[0].style.getPropertyValue('--p')).toBe('100');
   expect(bands[1].style.getPropertyValue('--p')).toBe('0');
+  expect(bands[0].getAttribute('aria-valuenow')).toBe('100');
+  expect(bands[1].getAttribute('aria-valuenow')).toBe('0');
   expect(bands[0].classList.contains('tone-good')).toBe(true);
   expect(bands[1].classList.contains('tone-bad')).toBe(true);
   expect(within(cell).getAllByRole('meter')).toHaveLength(2);
   expect(bands[0].querySelector('.pg-fill')).not.toBeNull();
   expect(bands[0].querySelector('.pg-text')?.textContent).toBe('120% Đạt');
   const b = grid.getByRole('button', { name: 'Ô B' });
-  expect(b.querySelectorAll('.tone-neutral')).toHaveLength(2);
+  expect(b.querySelectorAll('.tone-neutral')).toHaveLength(2); // chưa xong: nền thường, không nền nhạt của tông
+  expect(cell.querySelectorAll('.tone-good, .tone-bad')).toHaveLength(2); // lớp tông cũng là nền nhạt của dải
   expect(b.getAttribute('style')).toBeNull();
 });

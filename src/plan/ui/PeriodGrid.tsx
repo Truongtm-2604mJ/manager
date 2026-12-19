@@ -81,7 +81,7 @@ function Line({
   muted: boolean;
   compact: boolean;
 }) {
-  if (g.value === null) return <span class="pg-band empty" aria-hidden="true" />;
+  if (g.value === null) return null;
   const value = clamp(g.value);
   const failed = g.value < g.threshold;
   // Ô hẹp (7 cột): ✓ / ✗ thay chữ để không gãy dòng; chữ đầy đủ vẫn nằm trong nhãn của ô.
@@ -105,7 +105,7 @@ function Line({
       })}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={pct(g.value)}
+      aria-valuenow={pct(value)}
     >
       <span class="pg-fill" />
       <span class="cap-tick" style={{ left: `${clamp(g.threshold)}%` }} />

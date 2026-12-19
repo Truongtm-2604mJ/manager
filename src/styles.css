@@ -18,11 +18,12 @@
   --group-self-bg: rgb(184 116 26 / 7%);
   --group-work-line: rgb(47 111 176 / 30%);
   --group-self-line: rgb(184 116 26 / 30%);
-  --band-bg: #f6f7f5;
-  --tone-good: #bfe3c8;
-  --tone-warn: #f8d5a8;
-  --tone-bad: #f4c0c0;
-  --tone-neutral: #d5dee8;
+  /* Màu dải: khai báo một lần bằng light-dark(); color-scheme của từng chế độ chọn nhánh sáng hoặc tối. */
+  --band-bg: var(--bg);
+  --tone-good: light-dark(#bfe3c8, #24533a);
+  --tone-warn: light-dark(#f8d5a8, #6a4a1a);
+  --tone-bad: light-dark(#f4c0c0, #6b2c2c);
+  --tone-neutral: light-dark(#d5dee8, #3a4654);
   color-scheme: light;
 }
 
@@ -47,11 +48,6 @@
     --group-self-bg: rgb(224 160 80 / 7%);
     --group-work-line: rgb(111 168 230 / 30%);
     --group-self-line: rgb(224 160 80 / 30%);
-    --band-bg: #121614;
-    --tone-good: #24533a;
-    --tone-warn: #6a4a1a;
-    --tone-bad: #6b2c2c;
-    --tone-neutral: #3a4654;
     color-scheme: dark;
   }
 }
@@ -76,8 +72,6 @@
   --group-self-bg: rgb(224 160 80 / 7%);
   --group-work-line: rgb(111 168 230 / 30%);
   --group-self-line: rgb(224 160 80 / 30%);
-  --grid-ok-bg: #1c3a2b;
-  --grid-no-bg: #40222a;
   color-scheme: dark;
 }
 
@@ -987,6 +981,15 @@ li > .tree {
   overflow: hidden;
   color: var(--fg);
   line-height: 20px;
+}
+.pg-band.tone-good {
+  background: color-mix(in srgb, var(--tone-good) 35%, var(--band-bg));
+}
+.pg-band.tone-warn {
+  background: color-mix(in srgb, var(--tone-warn) 35%, var(--band-bg));
+}
+.pg-band.tone-bad {
+  background: color-mix(in srgb, var(--tone-bad) 35%, var(--band-bg));
 }
 .pg-band .pg-fill {
   position: absolute;
