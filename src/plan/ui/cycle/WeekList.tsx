@@ -72,11 +72,13 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
             })
           : null;
         const tasks = weekTasks.filter((x) => x.wt.week === n);
+        const scored = chips?.some((c) => c.value !== null) ?? false;
+        const empty = n === REVIEW_WEEK || (!scored && tasks.length === 0);
         const href = `/plan/week/${cycle.id}/${n}`;
         return (
           <li
             key={n}
-            class="week-row"
+            class={`week-row${empty ? ' compact' : ''}`}
             aria-current={current === n ? 'date' : undefined}
             data-testid={`week-row-${cycle.id}-${n}`}
           >
@@ -92,6 +94,9 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
                   to: fmtDate(addDays(from, 6), DM),
                 })}
               </span>
+              {empty && n !== REVIEW_WEEK ? (
+                <span class="task-time week-none">{t('plan.cycle.weekListNone')}</span>
+              ) : null}
               <a
                 href={`#${href}`}
                 class="quick-link week-open"
@@ -103,13 +108,8 @@ export function WeekList({ cycle }: { cycle: Cycle }) {
                 {t('plan.cycle.openWeek')}
               </a>
             </div>
-            <div class="week-row-body">
-              {chips ? <ScoreChips items={chips} /> : null}
-              {n !== REVIEW_WEEK && tasks.length === 0 ? (
-                <span class="task-time">{t('plan.cycle.weekListNone')}</span>
-              ) : null}
-            </div>
-            {n === REVIEW_WEEK || tasks.length === 0 ? null : (
+            {scored ? <ScoreChips items={chips!} /> : null}
+            {tasks.length === 0 || n === REVIEW_WEEK ? null : (
               <GroupFrames
                 items={tasks}
                 names={names}

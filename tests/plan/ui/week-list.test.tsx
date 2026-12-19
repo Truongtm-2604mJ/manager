@@ -69,11 +69,13 @@ test('FR-CYC-01 hàng tuần 3: ngày, nhãn điểm, việc tuần theo nhóm, 
 test('FR-CYC-01 tuần chưa có việc tuần ghi «Chưa có việc tuần.»; tuần 13 chỉ có ngày và liên kết, không nhãn điểm', async () => {
   await open();
   const rows = rowsOf(card('Mẫu: Chu kỳ 12 tuần'));
-  expect(within(rows[1]!).getByText('Chưa có việc tuần.')).toBeInTheDocument();
+  expect(within(rows[1]!).getByText(/Chưa có việc tuần\./)).toBeInTheDocument();
+  expect(rows[1]!.querySelectorAll('.score-chips')).toHaveLength(0);
+  expect(rows[1]!.querySelectorAll('.week-row-body')).toHaveLength(0);
   const last = rows[12]!;
   expect(last.textContent).toMatch(/Tuần 13/);
   expect(last.querySelectorAll('.score-chips')).toHaveLength(0);
-  expect(within(last).queryByText('Chưa có việc tuần.')).toBeNull();
+  expect(within(last).queryByText(/Chưa có việc tuần/)).toBeNull();
   expect(within(last).getByRole('link', { name: /Mở tuần/ })).toHaveAttribute(
     'href',
     '#/plan/week/demo-cycle/13',
@@ -147,4 +149,36 @@ test('FR-CYC-01 chu kỳ sắp tới và đã đóng giữ hàng liên kết cũ
   expect(screen.getByRole('link', { name: /Sắp tới/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Đã đóng/ })).toBeInTheDocument();
   expect(document.querySelectorAll('.week-list')).toHaveLength(1);
+});
+
+test('FR-CYC-01 tuần có điểm mà không có việc tuần: có nhãn điểm, không có chữ «Chưa có việc tuần.»', async () => {
+  await open(async (ctx) => {
+    const dt = ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')!;
+    await ctx.store.put<DayTask>('dayTasks', {
+      ...dt,
+      id: 'early',
+      date: '2026-06-09',
+      percent: 100,
+    });
+  });
+  const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[1]!;
+  expect(row.querySelectorAll('.score-chips > li')).toHaveLength(2);
+  expect(within(row).queryByText(/Chưa có việc tuần/)).toBeNull();
+});
+
+test('FR-CYC-01 tuần có việc tuần mà chưa có điểm: có việc, không có nhãn điểm', async () => {
+  await open(async (ctx) => {
+    const wt = ctx.store.get<WeekTask>('weekTasks', 'demo-wt-w1')!;
+    await ctx.store.put<WeekTask>('weekTasks', {
+      ...wt,
+      id: 'wt5',
+      week: 5,
+      name: 'Việc tuần năm',
+      steps: [],
+    });
+  });
+  const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[4]!;
+  expect(within(row).getByText('Việc tuần năm')).toBeInTheDocument();
+  expect(row.querySelectorAll('.score-chips')).toHaveLength(0);
+  expect(within(row).queryByText(/Chưa có việc tuần/)).toBeNull();
 });

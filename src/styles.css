@@ -1722,12 +1722,6 @@ button.ib[aria-pressed='true'] {
   display: inline-flex;
   align-items: center;
 }
-.week-row-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  align-items: center;
-}
 .week-row .score-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1750,4 +1744,29 @@ button.ib[aria-pressed='true'] {
 .week-list-task {
   padding: 2px 0;
   overflow-wrap: anywhere;
+}
+.week-row.compact {
+  padding: 0;
+}
+.week-row.compact .week-row-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'title dates link' 'note note link';
+  gap: 0 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.week-row.compact .week-row-head strong {
+  grid-area: title;
+}
+.week-row.compact .week-row-head .time-range {
+  grid-area: dates;
+}
+.week-row.compact .week-row-head .week-open {
+  grid-area: link;
+  white-space: nowrap;
+}
+.week-row.compact .week-none {
+  grid-area: note;
+  font-size: 0.85em;
 }
