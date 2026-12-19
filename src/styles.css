@@ -9,7 +9,6 @@
   --surface: #ffffff;
   --danger: #b3261e;
   --warn: #8a5a00;
-  --paper: #fffdf8;
   --group-work: #2f6fb0;
   --group-self: #b8741a;
   --group-work-fg: #265a91;
@@ -39,7 +38,6 @@
     --surface: #1b211e;
     --danger: #ff8a80;
     --warn: #e0b25c;
-    --paper: #1f2420;
     --group-work: #6fa8e6;
     --group-self: #e0a050;
     --group-work-fg: #8fbcf0;
@@ -63,7 +61,6 @@
   --surface: #1b211e;
   --danger: #ff8a80;
   --warn: #e0b25c;
-  --paper: #1f2420;
   --group-work: #6fa8e6;
   --group-self: #e0a050;
   --group-work-fg: #8fbcf0;
@@ -608,7 +605,7 @@ button.primary:disabled {
 }
 
 .settings section {
-  margin: 24px 0;
+  margin: 0 0 12px;
 }
 
 .settings fieldset {
@@ -1038,19 +1035,66 @@ li > .tree {
 }
 
 /* Sơ đồ ngày / tuần (chỉ xem). Chữ trên thanh: trắng chỉ khi đủ AA (≥ 4,5:1), nếu không thì đen. */
-.paper {
+/* Thẻ phần trang (v1): mỗi phần của màn nằm trong một thẻ; nền trang --bg để thẻ nổi lên. */
+.card {
   padding: 12px;
-  margin: 12px 0;
-  background: var(--paper);
+  margin: 0 0 12px;
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
+}
+.card > :first-child,
+.card > h2:first-child {
+  margin-top: 0;
+}
+.card > :last-child {
+  margin-bottom: 0;
+}
+/* Khung nhóm trong thẻ: phẳng, vẫn giữ viền và nhãn màu nhóm. */
+.card .frame {
+  padding: 8px;
+  box-shadow: none;
+}
+.card .frame:last-child {
+  margin-bottom: 0;
+}
+.card > h2,
+.card .heading-row h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+/* Hàng việc trong khung nhóm: bỏ hộp thứ ba, chỉ còn đường kẻ mảnh giữa các hàng. */
+.card .frame .task-row {
+  padding: 8px 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.card .frame .task-row:last-child {
+  border-bottom: 0;
+}
+.card .frame .task-row.is-now {
+  padding: 8px;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+}
+/* Sơ đồ tuần / chu kỳ nằm trong mục gập của một thẻ: không viền thứ hai. */
+.timeline-card:not(.card) {
+  padding: 0;
+  margin: 8px 0 0;
 }
 .timeline-card h2 {
   margin: 0 0 8px;
   font-size: 1rem;
 }
 .week-strip .period-grid {
-  gap: 3px;
+  gap: 2px;
+}
+/* Bảy ô cần ≥ 44 px trên màn 360 px: dải tràn ra mép đệm của thẻ. */
+.card > .week-strip {
+  margin-inline: -11px;
 }
 .week-strip .period-grid a,
 .week-strip .period-grid button {
@@ -1065,6 +1109,9 @@ li > .tree {
 }
 .timeline-fold {
   margin: 8px 0 12px;
+}
+.card > .timeline-fold {
+  margin: 0;
 }
 .timeline-fold summary {
   display: flex;

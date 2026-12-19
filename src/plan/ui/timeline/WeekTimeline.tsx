@@ -33,7 +33,7 @@ export function WeekTimeline({ cycleId, week }: { cycleId: string; week: number 
     .filter((b) => b.cycleId === cycleId && b.week === week);
 
   return (
-    <section class="paper timeline-card">
+    <section class="timeline-card">
       {weekTasks.length === 0 && blocks.length === 0 ? (
         <p>{t('plan.timeline.emptyWeek')}</p>
       ) : (

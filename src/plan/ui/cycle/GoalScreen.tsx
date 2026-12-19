@@ -196,117 +196,123 @@ export function GoalScreen({ id }: { id: string }) {
   return (
     <section class="goal">
       <BackBar title={goal.name} parent={`/plan/cycle/${goal.cycleId}`} />
-      <p class="task-time">
-        {names[goal.group]}
-        {cycle ? ' · ' : ''}
-        {cycle ? <Link to={`/plan/cycle/${cycle.id}`}>{cycle.name}</Link> : null}
-      </p>
-      <p>
-        {t('plan.goal.parent')}:{' '}
-        {parent ? (
-          <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
-        ) : (
-          <strong>{t('plan.goal.parentNone')}</strong>
-        )}
-      </p>
-      {readOnly ? <p role="status">{t('plan.goal.readOnly')}</p> : null}
-      <NoticeView notice={notice} />
-
-      {editing && !readOnly ? (
-        <GoalForm
-          key={`${goal.updatedAt}`}
-          cycleId={goal.cycleId}
-          group={goal.group}
-          goal={goal}
-          onSaved={() => {
-            setEditing(false);
-            setNotice({ text: t('plan.goal.saved'), ok: true });
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <div>
-          {goal.why ? <p>{goal.why}</p> : null}
-          {goal.metric ? <p>{goal.metric}</p> : null}
-          <p class="task-time">
-            {t('plan.goal.values', {
-              start: dash(start),
-              current: dash(current),
-              target: dash(target),
-              unit,
-            })}
-          </p>
-          <ProgressBar goal={goal} />
-          {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
-        </div>
-      )}
-
-      {readOnly ? null : (
-        <>
-          {editing ? null : (
-            <button type="button" onClick={() => setEditing(true)}>
-              {t('plan.goal.edit')}
-            </button>
+      <section class="card">
+        <p class="task-time">
+          {names[goal.group]}
+          {cycle ? ' · ' : ''}
+          {cycle ? <Link to={`/plan/cycle/${cycle.id}`}>{cycle.name}</Link> : null}
+        </p>
+        <p>
+          {t('plan.goal.parent')}:{' '}
+          {parent ? (
+            <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+          ) : (
+            <strong>{t('plan.goal.parentNone')}</strong>
           )}
-          <CurrentUpdate key={`${goal.current}`} goal={goal} />
-          <label class="check-row">
-            <input
-              type="checkbox"
-              checked={goal.achieved}
-              disabled={busy}
-              onChange={(e) => {
-                const on = e.currentTarget.checked;
-                void run(async () => {
-                  await setGoalAchieved(ctx, id, on);
-                });
-              }}
-            />
-            {t('plan.goal.achieved')}
-          </label>
-        </>
-      )}
-      <Relink key={goal.longGoalId ?? ''} goal={goal} />
+        </p>
+        {readOnly ? <p role="status">{t('plan.goal.readOnly')}</p> : null}
+        <NoticeView notice={notice} />
 
-      <h2>{t('plan.goal.tactics')}</h2>
-      {tactics.length === 0 ? (
-        <p class="task-time">{t('plan.goal.noTactics')}</p>
-      ) : (
-        <ul class="plain">
-          {tactics.map((x) => (
-            <li key={x.id}>
-              <Link to={`/plan/tactic/${x.id}`}>
-                {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      {readOnly ? null : addingTactic ? (
-        <TacticForm
-          goalId={id}
-          onSaved={(saved) => {
-            setAddingTactic(false);
-            navigate(`/plan/tactic/${saved.id}`);
-          }}
-          onCancel={() => setAddingTactic(false)}
-        />
-      ) : (
-        <button type="button" onClick={() => setAddingTactic(true)}>
-          <AddText>{t('plan.goal.addTactic')}</AddText>
-        </button>
-      )}
+        {editing && !readOnly ? (
+          <GoalForm
+            key={`${goal.updatedAt}`}
+            cycleId={goal.cycleId}
+            group={goal.group}
+            goal={goal}
+            onSaved={() => {
+              setEditing(false);
+              setNotice({ text: t('plan.goal.saved'), ok: true });
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div>
+            {goal.why ? <p>{goal.why}</p> : null}
+            {goal.metric ? <p>{goal.metric}</p> : null}
+            <p class="task-time">
+              {t('plan.goal.values', {
+                start: dash(start),
+                current: dash(current),
+                target: dash(target),
+                unit,
+              })}
+            </p>
+            <ProgressBar goal={goal} />
+            {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
+          </div>
+        )}
 
-      <ChainNav table="goals" id={id} />
+        {readOnly ? null : (
+          <>
+            {editing ? null : (
+              <button type="button" onClick={() => setEditing(true)}>
+                {t('plan.goal.edit')}
+              </button>
+            )}
+            <CurrentUpdate key={`${goal.current}`} goal={goal} />
+            <label class="check-row">
+              <input
+                type="checkbox"
+                checked={goal.achieved}
+                disabled={busy}
+                onChange={(e) => {
+                  const on = e.currentTarget.checked;
+                  void run(async () => {
+                    await setGoalAchieved(ctx, id, on);
+                  });
+                }}
+              />
+              {t('plan.goal.achieved')}
+            </label>
+          </>
+        )}
+        <Relink key={goal.longGoalId ?? ''} goal={goal} />
+      </section>
 
-      {readOnly ? null : (
-        <CascadeDelete
-          kind="goal"
-          table="goals"
-          id={id}
-          remove={() => deleteGoal(ctx, id)}
-          onDeleted={(counts) => setDeleted({ name: goal.name, cycleId: goal.cycleId, counts })}
-        />
-      )}
+      <section class="card">
+        <h2>{t('plan.goal.tactics')}</h2>
+        {tactics.length === 0 ? (
+          <p class="task-time">{t('plan.goal.noTactics')}</p>
+        ) : (
+          <ul class="plain">
+            {tactics.map((x) => (
+              <li key={x.id}>
+                <Link to={`/plan/tactic/${x.id}`}>
+                  {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {readOnly ? null : addingTactic ? (
+          <TacticForm
+            goalId={id}
+            onSaved={(saved) => {
+              setAddingTactic(false);
+              navigate(`/plan/tactic/${saved.id}`);
+            }}
+            onCancel={() => setAddingTactic(false)}
+          />
+        ) : (
+          <button type="button" onClick={() => setAddingTactic(true)}>
+            <AddText>{t('plan.goal.addTactic')}</AddText>
+          </button>
+        )}
+      </section>
+
+      <section class="card">
+        <ChainNav table="goals" id={id} />
+
+        {readOnly ? null : (
+          <CascadeDelete
+            kind="goal"
+            table="goals"
+            id={id}
+            remove={() => deleteGoal(ctx, id)}
+            onDeleted={(counts) => setDeleted({ name: goal.name, cycleId: goal.cycleId, counts })}
+          />
+        )}
+      </section>
     </section>
   );
 }

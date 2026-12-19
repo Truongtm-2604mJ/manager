@@ -126,54 +126,58 @@ function ListView({
     );
 
   return (
-    <div class="week-view">
-      <h2>{t('plan.week.byDay')}</h2>
-      <ul class="week-days plain">
-        <li class="week-day">
-          <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
-          {items.length === 0 ? (
-            <p class="task-time">{t('plan.week.noDayTasks')}</p>
-          ) : (
-            <GroupFrames
-              items={items}
-              names={names}
-              level={4}
-              render={({ task, cycle }) => {
-                const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-                return (
-                  <li key={task.id} class="task-row">
-                    <span class="task-time">
-                      {task.start}–{task.end}
-                    </span>
-                    <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                      {dayTaskName(task, wt)}
-                    </button>
-                    {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
-                  </li>
-                );
-              }}
-            />
-          )}
-        </li>
-      </ul>
-      <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
-      <h2>{t('plan.week.weekTasks')}</h2>
-      {weekTasks.length === 0 ? (
-        <p>{t('plan.week.noWeekTasks')}</p>
-      ) : (
-        <ul class="week-tasks plain">
-          {weekTasks.map(({ wt, cycle }) => (
-            <WeekTaskItem
-              key={wt.id}
-              wt={wt}
-              cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
-              onDeleted={onDeleted}
-            />
-          ))}
+    <>
+      <section class="card">
+        <h2>{t('plan.week.byDay')}</h2>
+        <ul class="week-days plain">
+          <li class="week-day">
+            <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+            {items.length === 0 ? (
+              <p class="task-time">{t('plan.week.noDayTasks')}</p>
+            ) : (
+              <GroupFrames
+                items={items}
+                names={names}
+                level={4}
+                render={({ task, cycle }) => {
+                  const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
+                  return (
+                    <li key={task.id} class="task-row">
+                      <span class="task-time">
+                        {task.start}–{task.end}
+                      </span>
+                      <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                        {dayTaskName(task, wt)}
+                      </button>
+                      {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
+                    </li>
+                  );
+                }}
+              />
+            )}
+          </li>
         </ul>
-      )}
+        <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
+      </section>
+      <section class="card">
+        <h2>{t('plan.week.weekTasks')}</h2>
+        {weekTasks.length === 0 ? (
+          <p>{t('plan.week.noWeekTasks')}</p>
+        ) : (
+          <ul class="week-tasks plain">
+            {weekTasks.map(({ wt, cycle }) => (
+              <WeekTaskItem
+                key={wt.id}
+                wt={wt}
+                cycleName={several ? `${cycle.name} · ${weekLabel(wt.week)}` : undefined}
+                onDeleted={onDeleted}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -236,26 +240,45 @@ export function WeekScreen() {
   };
   return (
     <section class="week">
-      <WeekHeader ref_={ref_} />
-      <WeekDayStrip ref_={ref_} />
-      {undo ? (
-        <div class="field-row" role="status">
-          <span>{t('plan.week.deleted', { name: undo.name, count: undo.count })}</span>
+      <section class="card">
+        <WeekHeader ref_={ref_} />
+        <WeekDayStrip ref_={ref_} />
+        {undo ? (
+          <div class="field-row" role="status">
+            <span>{t('plan.week.deleted', { name: undo.name, count: undo.count })}</span>
+            <button
+              type="button"
+              onClick={() =>
+                void run(async () => {
+                  await restoreCascade(ctx, 'weekTasks', undo.id);
+                  setUndo(null);
+                  return t('plan.week.restored');
+                })
+              }
+            >
+              {t('plan.week.undo')}
+            </button>
+          </div>
+        ) : null}
+        <NoticeView notice={notice} />
+        {planning ? null : (
+          <button type="button" class="primary" onClick={() => setPlanning(true)}>
+            {t('plan.week.planWeek')}
+          </button>
+        )}
+        <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
+          <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+            {t('plan.week.viewList')}
+          </button>
           <button
             type="button"
-            onClick={() =>
-              void run(async () => {
-                await restoreCascade(ctx, 'weekTasks', undo.id);
-                setUndo(null);
-                return t('plan.week.restored');
-              })
-            }
+            aria-pressed={view === 'calendar'}
+            onClick={() => setView('calendar')}
           >
-            {t('plan.week.undo')}
+            {t('plan.week.viewCalendar')}
           </button>
         </div>
-      ) : null}
-      <NoticeView notice={notice} />
+      </section>
       {planning ? (
         <PlanWeek
           key={`plan:${ref_.cycleId}/${ref_.week}`}
@@ -267,35 +290,23 @@ export function WeekScreen() {
             setNotice({ text: t('plan.week.planSaved', { count }), ok: true });
           }}
         />
-      ) : (
-        <button type="button" class="primary" onClick={() => setPlanning(true)}>
-          {t('plan.week.planWeek')}
-        </button>
-      )}
-      <div class="field-row view-switch" role="group" aria-label={t('plan.week.viewLabel')}>
-        <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-          {t('plan.week.viewList')}
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === 'calendar'}
-          onClick={() => setView('calendar')}
-        >
-          {t('plan.week.viewCalendar')}
-        </button>
-      </div>
-      <details class="timeline-fold">
-        <summary>{t('plan.timeline.week')}</summary>
-        <WeekTimeline
-          key={`tl:${ref_.cycleId}/${ref_.week}`}
-          cycleId={ref_.cycleId}
-          week={ref_.week}
-        />
-      </details>
+      ) : null}
+      <section class="card">
+        <details class="timeline-fold">
+          <summary>{t('plan.timeline.week')}</summary>
+          <WeekTimeline
+            key={`tl:${ref_.cycleId}/${ref_.week}`}
+            cycleId={ref_.cycleId}
+            week={ref_.week}
+          />
+        </details>
+      </section>
       {view === 'list' ? (
         <ListView ref_={ref_} onDeleted={onDeleted} />
       ) : (
-        <WeekCalendar key={`cal:${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
+        <section class="card">
+          <WeekCalendar key={`cal:${ref_.cycleId}/${ref_.week}`} ref_={ref_} />
+        </section>
       )}
       <BlocksSection
         key={`blocks:${ref_.cycleId}/${ref_.week}`}

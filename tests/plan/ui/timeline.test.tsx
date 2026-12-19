@@ -33,7 +33,7 @@ const dayCard = () =>
 test('FR-DAY-05 Sơ đồ ngày: mỗi việc và mỗi khối một hàng, nhãn kèm giờ, vạch bây giờ', async () => {
   await open();
   const card = dayCard();
-  expect(card).toHaveClass('paper');
+  expect(card).toHaveClass('card');
   const bar = within(card).getByRole('button', { name: 'Mẫu: Làm việc sâu, 09:00–10:30' });
   expect(bar).toHaveClass('tl-bar', 'work');
   expect(within(card).getByRole('button', { name: 'Mẫu: Tập thể dục, 19:00–19:30' })).toHaveClass(

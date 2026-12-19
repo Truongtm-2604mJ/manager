@@ -64,7 +64,7 @@ export function SheetSection() {
   const { notice, busy, run } = useRun();
 
   return (
-    <section aria-labelledby="set-sheet">
+    <section class="card" aria-labelledby="set-sheet">
       <h2 id="set-sheet">{t('plan.settings.sheet.title')}</h2>
       {st.connected ? (
         <>

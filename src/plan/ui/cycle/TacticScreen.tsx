@@ -79,92 +79,96 @@ export function TacticScreen({ id }: { id: string }) {
   return (
     <section class="tactic">
       <BackBar title={tactic.name} parent={`/plan/goal/${tactic.goalId}`} />
-      <p class="task-time">
-        {goal ? `${t('plan.tactic.group')}: ${names[goal.group]} · ` : ''}
-        {t('plan.tactic.weeks', { from: tactic.fromWeek, to: tactic.toWeek })} ·{' '}
-        {tactic.active ? t('plan.tactic.active') : t('plan.tactic.pausedState')}
-      </p>
-      {goal ? (
-        <p>
-          {t('plan.tactic.goal')}: <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>
+      <section class="card">
+        <p class="task-time">
+          {goal ? `${t('plan.tactic.group')}: ${names[goal.group]} · ` : ''}
+          {t('plan.tactic.weeks', { from: tactic.fromWeek, to: tactic.toWeek })} ·{' '}
+          {tactic.active ? t('plan.tactic.active') : t('plan.tactic.pausedState')}
         </p>
-      ) : null}
-      {readOnly ? <p role="status">{t('plan.tactic.readOnly')}</p> : null}
-      <NoticeView notice={notice} />
+        {goal ? (
+          <p>
+            {t('plan.tactic.goal')}: <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>
+          </p>
+        ) : null}
+        {readOnly ? <p role="status">{t('plan.tactic.readOnly')}</p> : null}
+        <NoticeView notice={notice} />
 
-      {editing && !readOnly ? (
-        <TacticForm
-          key={`${tactic.updatedAt}`}
-          goalId={tactic.goalId}
-          tactic={tactic}
-          onSaved={() => {
-            setEditing(false);
-            setNotice({ text: t('plan.tactic.saved'), ok: true });
-          }}
-          onCancel={() => setEditing(false)}
-        />
-      ) : (
-        <div>
-          {tactic.desc ? <p>{tactic.desc}</p> : null}
-          <ul class="plain">
-            <li>
-              {t('plan.tactic.kind')}:{' '}
-              {tactic.kind === 'habit' ? t('plan.tactic.kindHabit') : t('plan.tactic.kindWeekly')}
-            </li>
-            <li>
-              {t('plan.tactic.priority')}: {t(PRIORITY[tactic.priority])}
-            </li>
-            {days.length > 0 ? (
+        {editing && !readOnly ? (
+          <TacticForm
+            key={`${tactic.updatedAt}`}
+            goalId={tactic.goalId}
+            tactic={tactic}
+            onSaved={() => {
+              setEditing(false);
+              setNotice({ text: t('plan.tactic.saved'), ok: true });
+            }}
+            onCancel={() => setEditing(false)}
+          />
+        ) : (
+          <div>
+            {tactic.desc ? <p>{tactic.desc}</p> : null}
+            <ul class="plain">
               <li>
-                {t('plan.tactic.days')}: {days.join(', ')}
+                {t('plan.tactic.kind')}:{' '}
+                {tactic.kind === 'habit' ? t('plan.tactic.kindHabit') : t('plan.tactic.kindWeekly')}
               </li>
-            ) : null}
-            {tactic.sessions != null ? (
               <li>
-                {t('plan.tactic.sessions')}: {tactic.sessions}
+                {t('plan.tactic.priority')}: {t(PRIORITY[tactic.priority])}
               </li>
-            ) : null}
-            {tactic.start && tactic.end ? (
-              <li>
-                {tactic.start}–{tactic.end}
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      )}
+              {days.length > 0 ? (
+                <li>
+                  {t('plan.tactic.days')}: {days.join(', ')}
+                </li>
+              ) : null}
+              {tactic.sessions != null ? (
+                <li>
+                  {t('plan.tactic.sessions')}: {tactic.sessions}
+                </li>
+              ) : null}
+              {tactic.start && tactic.end ? (
+                <li>
+                  {tactic.start}–{tactic.end}
+                </li>
+              ) : null}
+            </ul>
+          </div>
+        )}
 
-      {readOnly ? null : (
-        <div class="field-row">
-          {editing ? null : (
-            <button type="button" onClick={() => setEditing(true)}>
-              {t('plan.tactic.edit')}
+        {readOnly ? null : (
+          <div class="field-row">
+            {editing ? null : (
+              <button type="button" onClick={() => setEditing(true)}>
+                {t('plan.tactic.edit')}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await setTacticActive(ctx, id, !tactic.active);
+                })
+              }
+            >
+              {tactic.active ? t('plan.tactic.pause') : t('plan.tactic.resume')}
             </button>
-          )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                await setTacticActive(ctx, id, !tactic.active);
-              })
-            }
-          >
-            {tactic.active ? t('plan.tactic.pause') : t('plan.tactic.resume')}
-          </button>
-        </div>
-      )}
+          </div>
+        )}
+      </section>
 
-      <ChainNav table="tactics" id={id} />
+      <section class="card">
+        <ChainNav table="tactics" id={id} />
 
-      {readOnly ? null : (
-        <CascadeDelete
-          kind="tactic"
-          table="tactics"
-          id={id}
-          remove={() => deleteTactic(ctx, id)}
-          onDeleted={(counts) => setDeleted({ name: tactic.name, goalId: tactic.goalId, counts })}
-        />
-      )}
+        {readOnly ? null : (
+          <CascadeDelete
+            kind="tactic"
+            table="tactics"
+            id={id}
+            remove={() => deleteTactic(ctx, id)}
+            onDeleted={(counts) => setDeleted({ name: tactic.name, goalId: tactic.goalId, counts })}
+          />
+        )}
+      </section>
     </section>
   );
 }

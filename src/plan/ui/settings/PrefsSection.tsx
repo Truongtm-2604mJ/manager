@@ -28,7 +28,7 @@ export function PrefsSection() {
   };
 
   return (
-    <section aria-labelledby="set-prefs">
+    <section class="card" aria-labelledby="set-prefs">
       <h2 id="set-prefs">{t('plan.settings.prefs.title')}</h2>
 
       <fieldset>

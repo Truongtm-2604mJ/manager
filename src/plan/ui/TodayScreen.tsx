@@ -73,88 +73,97 @@ export function TodayScreen() {
 
   return (
     <section class="today">
-      <DateHeader
-        title={dateLabel(date, document.documentElement.lang)}
-        sub={
-          <>
-            {date === today ? (
-              t('plan.nav.today')
-            ) : (
-              <button
-                type="button"
-                class="link"
-                onClick={() => navigate('/plan/today', { replace: true })}
-              >
-                {t('plan.today.backToToday')}
-              </button>
-            )}
-            {' · '}
-            {weekText}
-          </>
-        }
-        prevLabel={t('plan.today.prevDay')}
-        nextLabel={t('plan.today.nextDay')}
-        onPrev={() => move(-1)}
-        onNext={() => move(1)}
-      />
-      {cycles.length === 0 ? <p>{t('plan.today.noCycle')}</p> : null}
-      {error ? (
-        <p role="alert">
-          {error.message}
-          {error.code ? <small> ({error.code})</small> : null}
-        </p>
-      ) : null}
-      <ScoreBar score={score} names={names} />
+      <section class="card">
+        <DateHeader
+          title={dateLabel(date, document.documentElement.lang)}
+          sub={
+            <>
+              {date === today ? (
+                t('plan.nav.today')
+              ) : (
+                <button
+                  type="button"
+                  class="link"
+                  onClick={() => navigate('/plan/today', { replace: true })}
+                >
+                  {t('plan.today.backToToday')}
+                </button>
+              )}
+              {' · '}
+              {weekText}
+            </>
+          }
+          prevLabel={t('plan.today.prevDay')}
+          nextLabel={t('plan.today.nextDay')}
+          onPrev={() => move(-1)}
+          onNext={() => move(1)}
+        />
+        {cycles.length === 0 ? <p>{t('plan.today.noCycle')}</p> : null}
+        {error ? (
+          <p role="alert">
+            {error.message}
+            {error.code ? <small> ({error.code})</small> : null}
+          </p>
+        ) : null}
+        <ScoreBar score={score} names={names} />
+      </section>
       {cycles.length > 0 ? (
         <DayTimeline date={date} nowMin={date === today ? nowMin : null} />
       ) : null}
-      {agenda.length === 0 ? (
-        <p>
-          {t('plan.today.noTasks')}{' '}
-          <Link to={`/plan/day/${date}/plan`}>{t('plan.today.planToday')}</Link>
-        </p>
-      ) : (
-        <GroupFrames
-          items={agenda}
-          names={names}
-          label={t('plan.today.timeline')}
-          render={({ task, now }) => {
-            const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-            const name = dayTaskName(task, wt);
-            const late = !now && task.percent == null && hm(task.end) <= nowMin;
-            return (
-              <li key={task.id} class={`task-row${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}>
-                <span class="task-time">
-                  {task.start}–{task.end}
-                </span>
-                <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                  {name}
-                </button>
-                {now ? <span class="badge">{t('plan.today.now')}</span> : null}
-                {late ? <span class="badge">{t('plan.today.late')}</span> : null}
-                {clash.has(task.id) ? (
-                  <span role="img" aria-label={t('plan.today.overlap')}>
-                    ⚠
-                  </span>
-                ) : null}
-                <RatingControl
-                  value={task.percent ?? null}
-                  label={name}
-                  onRate={(p) => void rate(task.id, p)}
-                />
-              </li>
-            );
-          }}
-        />
-      )}
-      <nav class="quick-links">
-        <Link to={`/plan/day/${addDays(date, 1)}/plan`}>{t('plan.today.planTomorrow')}</Link>
-        {review?.doneAt ? (
-          <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewed')}</Link>
+      <section class="card">
+        {agenda.length === 0 ? (
+          <p>
+            {t('plan.today.noTasks')}{' '}
+            <Link to={`/plan/day/${date}/plan`}>{t('plan.today.planToday')}</Link>
+          </p>
         ) : (
-          <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewDay')}</Link>
+          <GroupFrames
+            items={agenda}
+            names={names}
+            label={t('plan.today.timeline')}
+            render={({ task, now }) => {
+              const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
+              const name = dayTaskName(task, wt);
+              const late = !now && task.percent == null && hm(task.end) <= nowMin;
+              return (
+                <li
+                  key={task.id}
+                  class={`task-row${now ? ' is-now' : ''}${late ? ' is-late' : ''}`}
+                >
+                  <span class="task-time">
+                    {task.start}–{task.end}
+                  </span>
+                  <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                    {name}
+                  </button>
+                  {now ? <span class="badge">{t('plan.today.now')}</span> : null}
+                  {late ? <span class="badge">{t('plan.today.late')}</span> : null}
+                  {clash.has(task.id) ? (
+                    <span role="img" aria-label={t('plan.today.overlap')}>
+                      ⚠
+                    </span>
+                  ) : null}
+                  <RatingControl
+                    value={task.percent ?? null}
+                    label={name}
+                    onRate={(p) => void rate(task.id, p)}
+                  />
+                </li>
+              );
+            }}
+          />
         )}
-      </nav>
+      </section>
+      <section class="card">
+        <nav class="quick-links">
+          <Link to={`/plan/day/${addDays(date, 1)}/plan`}>{t('plan.today.planTomorrow')}</Link>
+          {review?.doneAt ? (
+            <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewed')}</Link>
+          ) : (
+            <Link to={`/plan/day/${date}/review`}>{t('plan.today.reviewDay')}</Link>
+          )}
+        </nav>
+      </section>
       {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
     </section>
   );
