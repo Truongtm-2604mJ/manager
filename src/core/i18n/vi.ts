@@ -318,8 +318,8 @@ export const vi = {
       tooMany:
         'Nhóm này đã có {count} mục tiêu. Nên giữ tối đa 3 để tập trung, nhưng vẫn lưu được.',
       badNumber: 'Giá trị số không hợp lệ. Hãy nhập số, hoặc để trống.',
-      progress: 'Tiến độ',
-      progressLabel: 'Tiến độ mục tiêu',
+      progress: 'Chỉ số',
+      progressLabel: 'Chỉ số mục tiêu',
       progressNone: '—',
       progressPercent: '{percent}%',
       values: 'Đầu {start} · Hiện tại {current} · Đích {target} {unit}',

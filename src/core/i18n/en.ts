@@ -320,8 +320,8 @@ export const en: Messages = {
       tooMany:
         'This group already has {count} goals. Keeping at most 3 helps focus, but you can still save.',
       badNumber: 'The number is not valid. Enter a number, or leave it empty.',
-      progress: 'Progress',
-      progressLabel: 'Goal progress',
+      progress: 'Metric',
+      progressLabel: 'Goal metric',
       progressNone: '—',
       progressPercent: '{percent}%',
       values: 'Start {start} · Current {current} · Target {target} {unit}',

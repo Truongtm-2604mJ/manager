@@ -98,20 +98,39 @@ test('FR-PROG-12 khi xong chữ là "✓ 100%"', async () => {
 test('FR-PROG-13 nhãn ô mô tả của form việc ngày là "Hoạt động" (en: Activity)', async () => {
   await open('/plan/day/2026-06-18/plan');
   await userEvent.click(await screen.findByRole('button', { name: 'Thêm việc' }));
-  expect(await screen.findByLabelText('Hoạt động')).toBeInTheDocument();
+  const form = (await screen.findByLabelText('Hoạt động')).closest('form')!;
+  expect(within(form).getByLabelText('Hoạt động')).toBeInTheDocument();
+  lang.value = 'en';
+  expect(await within(form).findByLabelText('Activity')).toBeInTheDocument();
 });
 
 test('FR-PROG-13 nhãn ô mô tả của form nhiệm vụ là "Hoạt động"', async () => {
   await open('/plan/goal/demo-goal-1');
   await userEvent.click(await screen.findByRole('button', { name: /Thêm nhiệm vụ/ }));
-  expect(await screen.findByLabelText('Hoạt động')).toBeInTheDocument();
+  const form = (await screen.findByLabelText('Hoạt động')).closest('form')!;
   lang.value = 'en';
-  expect(await screen.findByLabelText('Activity')).toBeInTheDocument();
+  expect(await within(form).findByLabelText('Activity')).toBeInTheDocument();
 });
 
-test('FR-PROG-14 dòng điểm tuần vẫn ghi "Điểm", tiến độ ghi "Tiến độ"', async () => {
+test('FR-PROG-14 trang mục tiêu: đúng một nhãn "Tiến độ" (thẻ) và thước đo tên "Chỉ số mục tiêu"', async () => {
+  await open('/plan/goal/demo-goal-1');
+  const goal = (
+    await screen.findByRole('heading', { level: 1, name: /Mẫu: Hoàn thành dự án A/ })
+  ).closest('.goal') as HTMLElement;
+  const card = goal.querySelector<HTMLElement>('.card')!;
+  expect(within(card).getAllByLabelText(/^Tiến độ/)).toHaveLength(1);
+  expect(within(card).getByLabelText(/^Tiến độ/)).toHaveClass('progress-tag');
+  expect(within(card).getByRole('meter', { name: 'Chỉ số mục tiêu' })).toBeInTheDocument();
+});
+
+test('FR-PROG-14 dòng điểm tuần ghi điểm riêng, nhãn tiến độ là phần tử khác', async () => {
   await open('/plan/week');
-  await screen.findByTestId('week-task-demo-wt-w1');
-  expect(screen.getAllByText(/ngưỡng 85%/).length).toBeGreaterThan(0);
-  expect(screen.getAllByLabelText(/^Tiến độ /).length).toBeGreaterThan(0);
+  const item = await screen.findByTestId('week-task-demo-wt-w1');
+  expect(within(item).getAllByLabelText(/^Tiến độ /)).toHaveLength(1);
+  const scores = screen
+    .getByRole('group', { name: 'Điểm từng ngày trong tuần' })
+    .closest('section')!;
+  expect(scores.querySelector('.progress-tag')).toBeNull();
+  expect(within(scores).getAllByText(/ngưỡng 85%/)).toHaveLength(2);
+  expect(item.contains(scores)).toBe(false);
 });
