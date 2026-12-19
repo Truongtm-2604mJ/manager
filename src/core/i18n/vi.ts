@@ -757,7 +757,12 @@ export const vi = {
         bad_week:
           'Tuần không hợp lệ. Tổng kết tuần chỉ có cho tuần 1 đến 12; tuần 13 dùng tổng kết chu kỳ.',
       },
+      step: {
+        name_required: 'Bước cần có tên.',
+        duplicate: 'Nhiệm vụ đã có bước "{name}". Hãy đặt tên khác.',
+      },
       day: {
+        step_not_in_week: 'Bước "{name}" chưa được xếp vào việc tuần này.',
         end_before_start: 'Giờ kết thúc phải sau giờ bắt đầu. Hãy sửa lại giờ.',
         move_done: 'Việc đã xong không dời được. Hãy bỏ dấu hoàn thành nếu muốn dời.',
         percent: 'Phần trăm phải từ 0 đến 100. Hãy nhập lại.',

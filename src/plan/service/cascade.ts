@@ -18,7 +18,10 @@ export const CHILDREN: Record<string, ChildLink[]> = {
     { table: 'cycleReviews', field: 'cycleId' },
   ],
   goals: [{ table: 'tactics', field: 'goalId' }],
-  tactics: [{ table: 'weekTasks', field: 'tacticId' }],
+  tactics: [
+    { table: 'weekTasks', field: 'tacticId' },
+    { table: 'steps', field: 'tacticId' },
+  ],
   weekTasks: [{ table: 'dayTasks', field: 'weekTaskId' }],
 };
 
@@ -34,6 +37,7 @@ const TOP_DOWN = [
   'weekReviews',
   'cycleReviews',
   'tactics',
+  'steps',
   'weekTasks',
   'dayTasks',
 ];

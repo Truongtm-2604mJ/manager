@@ -89,6 +89,16 @@ export function planSeed(): Record<string, Rec[]> {
         notify: 'on',
       }),
     ],
+    steps: [
+      rec('st1', {
+        tacticId: 'tc1',
+        name: 'Mua giày',
+        order: 1,
+        done: true,
+        doneOn: '2026-12-10',
+      }),
+      rec('st2', { tacticId: 'tc1', name: 'Chạy 3 km', order: 2, done: false, doneOn: '' }),
+    ],
     weekTasks: [
       rec('wt1', {
         tacticId: 'tc1',
@@ -96,7 +106,7 @@ export function planSeed(): Record<string, Rec[]> {
         name: 'Chạy buổi sáng',
         desc: '',
         priority: 'medium',
-        steps: ['[x] Mua giày', 'Chạy 3 km'],
+        steps: ['Mua giày', 'Chạy 3 km'],
         days: [1, 3],
         start: '06:00',
         end: '06:45',
@@ -114,6 +124,7 @@ export function planSeed(): Record<string, Rec[]> {
         percent: null,
         feedback: '',
         notify: '',
+        steps: ['Chạy 3 km'],
       }),
     ],
     blocks: [

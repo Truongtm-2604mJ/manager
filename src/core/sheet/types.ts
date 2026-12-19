@@ -59,6 +59,8 @@ export interface TableDef {
   cols: ColumnDef[];
   /** Trường tên dùng cho tham chiếu theo tên; mặc định là cột chữ đầu tiên không phải tham chiếu. */
   nameField?: string;
+  /** Trang thêm sau; script cũ có thể chưa có — xem engine. */
+  late?: boolean;
   /** Mã suy từ trường, ví dụ ngày. */
   idFrom?: (rec: Record<string, unknown>) => string;
   sort?: (a: Record<string, unknown>, b: Record<string, unknown>) => number;

@@ -3,13 +3,14 @@ import { AppError } from '../../core/errors';
 import { newId } from '../../core/util/id';
 import type { Hm } from '../../core/util/time';
 import { isHm, toMinutes } from '../../core/util/time';
-import type { Priority, Tactic, Weekday, WeekTask } from '../model/types';
+import type { DayTask, Priority, Tactic, Weekday, WeekTask } from '../model/types';
 import { trashCascade } from './cascade';
 import type { PlanCtx } from './context';
 import { existing } from './context';
 import { REVIEW_WEEK } from './cycle';
 import { planIndex } from './index';
 import { formatSteps, parseSteps } from './steps';
+import { stepKey } from './step';
 
 export type WeekTaskDraft = Omit<WeekTask, 'id' | 'createdAt' | 'updatedAt'>;
 
@@ -91,7 +92,7 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
       name,
       desc: d.desc ?? cur?.desc ?? tactic.desc,
       priority: d.priority ?? cur?.priority ?? tactic.priority,
-      steps: d.steps ?? cur?.steps ?? [],
+      steps: d.steps ? d.steps.map((n) => n.trim()).filter(Boolean) : (cur?.steps ?? []),
       days: d.days ?? cur?.days ?? [...tactic.days],
     };
     if (start) rec.start = start;
@@ -101,6 +102,21 @@ export async function saveWeekTasks(ctx: PlanCtx, drafts: WeekTaskInput[]): Prom
   const out: WeekTask[] = [];
   await store.batch((tx) => {
     for (const r of recs) out.push(tx.put<WeekTask>('weekTasks', r));
+    // FR-STEP-07: tên bị bỏ khỏi việc tuần thì cũng gỡ khỏi việc ngày con.
+    for (const r of recs) {
+      const cur = drafts.length ? store.get<WeekTask>('weekTasks', r.id) : undefined;
+      if (!cur) continue;
+      const keep = new Set(r.steps.map(stepKey));
+      const dropped = new Set(cur.steps.map(stepKey).filter((k) => !keep.has(k)));
+      if (dropped.size === 0) continue;
+      for (const d of store.all<DayTask>('dayTasks')) {
+        if (d.weekTaskId !== r.id || !d.steps?.some((n) => dropped.has(stepKey(n)))) continue;
+        tx.put<DayTask>('dayTasks', {
+          ...d,
+          steps: d.steps.filter((n) => !dropped.has(stepKey(n))),
+        });
+      }
+    }
   });
   return out;
 }

@@ -762,7 +762,12 @@ export const en: Messages = {
         bad_week:
           'The week is not valid. Week reviews exist for weeks 1 to 12; week 13 uses the cycle review.',
       },
+      step: {
+        name_required: 'A step needs a name.',
+        duplicate: 'The task already has a step "{name}". Choose another name.',
+      },
       day: {
+        step_not_in_week: 'Step "{name}" is not planned in this week task.',
         end_before_start: 'The end time must be after the start time. Fix the times.',
         move_done: 'A finished task cannot be moved. Unmark it as done first.',
         percent: 'Percent must be between 0 and 100. Enter it again.',
