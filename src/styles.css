@@ -1836,3 +1836,20 @@ button.ib[aria-pressed='true'] {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* Tiêu đề thẻ kèm nút ＋ (Cây mục tiêu): cỡ như tiêu đề thẻ khác, ＋ dạt phải. */
+.card > .screen-head {
+  margin-bottom: 8px;
+}
+.card > .screen-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.1rem;
+}
+/* Hàng phẳng: liên kết không khung, chỉ chữ đậm; vẫn đủ vùng chạm 44 px. */
+.flat-row > .quick-link {
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+}

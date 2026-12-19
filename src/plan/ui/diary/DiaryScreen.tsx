@@ -88,6 +88,7 @@ export function DiaryScreen() {
                 type="button"
                 class="nav"
                 aria-label={t('plan.diary.prevMonth')}
+                title={t('plan.diary.prevMonth')}
                 onClick={() => setMonth(shiftMonth(month, -1))}
               >
                 ‹
@@ -99,6 +100,7 @@ export function DiaryScreen() {
                 type="button"
                 class="nav"
                 aria-label={t('plan.diary.nextMonth')}
+                title={t('plan.diary.nextMonth')}
                 onClick={() => setMonth(shiftMonth(month, 1))}
               >
                 ›
