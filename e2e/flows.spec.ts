@@ -403,16 +403,24 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`NFR-USE-06 chữ trên ô lưới tuần .ok và .no đạt AA (${scheme})`, async ({ page }) => {
+  test(`NFR-USE-06 chữ trên nửa ô lưới đạt AA ở bốn tông good / warn / bad / neutral (${scheme})`, async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await openWithSample(page);
     await page.goto('/#/plan/cycle/demo-cycle');
     await expect(page.locator('.period-grid a').first()).toBeVisible();
     const res = await page.evaluate(() => {
-      const parse = (c: string): number[] => {
+      type C = [number, number, number];
+      const rgb = (c: string): C => {
         const m = c.match(/[\d.]+/g)!.map(Number);
-        return [m[0], m[1], m[2], m[3] ?? 1];
+        return [m[0], m[1], m[2]];
       };
+      const mix = (a: C, b: C, k: number): C => [
+        a[0] * k + b[0] * (1 - k),
+        a[1] * k + b[1] * (1 - k),
+        a[2] * k + b[2] * (1 - k),
+      ];
       const lum = ([r, g, b]: number[]) => {
         const f = (v: number) => {
           const s = v / 255;
@@ -420,35 +428,50 @@ for (const scheme of ['light', 'dark'] as const) {
         };
         return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
       };
-      // Thêm một ô ok và một ô no mẫu để luôn đo được cả hai màu nền.
+      const ratio = (a: C, b: C) => {
+        const x = lum(a);
+        const y = lum(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      };
+      // Mẫu dữ liệu không đủ bốn tông nên chèn một ô cho mỗi tông (cả nửa thường và nửa mờ).
+      const tones = ['good', 'warn', 'bad', 'neutral'];
       const probe = document.createElement('div');
       probe.className = 'period-grid';
-      probe.innerHTML = ['ok', 'no']
-        .map(
-          (k) =>
-            `<a class="${k}"><strong>Tuần 1</strong><span>1/1</span><p class="pg-line g-work">80% Đạt</p><p class="pg-line g-self">60% Đạt</p></a>`,
-        )
+      probe.innerHTML = tones
+        .flatMap((k) => [
+          `<a><span class="pg-band g-work tone-${k}" style="--p:50"><span class="pg-fill"></span><span class="pg-text">50% Đạt</span></span></a>`,
+          `<a><span class="pg-band g-self tone-${k} pg-muted" style="--p:50"><span class="pg-fill"></span><span class="pg-text">50% Đạt</span></span></a>`,
+        ])
         .join('');
       document.body.append(probe);
       const bad: string[] = [];
       const seen = new Set<string>();
-      for (const a of Array.from(
-        document.querySelectorAll<HTMLElement>('.period-grid .ok, .period-grid .no'),
-      )) {
-        const kind = a.classList.contains('ok') ? 'ok' : 'no';
-        seen.add(kind);
-        const bg = parse(getComputedStyle(a).backgroundColor);
-        const l2 = lum(bg);
-        for (const el of [a, ...Array.from(a.querySelectorAll<HTMLElement>('*'))]) {
-          const l1 = lum(parse(getComputedStyle(el).color));
-          const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-          if (ratio < 4.5) bad.push(`${kind} "${el.textContent}" ${ratio.toFixed(2)}`);
+      const lows: Record<string, number> = {};
+      for (const band of Array.from(probe.querySelectorAll<HTMLElement>('.pg-band'))) {
+        const tone = tones.find((k) => band.classList.contains(`tone-${k}`))!;
+        const muted = band.classList.contains('pg-muted');
+        const fill = band.querySelector<HTMLElement>('.pg-fill')!;
+        const text = band.querySelector<HTMLElement>('.pg-text')!;
+        const track = rgb(getComputedStyle(band).backgroundColor);
+        const fillC = rgb(getComputedStyle(fill).backgroundColor);
+        const fillEff = muted ? mix(fillC, track, Number(getComputedStyle(fill).opacity)) : fillC;
+        const fg = rgb(getComputedStyle(text).color);
+        seen.add(tone);
+        for (const [where, bg] of [
+          ['fill', fillEff],
+          ['track', track],
+        ] as [string, C][]) {
+          const r = ratio(fg, bg);
+          const key = `${tone}${muted ? '-muted' : ''}-${where}`;
+          lows[key] = Math.round(r * 100) / 100;
+          if (r < 4.5) bad.push(`${key} ${r.toFixed(2)}`);
         }
       }
       probe.remove();
-      return { bad, seen: [...seen].sort() };
+      return { bad, seen: [...seen].sort(), lows };
     });
-    expect(res.seen).toEqual(['no', 'ok']);
+    console.log(scheme, JSON.stringify(res.lows));
+    expect(res.seen).toEqual(['bad', 'good', 'neutral', 'warn']);
     expect(res.bad).toEqual([]);
   });
 }

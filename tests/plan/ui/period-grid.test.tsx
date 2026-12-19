@@ -8,6 +8,7 @@ import { loadSampleData } from '../../../src/plan/service/sample';
 import type { DayTask } from '../../../src/plan/model/types';
 import {
   PeriodGrid,
+  bandTone,
   periodState,
   type PeriodCell,
   type PeriodGroup,
@@ -126,8 +127,8 @@ test('FR-STAT-02 PeriodGrid: ô có onSelect là nút aria-pressed, ô muted là
   expect(b.getAttribute('aria-pressed')).toBe('false');
   await userEvent.click(b);
   expect(picked).toEqual(['b']);
-  expect(b.querySelector('.g-work')?.classList.contains('pg-muted')).toBe(false);
-  expect(b.querySelector('.g-self')?.classList.contains('pg-muted')).toBe(true);
+  expect(b.querySelector('.pg-band.g-work')?.classList.contains('pg-muted')).toBe(false);
+  expect(b.querySelector('.pg-band.g-self')?.classList.contains('pg-muted')).toBe(true);
   const c = grid.getByRole('link', { name: 'Ô C' });
   expect(c.getAttribute('href')).toBe('#/plan/today/2026-06-01');
   expect(c.classList.contains('no')).toBe(true);
@@ -190,7 +191,9 @@ test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ gì; thanh có
   const cell = within(screen.getByRole('group', { name: 'Lưới thử' })).getByRole('button', {
     name: 'Ô thử',
   });
-  expect(cell.querySelectorAll('.pg-line')).toHaveLength(1);
+  expect(within(cell).getAllByRole('meter')).toHaveLength(1);
+  expect(cell.querySelectorAll('.pg-band')).toHaveLength(2);
+  expect(cell.querySelectorAll('.pg-band.empty')).toHaveLength(1);
   expect(cell.textContent).toContain('Đạt'); // đã xong (state ok) thì kèm chữ
   expect(cell.textContent).not.toContain('·');
   const meter = within(cell).getByRole('meter');
@@ -198,7 +201,8 @@ test('FR-STAT-02 PeriodGrid: nhóm không có điểm không vẽ gì; thanh có
   expect(meter.getAttribute('aria-valuemin')).toBe('0');
   expect(meter.getAttribute('aria-valuemax')).toBe('100');
   expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe('70%');
-  expect((meter.querySelector('.cap-fill') as HTMLElement).style.width).toBe('83.4%');
+  expect(meter.style.getPropertyValue('--p')).toBe('83.4');
+  expect(meter.classList.contains('tone-good')).toBe(true);
 });
 
 const cls = (a: Element) =>
@@ -237,10 +241,12 @@ test('FR-STAT-02 lưới 12 tuần có 13 ô, màu kèm chữ Đạt / Chưa đ�
   expect(review.textContent).not.toMatch(/%|Đạt/);
   expect(cls(review)).toBe('none');
   expect(grid.nextElementSibling?.className).toBe('grid-legend');
-  expect(grid.nextElementSibling?.textContent).toMatch(/chữ xanh · .*: chữ cam · nền xanh lá/);
+  expect(grid.nextElementSibling?.textContent).toMatch(
+    /nửa trên · .*: nửa dưới · xanh lá: đạt ngưỡng/,
+  );
   expect(grid.nextElementSibling?.textContent).toContain('Vạch đứng trên thanh là ngưỡng đạt');
   // Thanh nhỏ: tuần 1 nhóm công việc 100%, vạch đúng ngưỡng mẫu 85%.
-  const meter = links[0].querySelector('.g-work [role="meter"]') as HTMLElement;
+  const meter = links[0].querySelector('.pg-band.g-work[role="meter"]') as HTMLElement;
   expect(meter.getAttribute('aria-valuenow')).toBe('100');
   expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe('85%');
 });
@@ -313,4 +319,59 @@ test('FR-STAT-02 PeriodGrid 7 cột: ô hẹp hiện ✓ / ✗ thay chữ, nhãn
   expect(a.textContent).toContain('50% ✗');
   expect(a.textContent).not.toContain('Chưa đạt');
   expect(strip.getByRole('button', { name: 'Ngày B, Đạt' }).textContent).toContain('90% ✓');
+});
+
+test('FR-STAT-02 bandTone: chưa xong trung tính; đạt ngưỡng xanh; từ 50 cam; dưới 50 đỏ', () => {
+  const table: [number, number, boolean, string][] = [
+    [90, 70, false, 'neutral'],
+    [0, 70, false, 'neutral'],
+    [70, 70, true, 'good'],
+    [69.9, 70, true, 'warn'],
+    [50, 70, true, 'warn'],
+    [49.9, 70, true, 'bad'],
+    [0, 70, true, 'bad'],
+    [100, 70, true, 'good'],
+    [60, 40, true, 'good'], // ngưỡng dưới 50: đạt thắng cam
+    [45, 40, true, 'good'],
+    [39, 40, true, 'bad'],
+    [50, 50, true, 'good'],
+    [120, 85, true, 'good'],
+    [-5, 85, true, 'bad'],
+  ];
+  for (const [v, th, fin, tone] of table) expect(bandTone(v, th, fin)).toBe(tone);
+});
+
+test('FR-STAT-02 PeriodGrid: mỗi ô hai nửa Công ty rồi Cá nhân, --p bị cắt về 0–100, ô không còn tô nền ok/no', () => {
+  render(
+    <PeriodGrid
+      columns={4}
+      caption="Lưới thử"
+      legend="x"
+      cells={[
+        fake({
+          key: 'a',
+          state: 'ok',
+          groups: [
+            { group: 'work', value: 120, threshold: 85, name: 'Công ty' },
+            { group: 'self', value: -5, threshold: 85, name: 'Cá nhân' },
+          ],
+        }),
+        fake({ key: 'b', label: 'Ô B', state: 'none' }),
+      ]}
+    />,
+  );
+  const grid = within(screen.getByRole('group', { name: 'Lưới thử' }));
+  const cell = grid.getByRole('button', { name: 'Ô thử' });
+  const bands = Array.from(cell.querySelectorAll<HTMLElement>('.pg-band'));
+  expect(bands.map((b) => b.classList.contains('g-work'))).toEqual([true, false]);
+  expect(bands[0].style.getPropertyValue('--p')).toBe('100');
+  expect(bands[1].style.getPropertyValue('--p')).toBe('0');
+  expect(bands[0].classList.contains('tone-good')).toBe(true);
+  expect(bands[1].classList.contains('tone-bad')).toBe(true);
+  expect(within(cell).getAllByRole('meter')).toHaveLength(2);
+  expect(bands[0].querySelector('.pg-fill')).not.toBeNull();
+  expect(bands[0].querySelector('.pg-text')?.textContent).toBe('120% Đạt');
+  const b = grid.getByRole('button', { name: 'Ô B' });
+  expect(b.querySelectorAll('.tone-neutral')).toHaveLength(2);
+  expect(b.getAttribute('style')).toBeNull();
 });

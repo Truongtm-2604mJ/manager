@@ -108,9 +108,9 @@ test('FR-WEEK-05 tên truy cập ô ngày có điểm nhóm; ngày không làm v
   const t3 = cell(/^Thứ Ba/);
   expect(t3.getAttribute('aria-label')).toMatch(/^Thứ Ba, 16\/6: Công ty 100%, Đạt/);
   expect(cell(/^Thứ Tư/).getAttribute('aria-label')).not.toMatch(/Đạt|Chưa đạt/);
-  expect(t3.querySelector('.pg-line.g-work')).not.toHaveClass('pg-muted');
+  expect(t3.querySelector('.pg-band.g-work')).not.toHaveClass('pg-muted');
   const sat = await screen.findByRole('button', { name: /^Thứ Bảy, 20\/6: Công ty/ });
-  expect(sat.querySelector('.pg-line.g-work')).toHaveClass('pg-muted');
+  expect(sat.querySelector('.pg-band.g-work')).toHaveClass('pg-muted');
 });
 
 test('FR-WEEK-05 sơ đồ tuần nằm trong details đóng, tóm tắt "Sơ đồ tuần"', async () => {

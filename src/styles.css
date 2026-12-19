@@ -18,8 +18,11 @@
   --group-self-bg: rgb(184 116 26 / 7%);
   --group-work-line: rgb(47 111 176 / 30%);
   --group-self-line: rgb(184 116 26 / 30%);
-  --grid-ok-bg: #eaf6ee;
-  --grid-no-bg: #fdeeee;
+  --band-bg: #f6f7f5;
+  --tone-good: #bfe3c8;
+  --tone-warn: #f8d5a8;
+  --tone-bad: #f4c0c0;
+  --tone-neutral: #d5dee8;
   color-scheme: light;
 }
 
@@ -44,8 +47,11 @@
     --group-self-bg: rgb(224 160 80 / 7%);
     --group-work-line: rgb(111 168 230 / 30%);
     --group-self-line: rgb(224 160 80 / 30%);
-    --grid-ok-bg: #1c3a2b;
-    --grid-no-bg: #40222a;
+    --band-bg: #121614;
+    --tone-good: #24533a;
+    --tone-warn: #6a4a1a;
+    --tone-bad: #6b2c2c;
+    --tone-neutral: #3a4654;
     color-scheme: dark;
   }
 }
@@ -957,12 +963,6 @@ li > .tree {
   text-decoration: none;
   cursor: pointer;
 }
-.period-grid .ok {
-  background: var(--grid-ok-bg);
-}
-.period-grid .no {
-  background: var(--grid-no-bg);
-}
 .period-grid .future {
   background: var(--bg);
   border-style: dotted;
@@ -976,26 +976,57 @@ li > .tree {
   grid-column: 1 / -1;
   border-style: dashed;
 }
-.pg-line {
+.pg-band {
+  position: relative;
   display: block;
   width: 100%;
-  margin: 0;
+  min-height: 20px;
+  margin: 2px 0 0;
+  border-radius: 6px;
+  background: var(--band-bg);
+  overflow: hidden;
+  color: var(--fg);
+  line-height: 20px;
 }
-.pg-line.g-work {
-  color: var(--group-work-fg);
+.pg-band .pg-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--p, 0) * 1%);
+  background: var(--tone-neutral);
 }
-.pg-line.g-self {
-  color: var(--group-self-fg);
+.pg-band.tone-good .pg-fill {
+  background: var(--tone-good);
 }
-.pg-line.pg-muted {
-  color: var(--muted);
+.pg-band.tone-warn .pg-fill {
+  background: var(--tone-warn);
 }
-.pg-text {
-  display: block;
+.pg-band.tone-bad .pg-fill {
+  background: var(--tone-bad);
 }
-.period-grid .cap {
-  height: 6px;
-  margin: 2px 4px 0;
+.pg-band .cap-tick {
+  top: 0;
+  bottom: 0;
+  background: var(--fg);
+  box-shadow: none;
+  opacity: 0.55;
+}
+.pg-band .pg-text {
+  position: relative;
+  z-index: 1;
+  font-weight: 600;
+  color: var(--fg);
+}
+.pg-band.pg-muted .pg-fill {
+  opacity: 0.55;
+}
+.pg-band.pg-muted .pg-text {
+  font-weight: 400;
+}
+.week-strip .pg-band {
+  min-height: 18px;
+  line-height: 18px;
 }
 .grid-legend {
   color: var(--muted);
@@ -1026,11 +1057,8 @@ li > .tree {
 .week-strip .period-grid strong {
   font-size: 12px;
 }
-.week-strip .pg-line .pg-text {
+.week-strip .pg-band .pg-text {
   font-size: 11px;
-}
-.week-strip .period-grid .cap {
-  margin: 2px 2px 0;
 }
 .timeline-fold {
   margin: 8px 0 12px;

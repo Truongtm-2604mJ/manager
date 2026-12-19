@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 1.2 (19/12/2026) |
+| Phiên bản tài liệu | 1.3 (19/12/2026) |
 | Ngày | 19/12/2026 |
 | Phạm vi lần này | Yêu cầu chung của ứng dụng + phân hệ **Kế hoạch** |
 | Ngoài phạm vi lần này | Phân hệ **Chi tiêu** (sẽ có đặc tả riêng; tạm thời giữ nguyên như hiện có) |
@@ -225,7 +225,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
 | FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Điểm chu kỳ (trung bình, số tuần đạt, lưới điểm) chỉ tính tuần 1–12; việc ngày của tuần 13 vẫn có điểm ngày và điểm tuần 13 nhưng không vào điểm chu kỳ · Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
-| FR-STAT-02 | Lưới điểm các tuần | Hệ thống phải hiển thị lưới 12 ô tuần của chu kỳ (thêm ô tuần 13 không tính điểm), mỗi ô: điểm từng nhóm, đạt / chưa đạt | Mỗi điểm nhóm có thanh phần trăm nhỏ, có vạch ngưỡng; tuần đã qua tô màu đạt / chưa đạt kèm chữ | M | D | UR-10 |
+| FR-STAT-02 | Lưới điểm các tuần | Hệ thống phải hiển thị lưới 12 ô tuần của chu kỳ (thêm ô tuần 13 không tính điểm), mỗi ô: điểm từng nhóm, đạt / chưa đạt | Mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam từ 50 % đến dưới ngưỡng, đỏ dưới 50 %; có vạch ngưỡng; kỳ chưa xong tô màu trung tính; chữ Đạt / Chưa đạt kèm theo, không chỉ dựa vào màu | M | D | UR-10 |
 | FR-STAT-03 | So sánh chu kỳ | *Đã bỏ (phiên bản 0.2): người dùng không cần so sánh giữa các chu kỳ* | — | W | — | — |
 | FR-STAT-04 | Thống kê giờ | Thống kê số giờ đã lên kế hoạch và đã hoàn thành theo nhóm, lĩnh vực | — | W | — | UR-10 |
 | FR-STAT-05 | Chuỗi ngày | Hiển thị chuỗi ngày liên tiếp có tổng kết và có viết nhật ký | — | W | — | UR-10, UR-11 |
@@ -364,3 +364,4 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 1.0 | 12/12/2026 | Người dùng duyệt; Q-01 và một phần Q-04 còn mở |
 | 1.1 | 17/12/2026 | Thêm tuần 13 là tuần tổng kết: sửa FR-CYC-01, FR-CYC-06, FR-REV-03, FR-REV-04, FR-STAT-01; thêm thuật ngữ "Tuần tổng kết" |
 | 1.2 | 19/12/2026 | FR-STAT-02 đổi từ bảng 12 dòng sang lưới ô tuần |
+| 1.3 | 19/12/2026 | FR-STAT-02: ô lưới chia hai nửa, tô màu theo phần trăm (xanh / cam / đỏ) |

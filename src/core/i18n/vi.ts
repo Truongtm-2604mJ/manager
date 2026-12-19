@@ -195,7 +195,7 @@ export const vi = {
       gridWeek: 'Tuần {week}',
       gridReview: 'Tuần 13 · Tổng kết',
       gridLegend:
-        '{work}: chữ xanh · {self}: chữ cam · nền xanh lá: đạt cả hai · nền hồng: có nhóm chưa đạt',
+        '{work}: nửa trên · {self}: nửa dưới · xanh lá: đạt ngưỡng · cam: từ 50% đến dưới ngưỡng · đỏ: dưới 50% · xám: chưa xong',
       none: '—',
       legend: 'Vạch đứng trên thanh là ngưỡng đạt của nhóm.',
       gridMeter: '{name}: {percent}%, ngưỡng {threshold}%',
@@ -624,7 +624,7 @@ export const vi = {
       },
       cycleScore: {
         title: 'Điểm 12 tuần',
-        text: 'Mỗi tuần một ô. Tuần đã qua có nền xanh lá khi mọi nhóm đạt ngưỡng, nền hồng khi có nhóm chưa đạt. Tuần đang chạy chỉ có viền.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
+        text: 'Mỗi tuần một ô. Mỗi ô chia hai nửa: Công ty ở trên, Cá nhân ở dưới. Mỗi nửa tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam từ 50% đến dưới ngưỡng, đỏ dưới 50%. Tuần chưa xong tô màu xám.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
       },
       cycleStart: {
         title: 'Chu kỳ 12 tuần',

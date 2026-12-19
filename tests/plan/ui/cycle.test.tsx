@@ -159,7 +159,7 @@ test('FR-STAT-02 trang chu kỳ chỉ còn lưới điểm: không có bảng, s
     expect(cells[i].querySelectorAll('[role="meter"]')).toHaveLength(expected.length);
     expected.forEach((g) => {
       measured++;
-      const meter = cells[i].querySelector(`.g-${g} [role="meter"]`) as HTMLElement;
+      const meter = cells[i].querySelector(`.pg-band.g-${g}[role="meter"]`) as HTMLElement;
       expect(meter.getAttribute('aria-valuenow')).toBe(String(Math.round(row[g].value!)));
       expect((meter.querySelector('.cap-tick') as HTMLElement).style.left).toBe(
         `${row[g].threshold}%`,

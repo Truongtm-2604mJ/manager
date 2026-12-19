@@ -61,6 +61,15 @@ export function periodLabel(
   return parts.length ? `${title}, ${sub}: ${parts.join('; ')}` : `${title}, ${sub}`;
 }
 
+export type BandTone = 'good' | 'warn' | 'bad' | 'neutral';
+
+/** Màu một nửa ô: chưa xong → trung tính; đạt ngưỡng → xanh; từ 50 → cam; còn lại → đỏ. */
+export function bandTone(value: number, threshold: number, finished: boolean): BandTone {
+  if (!finished) return 'neutral';
+  if (value >= threshold) return 'good';
+  return value >= 50 ? 'warn' : 'bad';
+}
+
 function Line({
   g,
   finished,
@@ -72,7 +81,7 @@ function Line({
   muted: boolean;
   compact: boolean;
 }) {
-  if (g.value === null) return null;
+  if (g.value === null) return <span class="pg-band empty" aria-hidden="true" />;
   const value = clamp(g.value);
   const failed = g.value < g.threshold;
   // Ô hẹp (7 cột): ✓ / ✗ thay chữ để không gãy dòng; chữ đầy đủ vẫn nằm trong nhãn của ô.
@@ -83,25 +92,25 @@ function Line({
     : failed
       ? t('plan.week.notYet')
       : t('plan.week.passed');
+  const tone = bandTone(g.value, g.threshold, finished);
   return (
-    <span class={`pg-line g-${g.group}${muted ? ' pg-muted' : ''}`}>
+    <span
+      class={`pg-band g-${g.group} tone-${tone}${muted ? ' pg-muted' : ''}`}
+      style={{ '--p': String(value) }}
+      role="meter"
+      aria-label={t('plan.cycle.gridMeter', {
+        name: g.name ?? '',
+        percent: pct(g.value),
+        threshold: pct(g.threshold),
+      })}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct(g.value)}
+    >
+      <span class="pg-fill" />
+      <span class="cap-tick" style={{ left: `${clamp(g.threshold)}%` }} />
       <span class="pg-text">
         {shown({ ...g, value: g.value })}%{finished ? ` ${status}` : ''}
-      </span>
-      <span
-        class="cap"
-        role="meter"
-        aria-label={t('plan.cycle.gridMeter', {
-          name: g.name ?? '',
-          percent: pct(g.value),
-          threshold: pct(g.threshold),
-        })}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct(g.value)}
-      >
-        <span class="cap-fill" style={{ width: `${value}%` }} />
-        <span class="cap-tick" style={{ left: `${clamp(g.threshold)}%` }} />
       </span>
     </span>
   );
@@ -162,7 +171,7 @@ function Cell({ c, compact }: { c: PeriodCell; compact: boolean }) {
   );
 }
 
-/** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô có điểm từng nhóm, thanh nhỏ và vạch ngưỡng. */
+/** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu theo phần trăm và có vạch ngưỡng. */
 export function PeriodGrid(p: {
   cells: PeriodCell[];
   columns: 4 | 7;
