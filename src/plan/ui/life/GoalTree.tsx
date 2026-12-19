@@ -1,7 +1,6 @@
 import { t } from '../../../core/i18n/i18n';
 import type { Area, Cycle, Goal, Group } from '../../model/types';
 import { settings } from '../../service/context';
-import { goalProgress } from '../../service/goal';
 import { goalTree, unlinkedGoals, type GoalTreeNode } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { progressIndex, type ProgressIndex } from '../../service/progress';
@@ -15,23 +14,16 @@ const STATUS_KEY = {
   dropped: 'plan.longgoal.statusDropped',
 } as const;
 
-/** Một mục tiêu 12 tuần: liên kết, chu kỳ chứa nó (kể cả chu kỳ đã đóng) và phần trăm chữ. */
+/** Một mục tiêu 12 tuần: liên kết, chu kỳ chứa nó (kể cả chu kỳ đã đóng) và nhãn tiến độ. */
 function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
   const { ctx } = usePlan();
   const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
-  const p = goalProgress(goal);
-  const pct =
-    p === null
-      ? t('plan.goal.progressNone')
-      : t('plan.goal.progressPercent', { percent: Math.round(p * 100) });
   return (
     <li class="flat-row">
-      <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>{' '}
-      <ProgressTag progress={prog.of('goals', goal.id)} />
+      <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>
       <small class="meta">
+        <ProgressTag progress={prog.of('goals', goal.id)} />{' '}
         {cycle ? t('plan.life.cycleOf', { name: cycle.name }) : '—'}
-        {' · '}
-        {pct}
       </small>
     </li>
   );
@@ -44,9 +36,9 @@ function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
     : undefined;
   return (
     <li class="flat-row">
-      <Link to={`/plan/longgoal/${node.longGoal.id}`}>{node.longGoal.name}</Link>{' '}
-      <ProgressTag progress={prog.of('longGoals', node.longGoal.id)} />
+      <Link to={`/plan/longgoal/${node.longGoal.id}`}>{node.longGoal.name}</Link>
       <small class="meta">
+        <ProgressTag progress={prog.of('longGoals', node.longGoal.id)} />{' '}
         {[
           node.milestone ? t('plan.life.milestoneOf', { name: node.milestone.name }) : '',
           area?.name ?? '',

@@ -26,12 +26,12 @@ async function setup(onDone = () => {}) {
   return services.ctx;
 }
 
-const nested = () => document.querySelector<HTMLElement>('form.week-task-form')!;
+const nested = () => document.querySelector<HTMLElement>('.week-task-form')!;
 
 test('FR-ADD-10 TaskForm: ＋ Việc tuần mới… tạo việc tuần đúng tuần và chọn nó', async () => {
   const user = userEvent.setup();
   const ctx = await setup();
-  const outer = document.querySelector<HTMLElement>('form.task-form')!;
+  const outer = document.querySelector<HTMLElement>('.task-form')!;
   await user.selectOptions(within(outer).getByLabelText('Việc tuần'), '__new');
   const form = nested();
   expect(form.parentElement?.closest('form')).toBeNull();
@@ -48,7 +48,7 @@ test('FR-ADD-10 TaskForm: ＋ Việc tuần mới… tạo việc tuần đúng 
   const made = ctx.store.all<WeekTask>('weekTasks').find((x) => x.name === 'Đọc sách ABC')!;
   expect(made).toMatchObject({ week: 3, tacticId: 'demo-tactic-w1' });
   expect(within(outer).getByLabelText('Việc tuần')).toHaveValue(made.id);
-  expect(document.querySelector('form.week-task-form')).toBeNull();
+  expect(document.querySelector('.week-task-form')).toBeNull();
   expect(within(outer).getByLabelText('Tên riêng (tùy chọn)')).toHaveValue('Đọc sách ABC');
 });
 
@@ -90,7 +90,7 @@ test('FR-ADD-12 tạo cha rồi Hủy form ngoài: cha còn trong kho, không c�
   await user.selectOptions(within(form).getByLabelText('Nhiệm vụ 12 tuần'), 'demo-tactic-w1');
   await user.click(within(form).getByRole('button', { name: 'Lưu' }));
   await waitFor(() => expect(ctx.store.all<WeekTask>('weekTasks')).toHaveLength(wtBefore + 1));
-  const outer = document.querySelector<HTMLElement>('form.task-form')!;
+  const outer = document.querySelector<HTMLElement>('.task-form')!;
   await user.click(within(outer).getByRole('button', { name: 'Hủy' }));
   expect(done).toHaveBeenCalled();
   expect(ctx.store.all<WeekTask>('weekTasks')).toHaveLength(wtBefore + 1);
@@ -100,13 +100,13 @@ test('FR-ADD-12 tạo cha rồi Hủy form ngoài: cha còn trong kho, không c�
 test('FR-ADD-13 Hủy form con: ô chọn về giá trị trước, kho không đổi', async () => {
   const user = userEvent.setup();
   const ctx = await setup();
-  const outer = document.querySelector<HTMLElement>('form.task-form')!;
+  const outer = document.querySelector<HTMLElement>('.task-form')!;
   const sel = within(outer).getByLabelText('Việc tuần');
   await user.selectOptions(sel, 'demo-wt-w1');
   const wtBefore = ctx.store.all<WeekTask>('weekTasks').length;
   await user.selectOptions(sel, '__new');
   await user.click(within(nested()).getByRole('button', { name: 'Hủy' }));
-  expect(document.querySelector('form.week-task-form')).toBeNull();
+  expect(document.querySelector('.week-task-form')).toBeNull();
   expect(sel).toHaveValue('demo-wt-w1');
   expect(ctx.store.all<WeekTask>('weekTasks')).toHaveLength(wtBefore);
   // Hủy form nhiệm vụ lồng: về lựa chọn trước của form việc tuần.

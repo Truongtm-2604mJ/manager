@@ -171,14 +171,12 @@ export function WeekTaskItem({
           </button>
           {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
         </h3>
-        <ProgressTag progress={progress} />
         {editing ||
         addingDay ||
         wt.week === REVIEW_WEEK ||
         !canAddDayTask(ctx, defaultDate) ? null : (
           <IconButton
             icon="＋"
-            tone="add"
             label={t('plan.week.addDayTaskFor', { name: wt.name })}
             onClick={() => setAddingDay(true)}
           />
@@ -195,6 +193,9 @@ export function WeekTaskItem({
           />
         )}
       </div>
+      <p class="meta row-meta">
+        <ProgressTag progress={progress} />
+      </p>
       {steps.length > 0 ? (
         <p class="task-time">{t('plan.week.stepsDone', { done, total: steps.length })}</p>
       ) : null}

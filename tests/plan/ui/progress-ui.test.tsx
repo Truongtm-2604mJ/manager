@@ -98,7 +98,7 @@ test('FR-PROG-12 khi xong chữ là "✓ 100%"', async () => {
 test('FR-PROG-13 nhãn ô mô tả của form việc ngày là "Hoạt động" (en: Activity)', async () => {
   await open('/plan/day/2026-06-18/plan');
   await userEvent.click(await screen.findByRole('button', { name: 'Thêm việc' }));
-  const form = (await screen.findByLabelText('Hoạt động')).closest('form')!;
+  const form = (await screen.findByLabelText('Hoạt động')).closest<HTMLElement>('.task-form')!;
   expect(within(form).getByLabelText('Hoạt động')).toBeInTheDocument();
   lang.value = 'en';
   expect(await within(form).findByLabelText('Activity')).toBeInTheDocument();

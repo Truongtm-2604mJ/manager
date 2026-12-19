@@ -150,3 +150,16 @@ export function Link({ to, children }: { to: string; children: ComponentChildren
     </a>
   );
 }
+
+/** Enter trong ô nhập của khối không phải <form> (khối có form lồng) thì gửi; bỏ qua phím từ form lồng, ô nhiều dòng, nút. */
+export function enterSubmits(submit: () => void) {
+  return (e: KeyboardEvent): void => {
+    if (e.key !== 'Enter') return;
+    const el = e.target as HTMLElement;
+    if (el.tagName !== 'INPUT' && el.tagName !== 'SELECT') return;
+    const nested = el.closest('.nested-form');
+    if (nested && (e.currentTarget as HTMLElement).contains(nested)) return;
+    e.preventDefault();
+    submit();
+  };
+}

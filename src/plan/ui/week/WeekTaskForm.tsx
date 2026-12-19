@@ -4,6 +4,7 @@ import type { Hm } from '../../../core/util/time';
 import type { Goal, Priority, Tactic, WeekTask } from '../../model/types';
 import { planIndex } from '../../service/index';
 import { saveWeekTasks } from '../../service/week';
+import { enterSubmits } from '../common';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
 import { TacticForm } from '../cycle/TacticForm';
@@ -73,8 +74,7 @@ export function WeekTaskForm({
     setEnd(x.end ?? '');
   };
 
-  const submit = async (e: Event): Promise<void> => {
-    e.preventDefault();
+  const submit = async (): Promise<void> => {
     if (busy.current) return;
     if (!tacticId) {
       setError({ message: t('plan.week.tacticRequired') });
@@ -103,92 +103,93 @@ export function WeekTaskForm({
   };
 
   return (
-    <>
-      <form class="week-task-form" onSubmit={(e) => void submit(e)}>
-        <label class="field">
-          {t('plan.week.tactic')}
-          <select
-            value={creating ? NEW : tacticId}
-            onChange={(e) => {
-              const v = e.currentTarget.value;
-              if (v === NEW) setCreating(true);
-              else pickTactic(v);
-            }}
-          >
-            <option value="">{t('plan.week.pickTactic')}</option>
-            {tactics.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-            {firstGoal ? <option value={NEW}>{t('plan.week.newTactic')}</option> : null}
-          </select>
-        </label>
-        <label class="field">
-          {t('plan.week.weekTaskName')}
-          <input
-            value={name}
-            onInput={(e) => {
-              touched.current.name = true;
-              setName(e.currentTarget.value);
-            }}
-          />
-        </label>
-        <label class="field">
-          {t('plan.task.desc')}
-          <textarea
-            value={desc}
-            onInput={(e) => {
-              touched.current.desc = true;
-              setDesc(e.currentTarget.value);
-            }}
-          />
-        </label>
-        <label class="field">
-          {t('plan.week.priority')}
-          <select value={priority} onChange={(e) => setPriority(e.currentTarget.value as Priority)}>
-            {PRIORITIES.map((p) => (
-              <option key={p.value} value={p.value}>
-                {t(`plan.day.${p.key}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div class="field-row">
-          <label class="field">
-            {t('plan.week.start')}
-            <input type="time" value={start} onInput={(e) => setStart(e.currentTarget.value)} />
-          </label>
-          <label class="field">
-            {t('plan.week.end')}
-            <input type="time" value={end} onInput={(e) => setEnd(e.currentTarget.value)} />
-          </label>
-        </div>
-        {error ? (
-          <p role="alert">
-            {error.message}
-            {error.code ? <small> ({error.code})</small> : null}
-          </p>
-        ) : null}
-        <div class="field-row">
-          <button type="submit" class="big">
-            {t('plan.week.save')}
-          </button>
-          <button type="button" onClick={onCancel ?? onDone}>
-            {t('plan.settings.cancel')}
-          </button>
-        </div>
-      </form>
-      {creating && firstGoal ? (
-        <TacticForm
-          defaultGoalId={firstGoal.id}
-          onSaved={(x) => {
-            setCreating(false);
-            pickTactic(x.id, x);
+    <div class="week-task-form" onKeyDown={enterSubmits(() => void submit())}>
+      <label class="field">
+        {t('plan.week.tactic')}
+        <select
+          value={creating ? NEW : tacticId}
+          onChange={(e) => {
+            const v = e.currentTarget.value;
+            if (v === NEW) setCreating(true);
+            else pickTactic(v);
           }}
-          onCancel={() => setCreating(false)}
-        />
+        >
+          <option value="">{t('plan.week.pickTactic')}</option>
+          {tactics.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+          {firstGoal ? <option value={NEW}>{t('plan.week.newTactic')}</option> : null}
+        </select>
+      </label>
+      {creating && firstGoal ? (
+        <div class="nested-form">
+          <h3>{t('plan.week.nestedTactic')}</h3>
+          <TacticForm
+            defaultGoalId={firstGoal.id}
+            onSaved={(x) => {
+              setCreating(false);
+              pickTactic(x.id, x);
+            }}
+            onCancel={() => setCreating(false)}
+          />
+        </div>
       ) : null}
-    </>
+      <label class="field">
+        {t('plan.week.weekTaskName')}
+        <input
+          value={name}
+          onInput={(e) => {
+            touched.current.name = true;
+            setName(e.currentTarget.value);
+          }}
+        />
+      </label>
+      <label class="field">
+        {t('plan.task.desc')}
+        <textarea
+          value={desc}
+          onInput={(e) => {
+            touched.current.desc = true;
+            setDesc(e.currentTarget.value);
+          }}
+        />
+      </label>
+      <label class="field">
+        {t('plan.week.priority')}
+        <select value={priority} onChange={(e) => setPriority(e.currentTarget.value as Priority)}>
+          {PRIORITIES.map((p) => (
+            <option key={p.value} value={p.value}>
+              {t(`plan.day.${p.key}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          {t('plan.week.start')}
+          <input type="time" value={start} onInput={(e) => setStart(e.currentTarget.value)} />
+        </label>
+        <label class="field">
+          {t('plan.week.end')}
+          <input type="time" value={end} onInput={(e) => setEnd(e.currentTarget.value)} />
+        </label>
+      </div>
+      {error ? (
+        <p role="alert">
+          {error.message}
+          {error.code ? <small> ({error.code})</small> : null}
+        </p>
+      ) : null}
+      <div class="field-row">
+        <button type="button" class="big" onClick={() => void submit()}>
+          {t('plan.week.save')}
+        </button>
+        <button type="button" onClick={onCancel ?? onDone}>
+          {t('plan.settings.cancel')}
+        </button>
+      </div>
+    </div>
   );
 }

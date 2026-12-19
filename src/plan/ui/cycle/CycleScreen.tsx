@@ -332,16 +332,19 @@ export function CycleScreen({ id }: { id: string }) {
                 <ul class="plain">
                   {list.map((x) => (
                     <li key={x.id}>
-                      <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>{' '}
-                      <ProgressTag progress={prog.of('goals', x.id)} />
-                      {!canAdd || addingTactic === x.id ? null : (
-                        <IconButton
-                          icon="＋"
-                          tone="add"
-                          label={t('plan.goal.addTacticFor', { goal: x.name })}
-                          onClick={() => setAddingTactic(x.id)}
-                        />
-                      )}
+                      <div class="row-main">
+                        <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
+                        {!canAdd || addingTactic === x.id ? null : (
+                          <IconButton
+                            icon="＋"
+                            label={t('plan.goal.addTacticFor', { goal: x.name })}
+                            onClick={() => setAddingTactic(x.id)}
+                          />
+                        )}
+                      </div>
+                      <p class="meta row-meta">
+                        <ProgressTag progress={prog.of('goals', x.id)} />
+                      </p>
                       {!canAdd || addingTactic !== x.id ? null : (
                         <TacticForm
                           defaultGoalId={x.id}

@@ -69,7 +69,7 @@ test('FR-ADD-02 Tuần: ＋ Thêm việc tuần tạo việc tuần ở tuần �
   const user = userEvent.setup();
   const { ctx } = await open('/plan/week');
   await user.click(await screen.findByRole('button', { name: 'Thêm việc tuần' }));
-  const form = document.querySelector<HTMLElement>('form.week-task-form')!;
+  const form = document.querySelector<HTMLElement>('.week-task-form')!;
   await user.selectOptions(within(form).getByLabelText('Nhiệm vụ 12 tuần'), 'demo-tactic-w1');
   expect(within(form).getByLabelText('Tên việc tuần')).toHaveValue('Mẫu: Làm việc sâu');
   await user.type(within(form).getByLabelText('Hoạt động'), 'Đọc chương 3');
@@ -113,7 +113,7 @@ test('FR-ADD-03 thẻ việc tuần: ＋ Thêm việc ngày cho {wt} dùng ngày
     await screen.findByRole('button', { name: 'Thêm việc ngày cho Mẫu: Làm việc sâu' }),
   );
   const form = document.querySelector<HTMLElement>(
-    'li[data-testid="week-task-demo-wt-w1"] form.task-form',
+    'li[data-testid="week-task-demo-wt-w1"] .task-form',
   )!;
   expect(within(form).getByLabelText('Việc tuần')).toHaveValue('demo-wt-w1');
   expect(within(form).getByLabelText('Tên riêng (tùy chọn)')).toHaveValue('Mẫu: Làm việc sâu');
@@ -134,7 +134,7 @@ test('FR-ADD-03 không chọn ngày: mặc định hôm nay khi hôm nay thuộc
     await screen.findByRole('button', { name: 'Thêm việc ngày cho Mẫu: Làm việc sâu' }),
   );
   const form = document.querySelector<HTMLElement>(
-    'li[data-testid="week-task-demo-wt-w1"] form.task-form',
+    'li[data-testid="week-task-demo-wt-w1"] .task-form',
   )!;
   await user.click(within(form).getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
@@ -157,7 +157,7 @@ test('FR-ADD-03 tuần không chứa hôm nay: ngày mặc định là ngày đ�
   navigate('/plan/week/demo-cycle/5');
   await user.click(await screen.findByRole('button', { name: 'Thêm việc ngày cho Tuần năm' }));
   const form = document.querySelector<HTMLElement>(
-    `li[data-testid="week-task-${wt.id}"] form.task-form`,
+    `li[data-testid="week-task-${wt.id}"] .task-form`,
   )!;
   await user.click(within(form).getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
@@ -174,7 +174,7 @@ test('FR-ADD-04 Hôm nay: ＋ Thêm việc ngày mở TaskForm cho hôm nay', as
   const user = userEvent.setup();
   const { ctx } = await open('/plan/today');
   await user.click(await screen.findByRole('button', { name: 'Thêm việc ngày' }));
-  const form = document.querySelector<HTMLElement>('form.task-form')!;
+  const form = document.querySelector<HTMLElement>('.task-form')!;
   await user.selectOptions(within(form).getByLabelText('Việc tuần'), 'demo-wt-s1');
   await user.click(within(form).getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>

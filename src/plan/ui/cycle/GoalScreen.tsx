@@ -285,10 +285,14 @@ export function GoalScreen({ id }: { id: string }) {
           <ul class="plain">
             {tactics.map((x) => (
               <li key={x.id}>
-                <Link to={`/plan/tactic/${x.id}`}>
-                  {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
-                </Link>{' '}
-                <ProgressTag progress={prog.of('tactics', x.id)} />
+                <div class="row-main">
+                  <Link to={`/plan/tactic/${x.id}`}>
+                    {x.active ? x.name : `${x.name} ${t('plan.goal.paused')}`}
+                  </Link>
+                </div>
+                <p class="meta row-meta">
+                  <ProgressTag progress={prog.of('tactics', x.id)} />
+                </p>
               </li>
             ))}
           </ul>

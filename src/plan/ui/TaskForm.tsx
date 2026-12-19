@@ -5,7 +5,7 @@ import type { Hm } from '../../core/util/time';
 import type { DayTask, Goal, Notify, Priority, Tactic, WeekTask } from '../model/types';
 import { REVIEW_WEEK, runningCycles, weekOf } from '../service/cycle';
 import { deleteDayTask, saveDayTask, type DayTaskInput } from '../service/day';
-import { ConfirmButton } from './common';
+import { ConfirmButton, enterSubmits } from './common';
 import { errorText } from './errors';
 import { usePlan } from './plan-context';
 import { WeekTaskForm } from './week/WeekTaskForm';
@@ -82,8 +82,7 @@ export function TaskForm({
   }
   groups.sort((a, b) => a.goal.name.localeCompare(b.goal.name));
 
-  const submit = async (e: Event): Promise<void> => {
-    e.preventDefault();
+  const submit = async (): Promise<void> => {
     if (saving) return;
     setSaving(true);
     setError(null);
@@ -145,155 +144,153 @@ export function TaskForm({
   };
 
   return (
-    <>
-      <form class="task-form" onSubmit={(e) => void submit(e)}>
-        <label class="field">
-          {t('plan.day.weekTask')}
-          <select
-            value={creating ? NEW : weekTaskId}
-            onChange={(e) => {
-              const id = (e.target as HTMLSelectElement).value;
-              if (id === NEW) {
-                setCreating(true);
-                return;
-              }
-              setWeekTaskId(id);
-              const wt = ctx.store.get<WeekTask>('weekTasks', id);
-              if (!task && wt && !nameTouched.current) setName(wt.name);
-            }}
-          >
-            <option value="">{t('plan.day.chooseWeekTask')}</option>
-            {groups.map(({ goal, items }) => (
-              <optgroup key={goal.id} label={goal.name}>
-                {items.map((wt) => (
-                  <option key={wt.id} value={wt.id}>
-                    {t('plan.day.weekOption', { week: wt.week, name: wt.name })}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-            {parentSlot && !task ? <option value={NEW}>{t('plan.day.newWeekTask')}</option> : null}
-          </select>
-        </label>
-        <label class="field">
-          {t('plan.day.name')}
-          <input
-            value={name}
-            onInput={(e) => {
-              nameTouched.current = true;
-              setName((e.target as HTMLInputElement).value);
-            }}
-          />
-        </label>
-        <div class="field-row">
-          <label class="field">
-            {t('plan.task.start')}
-            <input
-              type="time"
-              value={start}
-              onInput={(e) => setStart((e.target as HTMLInputElement).value)}
-            />
-          </label>
-          <label class="field">
-            {t('plan.task.end')}
-            <input
-              type="time"
-              value={end}
-              onInput={(e) => setEnd((e.target as HTMLInputElement).value)}
-            />
-          </label>
-          <label class="field">
-            {t('plan.day.priority')}
-            <select
-              value={priority}
-              onChange={(e) => setPriority((e.target as HTMLSelectElement).value)}
-            >
-              <option value="">{t('plan.day.priorityAuto')}</option>
-              <option value="high">{t('plan.day.priorityHigh')}</option>
-              <option value="medium">{t('plan.day.priorityMedium')}</option>
-              <option value="low">{t('plan.day.priorityLow')}</option>
-            </select>
-          </label>
-        </div>
-        <label class="field">
-          {t('plan.tactic.notify')}
-          <select
-            value={notify}
-            onChange={(e) => setNotify((e.target as HTMLSelectElement).value as Notify)}
-          >
-            <option value="">{t('plan.tactic.notifyDefault')}</option>
-            <option value="on">{t('plan.tactic.notifyOn')}</option>
-            <option value="off">{t('plan.tactic.notifyOff')}</option>
-          </select>
-        </label>
-        <label class="field">
-          {t('plan.task.desc')}
-          <textarea
-            value={desc}
-            onInput={(e) => setDesc((e.target as HTMLTextAreaElement).value)}
-          />
-        </label>
-        {error ? (
-          <p role="alert">
-            {error.message}
-            {error.code ? <small> ({error.code})</small> : null}
-          </p>
-        ) : null}
-        {info.map((m) => (
-          <p key={m} role="status">
-            {m}
-          </p>
-        ))}
-        {pending ? (
-          <div role="alert" class="confirm">
-            {pending.confirm.map((w) => (
-              <p key={w}>{t(CONFIRM_WARN[w])}</p>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setPending(null);
-                onDone();
-              }}
-            >
-              {t('plan.day.keep')}
-            </button>
-            <button type="button" class="danger" onClick={() => void undo()}>
-              {t('plan.day.undo')}
-            </button>
-          </div>
-        ) : (
-          <div class="field-row">
-            <button type="submit" class="big" disabled={saving}>
-              {t('plan.task.save')}
-            </button>
-            <button type="button" onClick={onDone}>
-              {t('plan.task.cancel')}
-            </button>
-          </div>
-        )}
-        {task && !pending ? (
-          <ConfirmButton
-            label={t('plan.task.delete')}
-            confirmLabel={t('plan.task.confirmDelete')}
-            disabled={saving}
-            onConfirm={() => void remove(task.id)}
-          />
-        ) : null}
-      </form>
+    <div class="task-form" onKeyDown={enterSubmits(() => void submit())}>
+      <label class="field">
+        {t('plan.day.weekTask')}
+        <select
+          value={creating ? NEW : weekTaskId}
+          onChange={(e) => {
+            const id = (e.target as HTMLSelectElement).value;
+            if (id === NEW) {
+              setCreating(true);
+              return;
+            }
+            setWeekTaskId(id);
+            const wt = ctx.store.get<WeekTask>('weekTasks', id);
+            if (!task && wt && !nameTouched.current) setName(wt.name);
+          }}
+        >
+          <option value="">{t('plan.day.chooseWeekTask')}</option>
+          {groups.map(({ goal, items }) => (
+            <optgroup key={goal.id} label={goal.name}>
+              {items.map((wt) => (
+                <option key={wt.id} value={wt.id}>
+                  {t('plan.day.weekOption', { week: wt.week, name: wt.name })}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          {parentSlot && !task ? <option value={NEW}>{t('plan.day.newWeekTask')}</option> : null}
+        </select>
+      </label>
       {creating && parentSlot ? (
-        <WeekTaskForm
-          cycleId={parentSlot.cycle.id}
-          week={parentSlot.week as number}
-          onDone={() => setCreating(false)}
-          onCancel={() => setCreating(false)}
-          onSaved={(wt) => {
-            setCreating(false);
-            setWeekTaskId(wt.id);
-            if (!task && !nameTouched.current) setName(wt.name);
+        <div class="nested-form">
+          <h3>{t('plan.day.nestedWeekTask')}</h3>
+          <WeekTaskForm
+            cycleId={parentSlot.cycle.id}
+            week={parentSlot.week as number}
+            onDone={() => setCreating(false)}
+            onCancel={() => setCreating(false)}
+            onSaved={(wt) => {
+              setCreating(false);
+              setWeekTaskId(wt.id);
+              if (!task && !nameTouched.current) setName(wt.name);
+            }}
+          />
+        </div>
+      ) : null}
+      <label class="field">
+        {t('plan.day.name')}
+        <input
+          value={name}
+          onInput={(e) => {
+            nameTouched.current = true;
+            setName((e.target as HTMLInputElement).value);
           }}
         />
+      </label>
+      <div class="field-row">
+        <label class="field">
+          {t('plan.task.start')}
+          <input
+            type="time"
+            value={start}
+            onInput={(e) => setStart((e.target as HTMLInputElement).value)}
+          />
+        </label>
+        <label class="field">
+          {t('plan.task.end')}
+          <input
+            type="time"
+            value={end}
+            onInput={(e) => setEnd((e.target as HTMLInputElement).value)}
+          />
+        </label>
+        <label class="field">
+          {t('plan.day.priority')}
+          <select
+            value={priority}
+            onChange={(e) => setPriority((e.target as HTMLSelectElement).value)}
+          >
+            <option value="">{t('plan.day.priorityAuto')}</option>
+            <option value="high">{t('plan.day.priorityHigh')}</option>
+            <option value="medium">{t('plan.day.priorityMedium')}</option>
+            <option value="low">{t('plan.day.priorityLow')}</option>
+          </select>
+        </label>
+      </div>
+      <label class="field">
+        {t('plan.tactic.notify')}
+        <select
+          value={notify}
+          onChange={(e) => setNotify((e.target as HTMLSelectElement).value as Notify)}
+        >
+          <option value="">{t('plan.tactic.notifyDefault')}</option>
+          <option value="on">{t('plan.tactic.notifyOn')}</option>
+          <option value="off">{t('plan.tactic.notifyOff')}</option>
+        </select>
+      </label>
+      <label class="field">
+        {t('plan.task.desc')}
+        <textarea value={desc} onInput={(e) => setDesc((e.target as HTMLTextAreaElement).value)} />
+      </label>
+      {error ? (
+        <p role="alert">
+          {error.message}
+          {error.code ? <small> ({error.code})</small> : null}
+        </p>
       ) : null}
-    </>
+      {info.map((m) => (
+        <p key={m} role="status">
+          {m}
+        </p>
+      ))}
+      {pending ? (
+        <div role="alert" class="confirm">
+          {pending.confirm.map((w) => (
+            <p key={w}>{t(CONFIRM_WARN[w])}</p>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setPending(null);
+              onDone();
+            }}
+          >
+            {t('plan.day.keep')}
+          </button>
+          <button type="button" class="danger" onClick={() => void undo()}>
+            {t('plan.day.undo')}
+          </button>
+        </div>
+      ) : (
+        <div class="field-row">
+          <button type="button" class="big" disabled={saving} onClick={() => void submit()}>
+            {t('plan.task.save')}
+          </button>
+          <button type="button" onClick={onDone}>
+            {t('plan.task.cancel')}
+          </button>
+        </div>
+      )}
+      {task && !pending ? (
+        <ConfirmButton
+          label={t('plan.task.delete')}
+          confirmLabel={t('plan.task.confirmDelete')}
+          disabled={saving}
+          onConfirm={() => void remove(task.id)}
+        />
+      ) : null}
+    </div>
   );
 }

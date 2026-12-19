@@ -91,7 +91,7 @@ async function fillForm(opts: { weekTask?: string; start?: string; end?: string 
 test('FR-DAY-01 thêm tay bắt buộc chọn nhiệm vụ tuần; giờ kết thúc trước giờ bắt đầu thì báo lỗi dễ hiểu', async () => {
   const { ctx } = await open('/plan/day/2026-06-18/plan');
   await fillForm({});
-  const form = document.querySelector('form') as HTMLElement;
+  const form = document.querySelector('.task-form') as HTMLElement;
   await userEvent.click(within(form).getByRole('button', { name: 'Lưu' }));
   expect(await within(form).findByRole('alert')).toHaveTextContent('Hãy chọn việc tuần');
   expect(dayTasks(ctx, TOMORROW)).toHaveLength(0);
@@ -110,7 +110,9 @@ test('FR-DAY-01 việc Công việc vào ngày không làm việc hoặc ngoài 
   const { ctx } = await open('/plan/day/2026-06-20/plan');
   await fillForm({ weekTask: 'demo-wt-w1' });
   await userEvent.click(
-    within(document.querySelector('form') as HTMLElement).getByRole('button', { name: 'Lưu' }),
+    within(document.querySelector('.task-form') as HTMLElement).getByRole('button', {
+      name: 'Lưu',
+    }),
   );
   expect(await screen.findByText(/ngày không làm việc/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Giữ' }));
@@ -118,7 +120,7 @@ test('FR-DAY-01 việc Công việc vào ngày không làm việc hoặc ngoài 
 
   // Hoàn tác thì việc bị bỏ.
   await fillForm({ weekTask: 'demo-wt-w1', start: '14:00', end: '15:00' });
-  const forms = document.querySelectorAll('form');
+  const forms = document.querySelectorAll('.task-form');
   await userEvent.click(
     within(forms[forms.length - 1] as HTMLElement).getByRole('button', { name: 'Lưu' }),
   );

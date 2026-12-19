@@ -350,6 +350,33 @@ button:disabled {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.row-meta {
+  margin: 0 0 4px;
+}
+.row-main {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row-main > a {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.heading-row > .ib.add {
+  margin-left: auto;
+}
+.nested-form {
+  margin: 8px 0 8px 12px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 8px;
+}
+.nested-form > h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
 .chip {
   position: relative;
   display: inline-flex;
