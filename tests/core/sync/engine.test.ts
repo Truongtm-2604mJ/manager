@@ -37,6 +37,8 @@ function fakeScript() {
     guide: undefined as Cell[][] | undefined,
     backup: null as string | null,
     version: 'v2-test',
+    /** Script mới: trả `names` (các trang nó biết). Script cũ: để trống, và không nhận trang lạ. */
+    known: undefined as string[] | undefined,
     reqs: [] as Req[],
     /** Chạy trước khi xử lý; trả object → dùng làm câu trả lời. */
     before: undefined as Hook | undefined,
@@ -58,7 +60,7 @@ function fakeScript() {
     handle(req: Req): Record<string, unknown> {
       switch (req.action) {
         case 'digest':
-          return { ok: true, digest: s.digest(), version: s.version };
+          return { ok: true, digest: s.digest(), version: s.version, names: s.known };
         case 'pull': {
           const tables: PulledTables = {};
           for (const n of req.names as string[]) if (s.tables[n]) tables[n] = s.tables[n];
@@ -67,6 +69,7 @@ function fakeScript() {
             tables: structuredClone(tables),
             digest: s.digest(),
             version: s.version,
+            names: s.known,
           };
         }
         case 'snapshot': {
@@ -75,6 +78,7 @@ function fakeScript() {
             return { ok: false, error: 'need_backup' };
           }
           for (const [k, v] of Object.entries(req.tables as PulledTables)) {
+            if (s.known && !s.known.includes(k)) continue;
             s.tables[k] = structuredClone(v);
           }
           s.views = structuredClone(req.sheets as Record<string, Cell[][]>);
@@ -128,7 +132,10 @@ const snap = (stores: Record<string, BaseRecord[]>): Snapshot => ({
   stores: { parents: [], children: [], days: [], ...stores },
 });
 
-async function setup(local: Record<string, BaseRecord[]> = {}, o: { kv?: KeyValue } = {}) {
+async function setup(
+  local: Record<string, BaseRecord[]> = {},
+  o: { kv?: KeyValue; tables?: typeof TABLES } = {},
+) {
   const clock = { t: Date.parse('2026-12-12T03:00:00.000Z') };
   const now = () => new Date(clock.t);
   const store = await createRecordStore(memoryAdapter(STORES, snap(local)), { now });
@@ -139,7 +146,7 @@ async function setup(local: Record<string, BaseRecord[]> = {}, o: { kv?: KeyValu
     createSync({
       store,
       kv,
-      tables: TABLES,
+      tables: o.tables ?? TABLES,
       backup: BACKUP,
       views: (st, today) => ({ 'Tổng quan': [[today, st.all('parents').length]] }),
       guide: () => [['Hướng dẫn']],
@@ -977,5 +984,43 @@ describe('createSync', () => {
     expect(w.script.last('snapshot').backup).toBeUndefined();
     expect(w.script.backup).toBe('{"cũ":"đầy đủ"}');
     expect(w.script.count('snapshot')).toBe(1);
+  });
+
+  it('FR-STEP-19 bảng late mà script không báo thì không bị coi là bị xóa, không gửi, không vào mốc', async () => {
+    const late = TABLES.map((t) => (t.key === 'days' ? { ...t, late: true } : t));
+    const day = rec('2026-12-01', { day: '2026-12-01', body: 'x' });
+    const w = await setup({ parents: [A()], days: [day] }, { tables: late });
+    w.script.known = ['Cha', 'Con', 'Ngày'];
+    await w.sync.syncNow(CONN);
+    expect(rows(w.script, 'Ngày')).toHaveLength(1);
+
+    // Script cũ: không có `names`, không biết trang Ngày, Sheet không còn trang đó.
+    w.script.known = ['Cha', 'Con'];
+    delete w.script.tables['Ngày'];
+    const respond = w.script.handle;
+    w.script.handle = (req) => {
+      const out = respond(req);
+      delete out.names;
+      return out;
+    };
+    for (let i = 0; i < 2; i++) {
+      w.tick();
+      await w.store.put<Parent>('parents', { ...A(), name: `A${i}` });
+      await w.sync.syncNow(CONN);
+      expect(w.store.get('days', '2026-12-01')?.deletedAt).toBeUndefined();
+      expect(Object.keys(w.script.last('snapshot').tables as object)).not.toContain('Ngày');
+      expect((await w.sync.status()).lastReport?.missingSheets).toEqual(['Ngày']);
+      const base = (await kv0(w)) as { rows: Record<string, unknown> };
+      expect(Object.keys(base.rows)).not.toContain('days');
+    }
+
+    // Script mới biết trang: bản ghi được gửi.
+    w.script.handle = respond;
+    w.script.known = ['Cha', 'Con', 'Ngày'];
+    w.tick();
+    await w.sync.syncNow(CONN);
+    expect(rows(w.script, 'Ngày')).toHaveLength(1);
+    expect(w.store.get('days', '2026-12-01')?.deletedAt).toBeUndefined();
+    expect((await w.sync.status()).lastReport?.missingSheets).toEqual([]);
   });
 });

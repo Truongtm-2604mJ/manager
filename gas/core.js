@@ -620,7 +620,13 @@ function readBackup_() {
 // ---------- hành động ----------
 function pull_(req) {
   const tables = readTables_(names_(req));
-  return { ok: true, version: SPEC.version, tables: tables, digest: digest_(tables) };
+  return {
+    ok: true,
+    version: SPEC.version,
+    names: EDIT_NAMES,
+    tables: tables,
+    digest: digest_(tables),
+  };
 }
 function snapshot_(req) {
   if (!req.tables || typeof req.tables !== 'object')
@@ -733,6 +739,7 @@ function doPost(e) {
         return respond_({
           ok: true,
           version: SPEC.version,
+          names: EDIT_NAMES,
           digest: digest_(readTables_(names_(req))),
         });
       case 'pull':

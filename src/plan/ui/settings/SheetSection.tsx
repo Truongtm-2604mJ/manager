@@ -19,6 +19,7 @@ function StatusView() {
   const { runner } = usePlan();
   const status = runner.state.value.status;
   const rows = status?.lastReport?.rejectedRows ?? [];
+  const missing = status?.lastReport?.missingSheets ?? [];
   return (
     <section class="settings-status" role="region" aria-label={t('plan.settings.status.title')}>
       <h3>{t('plan.settings.status.title')}</h3>
@@ -35,6 +36,9 @@ function StatusView() {
           })}
           {errorSmall(status.lastError) ? <small> ({errorSmall(status.lastError)})</small> : null}
         </p>
+      ) : null}
+      {missing.length > 0 ? (
+        <p>{t('plan.settings.status.oldScript', { sheets: missing.join(', ') })}</p>
       ) : null}
       {rows.length > 0 ? (
         <>

@@ -139,6 +139,18 @@ test('FR-DATA-05 hiện lần đồng bộ thành công gần nhất, lỗi gầ
   expect(within(status).getByText(/Việc ngày.*7.*Giờ sai/)).toBeInTheDocument();
 });
 
+test('FR-STEP-21 script chưa có trang Bước thì hiện câu nhắc dán lại script mới', async () => {
+  await open({
+    status: {
+      dirty: false,
+      lastOk: '2026-06-17T08:00:00.000Z',
+      lastReport: { rejected: 0, rejectedRows: [], missingSheets: ['Bước'] } as never,
+    },
+  });
+  const status = screen.getByRole('region', { name: 'Trạng thái đồng bộ' });
+  expect(within(status).getByText(/chưa có trang Bước.*Dán lại script mới/)).toBeInTheDocument();
+});
+
 test('NFR-USE-05 lỗi gần nhất có mã quen thì hiện câu dễ hiểu, không hiện chữ thô', async () => {
   await open({
     status: {

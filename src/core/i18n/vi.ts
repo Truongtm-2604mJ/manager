@@ -524,6 +524,8 @@ export const vi = {
         lastError: 'Lỗi gần nhất ({at}): {message}',
         rejected: 'Có {count} dòng bị từ chối:',
         rejectedRow: '{sheet}, dòng {line}: {error}',
+        oldScript:
+          'Script trên Sheet chưa có trang {sheets}. Dán lại script mới (dist-gas/Plan.gs) và tạo phiên bản triển khai mới; trong lúc chờ, dữ liệu này chỉ lưu trong máy.',
         indicator: {
           local: 'Chỉ lưu trong máy',
           idle: 'Đồng bộ: sẵn sàng',

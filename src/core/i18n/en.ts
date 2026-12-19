@@ -528,6 +528,8 @@ export const en: Messages = {
         lastError: 'Last error ({at}): {message}',
         rejected: '{count} rows were rejected:',
         rejectedRow: '{sheet}, row {line}: {error}',
+        oldScript:
+          'The Sheet script has no {sheets} page yet. Paste the new script (dist-gas/Plan.gs) and deploy a new version; until then this data stays on this device.',
         indicator: {
           local: 'On this device only',
           idle: 'Sync: ready',
