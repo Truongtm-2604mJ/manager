@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { t } from '../../../core/i18n/i18n';
+import { lang, t } from '../../../core/i18n/i18n';
 import { addDays, type Ymd } from '../../../core/util/date';
 import type { Group } from '../../model/types';
 import { settings } from '../../service/context';
@@ -9,7 +9,7 @@ import { PeriodGrid, periodLabel, periodState, type PeriodCell } from '../Period
 import { useToday } from '../use-today';
 import type { WeekRef } from './use-week';
 
-/** Thứ (1 = T2 … 7 = CN) người dùng đã chọn; giữ trong phiên để đổi tuần vẫn giữ ngày. Chưa chọn thì suy ra. */
+/** Thứ (1 = T2 … 7 = CN) người dùng đã chọn; giữ trong phiên để đổi tuần vẫn giữ ngày. Rỗng = chưa chọn ngày nào (thẻ Theo ngày đóng). */
 const chosen = signal<number | null>(null);
 /** Chỉ cho test: quên lựa chọn đã nhớ. */
 export const resetWeekDay = (): void => {
@@ -18,27 +18,22 @@ export const resetWeekDay = (): void => {
 
 const dm = (d: Ymd): string => `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`;
 const long = (d: Ymd): string =>
-  new Date(d + 'T12:00:00').toLocaleDateString(document.documentElement.lang, { weekday: 'long' });
+  new Date(d + 'T12:00:00').toLocaleDateString(lang.value, { weekday: 'long' });
 
-/** Thứ đang chọn (1–7) và ngày tương ứng của tuần đang xem. Chưa chọn: hôm nay nếu tuần chứa hôm nay, không thì T2. */
-export function useSelectedDay(ref_: WeekRef): { weekday: number; date: Ymd } {
-  const { ctx } = usePlan();
-  const today = useToday(ctx.now);
-  const from = ref_.start as Ymd;
-  const inWeek = today >= from && today <= addDays(from, 6);
-  const todayIdx = inWeek ? Math.round((Date.parse(today) - Date.parse(from)) / 86_400_000) + 1 : 1;
-  const weekday = chosen.value ?? todayIdx;
-  return { weekday, date: addDays(from, weekday - 1) };
+/** Thứ đang chọn (1–7) và ngày tương ứng của tuần đang xem; chưa chọn ngày nào thì cả hai là null. */
+export function selectedDay(ref_: WeekRef): { weekday: number | null; date: Ymd | null } {
+  const weekday = chosen.value;
+  return { weekday, date: weekday === null ? null : addDays(ref_.start as Ymd, weekday - 1) };
 }
 
-/** Dải 7 ngày của tuần: mỗi ô là một nút có điểm từng nhóm; chạm để lọc danh sách theo ngày. */
+/** Dải 7 ngày của tuần: mỗi ô là một nút có điểm từng nhóm; chạm để mở danh sách của ngày đó, chạm lại để đóng. */
 export function WeekDayStrip({ ref_ }: { ref_: WeekRef }) {
   const { ctx } = usePlan();
   const today = useToday(ctx.now);
   const cfg = settings(ctx);
   const names = cfg.groupNames;
   const from = ref_.start as Ymd;
-  const { weekday } = useSelectedDay(ref_);
+  const { weekday } = selectedDay(ref_);
   const thresholds = weekScore(ctx, ref_.cycleId, ref_.week);
 
   const cells: PeriodCell[] = Array.from({ length: 7 }, (_, i) => {
@@ -65,7 +60,7 @@ export function WeekDayStrip({ ref_ }: { ref_: WeekRef }) {
       muted: cfg.workDays.includes(wd) ? undefined : ['work'],
       selected: wd === weekday,
       onSelect: () => {
-        chosen.value = wd;
+        chosen.value = chosen.value === wd ? null : wd;
       },
       label: periodLabel(`${long(date)}`, sub, groups, finished),
     };

@@ -739,8 +739,13 @@ test('FR-WEEK-05 dải 7 ngày ở 360 px: ô ≥ 44 px, không tràn; chạm ng
     expect(box.x + box.width).toBeLessThanOrEqual(360);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await expect(page.getByRole('heading', { level: 2, name: 'Theo ngày' })).toHaveCount(0);
   await cells.nth(3).click();
   await expect(cells.nth(3)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('heading', { level: 2, name: 'Theo ngày' })).toBeVisible();
+  await cells.nth(3).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Theo ngày' })).toHaveCount(0);
+  await cells.nth(3).click();
   await page.getByRole('link', { name: 'Mở ngày này ›' }).click();
   await expect(page).toHaveURL(/#\/plan\/today\/\d{4}-\d{2}-\d{2}$/);
 });

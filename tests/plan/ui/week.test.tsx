@@ -3,6 +3,7 @@ import { PlanServicesContext } from '../../../src/plan/ui/plan-context';
 import { signal } from '@preact/signals';
 import { render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
+import { resetWeekDay } from '../../../src/plan/ui/week/WeekDays';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
@@ -13,6 +14,7 @@ import { memoryServices } from '../../helpers/plan-app';
 const now = () => new Date(2026, 5, 17, 9, 30);
 
 beforeEach(() => {
+  resetWeekDay();
   lang.value = 'vi';
   location.hash = '#/plan/today';
   navigate('/plan/today');
@@ -33,6 +35,7 @@ const item = (id: string) => screen.findByTestId(`week-task-${id}`);
 test('FR-WEEK-05 danh sách theo ngày có việc ngày và việc tuần; điểm tuần theo nhóm có đạt / chưa đạt', async () => {
   await open();
   expect(screen.getByText(/Tuần 3\/12/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /^Thứ Tư/ }));
   const list = screen.getByRole('heading', { level: 2, name: 'Theo ngày' }).parentElement!;
   const today = within(list)
     .getByRole('heading', { level: 3, name: 'Thứ Tư, 17/6' })
@@ -120,6 +123,7 @@ test('FR-CYC-05 hai chu kỳ chạy song song: Tuần gộp việc, ghi rõ chu 
   const second = await item('c2-wt');
   expect(within(first).getByText(/Mẫu: Chu kỳ 12 tuần/)).toBeInTheDocument();
   expect(within(second).getByText(/Chu kỳ hai/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /^Thứ Tư/ }));
   expect(screen.getByText('14:00–15:00').closest('li')).toHaveTextContent('Chu kỳ hai');
   const select = screen.getByRole('combobox', { name: 'Chu kỳ' });
   const before = screen.getByRole('group', { name: 'Điểm tuần' }).textContent;

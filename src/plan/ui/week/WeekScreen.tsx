@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { t } from '../../../core/i18n/i18n';
+import { lang, t } from '../../../core/i18n/i18n';
 import { navigate, route } from '../../../core/ui/router';
 import { addDays, type Ymd } from '../../../core/util/date';
 import type { WeekTask } from '../../model/types';
@@ -21,7 +21,7 @@ import { WeekTaskItem } from './WeekTaskItem';
 import { BlocksSection } from './Blocks';
 import { WeekTimeline } from '../timeline/WeekTimeline';
 import { WeekCalendar } from './WeekCalendar';
-import { useSelectedDay, WeekDayStrip } from './WeekDays';
+import { selectedDay, WeekDayStrip } from './WeekDays';
 
 function Link({ to, children }: { to: string; children: string }) {
   return (
@@ -43,7 +43,7 @@ export const weekLabel = (week: number): string =>
   week === REVIEW_WEEK ? t('plan.week.reviewWeek') : t('plan.week.weekOf', { week });
 
 const fmt = (d: Ymd, opts: Intl.DateTimeFormatOptions): string =>
-  new Date(d + 'T12:00:00').toLocaleDateString(document.documentElement.lang, opts);
+  new Date(d + 'T12:00:00').toLocaleDateString(lang.value, opts);
 
 /** Đầu màn: chọn chu kỳ, đi tuần trước / sau, điểm tuần của chu kỳ chọn. */
 function WeekHeader({ ref_ }: { ref_: WeekRef }) {
@@ -111,8 +111,8 @@ function ListView({
   const shown = new Set(cycles.map((c) => c.id));
   const idx = planIndex(ctx.store);
   const names = settings(ctx).groupNames;
-  const { date } = useSelectedDay(ref_);
-  const items = dayAgenda(ctx, date).filter((a) => !a.cycle || shown.has(a.cycle.id));
+  const { date } = selectedDay(ref_);
+  const items = (date ? dayAgenda(ctx, date) : []).filter((a) => !a.cycle || shown.has(a.cycle.id));
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -127,38 +127,40 @@ function ListView({
 
   return (
     <>
-      <section class="card">
-        <h2>{t('plan.week.byDay')}</h2>
-        <ul class="week-days plain">
-          <li class="week-day">
-            <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
-            {items.length === 0 ? (
-              <p class="task-time">{t('plan.week.noDayTasks')}</p>
-            ) : (
-              <GroupFrames
-                items={items}
-                names={names}
-                level={4}
-                render={({ task, cycle }) => {
-                  const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-                  return (
-                    <li key={task.id} class="task-row">
-                      <span class="task-time">
-                        {task.start}–{task.end}
-                      </span>
-                      <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                        {dayTaskName(task, wt)}
-                      </button>
-                      {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
-                    </li>
-                  );
-                }}
-              />
-            )}
-          </li>
-        </ul>
-        <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
-      </section>
+      {date ? (
+        <section class="card">
+          <h2>{t('plan.week.byDay')}</h2>
+          <ul class="week-days plain">
+            <li class="week-day">
+              <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+              {items.length === 0 ? (
+                <p class="task-time">{t('plan.week.noDayTasks')}</p>
+              ) : (
+                <GroupFrames
+                  items={items}
+                  names={names}
+                  level={4}
+                  render={({ task, cycle }) => {
+                    const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
+                    return (
+                      <li key={task.id} class="task-row">
+                        <span class="task-time">
+                          {task.start}–{task.end}
+                        </span>
+                        <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                          {dayTaskName(task, wt)}
+                        </button>
+                        {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
+                      </li>
+                    );
+                  }}
+                />
+              )}
+            </li>
+          </ul>
+          <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
+        </section>
+      ) : null}
       <section class="card">
         <h2>{t('plan.week.weekTasks')}</h2>
         {weekTasks.length === 0 ? (
@@ -243,6 +245,9 @@ export function WeekScreen() {
       <section class="card">
         <WeekHeader ref_={ref_} />
         <WeekDayStrip ref_={ref_} />
+        {view === 'list' && selectedDay(ref_).date === null ? (
+          <p class="task-time">{t('plan.week.tapDay')}</p>
+        ) : null}
         {undo ? (
           <div class="field-row" role="status">
             <span>{t('plan.week.deleted', { name: undo.name, count: undo.count })}</span>

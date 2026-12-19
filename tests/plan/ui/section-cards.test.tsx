@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { render, screen, within } from '@testing-library/preact';
+import userEvent from '@testing-library/user-event';
+import { resetWeekDay } from '../../../src/plan/ui/week/WeekDays';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
@@ -10,6 +12,7 @@ import { memoryServices } from '../../helpers/plan-app';
 const now = () => new Date(2026, 5, 17, 9, 30);
 
 beforeEach(() => {
+  resetWeekDay();
   lang.value = 'vi';
   location.hash = '#/plan/today';
   navigate('/plan/today');
@@ -44,17 +47,22 @@ test('Hôm nay: bốn thẻ (đầu ngày, sơ đồ, việc, liên kết nhanh)
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });
 
-test('Tuần: năm thẻ (đầu tuần, sơ đồ tuần, theo ngày, việc tuần, khối giờ)', async () => {
+test('Tuần: bốn thẻ mặc định (đầu tuần, sơ đồ tuần, việc tuần, khối giờ); chạm một ngày thêm thẻ Theo ngày', async () => {
   await open('/plan/week');
   const h1 = await screen.findByRole('heading', { name: /^Tuần/, level: 1 });
   const root = h1.closest('section.week') as HTMLElement;
   const list = cards(root);
-  expect(list).toHaveLength(5);
+  expect(list).toHaveLength(4);
   expect(within(list[0]).getByRole('heading', { level: 1 })).toBeInTheDocument();
   expect(within(list[1]).getByText('Sơ đồ tuần')).toBeInTheDocument();
-  expect(within(list[2]).getByRole('heading', { level: 2, name: 'Theo ngày' })).toBeInTheDocument();
-  expect(within(list[3]).getByRole('heading', { level: 2, name: 'Việc tuần' })).toBeInTheDocument();
-  expect(within(list[4]).getByRole('heading', { level: 2, name: 'Khối giờ' })).toBeInTheDocument();
+  expect(within(list[2]).getByRole('heading', { level: 2, name: 'Việc tuần' })).toBeInTheDocument();
+  expect(within(list[3]).getByRole('heading', { level: 2, name: 'Khối giờ' })).toBeInTheDocument();
+  await userEvent.click(within(list[0]).getByRole('button', { name: /^Thứ Tư/ }));
+  const open5 = cards(root);
+  expect(open5).toHaveLength(5);
+  expect(
+    within(open5[2]).getByRole('heading', { level: 2, name: 'Theo ngày' }),
+  ).toBeInTheDocument();
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });

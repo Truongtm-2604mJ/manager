@@ -71,6 +71,7 @@ export const en: Messages = {
       nextDay: 'Next day',
       byDay: 'By day',
       daysCaption: 'Score for each day of the week',
+      tapDay: 'Tap a day to see its tasks.',
       openDay: 'Open this day ›',
       noDayTasks: 'No day tasks.',
       weekTasks: 'Week tasks',
