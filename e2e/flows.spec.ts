@@ -796,7 +796,19 @@ test('NFR-USE-03 360 px: cả năm thẻ nằm gọn trong màn hình, không c�
       360,
     );
   }
+  // Dải 7 ngày: chọn một ngày để hiện bảng ngày (có ＋ việc ngày); thẻ việc tuần cũng có ＋ việc ngày.
   await page.goto('/#/plan/week');
+  await page.locator('.week-strip button').nth(2).click();
+  await expect(page.getByRole('button', { name: 'Thêm việc ngày', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Thêm việc ngày cho / }).first()).toBeVisible();
+  const over = await page.evaluate(() => ({
+    doc: document.documentElement.scrollWidth,
+    heads: [...document.querySelectorAll('.task-head, .day-panel-head')].filter(
+      (e) => e.scrollWidth > e.clientWidth,
+    ).length,
+  }));
+  expect(over.doc).toBeLessThanOrEqual(360);
+  expect(over.heads).toBe(0);
   const ws = await page
     .locator('.time-range')
     .first()

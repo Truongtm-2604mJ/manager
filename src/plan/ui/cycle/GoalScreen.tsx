@@ -14,6 +14,7 @@ import {
 import { progressIndex } from '../../service/progress';
 import { ChainNav } from '../ChainNav';
 import { IconButton, Link, NoticeView, useRun } from '../common';
+import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
 import { ProgressTag } from '../ProgressTag';
 import { CascadeDelete } from './CascadeDelete';
@@ -187,6 +188,7 @@ export function GoalScreen({ id }: { id: string }) {
 
   const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
   const readOnly = cycle ? isReadOnly(cycle) : false;
+  const canAdd = cycle ? canAddInCycle(cycle) : true;
   const names = settings(ctx).groupNames;
   const parent = goal.longGoalId
     ? ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
@@ -291,7 +293,7 @@ export function GoalScreen({ id }: { id: string }) {
             ))}
           </ul>
         )}
-        {readOnly ? null : addingTactic ? (
+        {!canAdd ? null : addingTactic ? (
           <TacticForm
             defaultGoalId={id}
             onSaved={(saved) => {

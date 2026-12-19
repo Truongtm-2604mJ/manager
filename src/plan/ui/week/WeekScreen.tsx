@@ -12,7 +12,7 @@ import { REVIEW_WEEK } from '../../service/cycle';
 import { planIndex } from '../../service/index';
 import { progressIndex } from '../../service/progress';
 import { weekScore } from '../../service/score';
-import { canAddDayTask } from '../add-rules';
+import { canAddDayTask, canAddWeekTask } from '../add-rules';
 import { IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
 import { ScoreBar } from '../ScoreBar';
@@ -193,8 +193,10 @@ function ListView({
   const today = useToday(ctx.now);
   const [adding, setAdding] = useState(false);
   const week = ref_.week;
-  const canAddWeek =
-    week !== REVIEW_WEEK && !(cycles.find((c) => c.id === ref_.cycleId)?.closedAt != null);
+  const canAddWeek = canAddWeekTask(
+    cycles.find((c) => c.id === ref_.cycleId),
+    week,
+  );
   // Ngày mặc định cho việc ngày mới: ngày đang chọn, không thì hôm nay nếu thuộc tuần, không thì ngày đầu tuần.
   const chosenDate = selectedDay(ref_).date;
   const defaultDate: Ymd =

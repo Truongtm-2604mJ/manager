@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
-import type { DayTask, Tactic, WeekTask } from '../../../src/plan/model/types';
+import type { Cycle, DayTask, Goal, Tactic, WeekTask } from '../../../src/plan/model/types';
+import { createCycle } from '../../../src/plan/service/cycle';
 import { saveWeekTasks } from '../../../src/plan/service/week';
 import { loadSampleData } from '../../../src/plan/service/sample';
 import { WeekTaskForm } from '../../../src/plan/ui/week/WeekTaskForm';
@@ -187,13 +188,50 @@ test('FR-ADD-04 Hôm nay: ＋ Thêm việc ngày mở TaskForm cho hôm nay', as
 
 test('FR-ADD-05 tuần 13: không có ＋ Thêm việc tuần và ＋ Thêm việc ngày', async () => {
   await open('/plan/week/demo-cycle/13');
-  expect((await screen.findAllByText('Tuần 13 · Tổng kết')).length).toBeGreaterThan(0);
+  const head = await screen.findByRole('heading', { level: 1 });
+  expect(within(head).getByText('Tuần 13 · Tổng kết')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Thêm việc tuần' })).toBeNull();
   expect(screen.queryByRole('button', { name: /^Thêm việc ngày/ })).toBeNull();
 });
 
 test('FR-ADD-05 ngày ngoài chu kỳ: Hôm nay không có ＋ Thêm việc ngày', async () => {
   await open('/plan/today/2027-06-17');
-  expect((await screen.findAllByText(/Ngoài chu kỳ/)).length).toBeGreaterThan(0);
+  const head = await screen.findByRole('heading', { level: 1 });
+  expect(within(head.closest('section')!).getByText(/Ngoài chu kỳ/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Thêm việc ngày' })).toBeNull();
+});
+
+test('FR-ADD-05 chu kỳ đã đóng: không có ＋ nhiệm vụ (chu kỳ, mục tiêu) và ＋ việc tuần', async () => {
+  const { ctx } = await open('/plan/cycle/demo-cycle');
+  const cycle = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
+  await ctx.store.put<Cycle>('cycles', { ...cycle, closedAt: '2026-06-16T00:00:00.000Z' });
+  const page = await screen.findByRole('heading', { level: 1, name: cycle.name });
+  expect(
+    within(page.closest('section')!.parentElement!).queryByRole('button', {
+      name: /^Thêm nhiệm vụ cho/,
+    }),
+  ).toBeNull();
+  navigate('/plan/goal/demo-goal-1');
+  await screen.findByRole('heading', { level: 1, name: GOAL });
+  expect(screen.queryByRole('button', { name: /^Thêm nhiệm vụ cho/ })).toBeNull();
+  navigate('/plan/week/demo-cycle/3');
+  await screen.findByRole('heading', { level: 2, name: 'Việc tuần' });
+  expect(screen.queryByRole('button', { name: 'Thêm việc tuần' })).toBeNull();
+});
+
+test('FR-ADD-05 chu kỳ sắp tới: vẫn có ＋ nhiệm vụ để lên kế hoạch trước', async () => {
+  const { ctx } = await open('/plan/today');
+  const cycle = await createCycle(ctx, { name: 'Chu kỳ tới', start: '2027-03-01' });
+  const demo = ctx.store.get<Goal>('goals', 'demo-goal-1')!;
+  await ctx.store.put<Goal>('goals', {
+    ...demo,
+    id: 'up-goal',
+    cycleId: cycle.id,
+    name: 'Mục tiêu tới',
+  });
+  navigate(`/plan/cycle/${cycle.id}`);
+  await screen.findByRole('heading', { level: 1, name: 'Chu kỳ tới' });
+  expect(
+    await screen.findByRole('button', { name: 'Thêm nhiệm vụ cho Mục tiêu tới' }),
+  ).toBeInTheDocument();
 });

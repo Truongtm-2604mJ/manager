@@ -19,6 +19,7 @@ import { progressIndex } from '../../service/progress';
 import { cycleReviewAvailable } from '../../service/review';
 import { GROUPS } from '../../service/score';
 import { IconButton, Link, NoticeView, useRun } from '../common';
+import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
 import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
@@ -221,6 +222,7 @@ export function CycleScreen({ id }: { id: string }) {
 
   const s = settings(ctx);
   const readOnly = isReadOnly(cycle);
+  const canAdd = canAddInCycle(cycle);
   const status = cycleStatus(cycle, today, false);
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
   const prog = progressIndex(ctx);
@@ -315,7 +317,7 @@ export function CycleScreen({ id }: { id: string }) {
             <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
               <div class="heading-row group-head">
                 <h3>{s.groupNames[g]}</h3>
-                {readOnly || adding === g ? null : (
+                {!canAdd || adding === g ? null : (
                   <IconButton
                     icon="＋"
                     tone="add"
@@ -332,7 +334,7 @@ export function CycleScreen({ id }: { id: string }) {
                     <li key={x.id}>
                       <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>{' '}
                       <ProgressTag progress={prog.of('goals', x.id)} />
-                      {readOnly || addingTactic === x.id ? null : (
+                      {!canAdd || addingTactic === x.id ? null : (
                         <IconButton
                           icon="＋"
                           tone="add"
@@ -340,7 +342,7 @@ export function CycleScreen({ id }: { id: string }) {
                           onClick={() => setAddingTactic(x.id)}
                         />
                       )}
-                      {readOnly || addingTactic !== x.id ? null : (
+                      {!canAdd || addingTactic !== x.id ? null : (
                         <TacticForm
                           defaultGoalId={x.id}
                           onSaved={(saved) => {
@@ -354,7 +356,7 @@ export function CycleScreen({ id }: { id: string }) {
                   ))}
                 </ul>
               )}
-              {readOnly ? null : adding === g ? (
+              {!canAdd ? null : adding === g ? (
                 <GoalForm
                   cycleId={id}
                   group={g}
