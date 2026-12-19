@@ -69,7 +69,6 @@ export const en: Messages = {
       viewCalendar: 'Calendar',
       prevDay: 'Previous day',
       nextDay: 'Next day',
-      byDay: 'By day',
       daysCaption: 'Score for each day of the week',
       tapDay: 'Tap a day to see its tasks.',
       openDay: 'Open this day ›',

@@ -47,7 +47,7 @@ test('Hôm nay: bốn thẻ (đầu ngày, sơ đồ, việc, liên kết nhanh)
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });
 
-test('Tuần: bốn thẻ mặc định (đầu tuần, sơ đồ tuần, việc tuần, khối giờ); chạm một ngày thêm thẻ Theo ngày', async () => {
+test('Tuần: bốn thẻ (đầu tuần, sơ đồ tuần, việc tuần, khối giờ); bảng ngày mở trong thẻ đầu tuần', async () => {
   await open('/plan/week');
   const h1 = await screen.findByRole('heading', { name: /^Tuần/, level: 1 });
   const root = h1.closest('section.week') as HTMLElement;
@@ -57,11 +57,12 @@ test('Tuần: bốn thẻ mặc định (đầu tuần, sơ đồ tuần, việc
   expect(within(list[1]).getByText('Sơ đồ tuần')).toBeInTheDocument();
   expect(within(list[2]).getByRole('heading', { level: 2, name: 'Việc tuần' })).toBeInTheDocument();
   expect(within(list[3]).getByRole('heading', { level: 2, name: 'Khối giờ' })).toBeInTheDocument();
+  expect(list[0].querySelectorAll('.day-panel')).toHaveLength(0);
   await userEvent.click(within(list[0]).getByRole('button', { name: /^Thứ Tư/ }));
-  const open5 = cards(root);
-  expect(open5).toHaveLength(5);
+  expect(cards(root)).toHaveLength(4);
+  expect(list[0].querySelectorAll('.day-panel')).toHaveLength(1);
   expect(
-    within(open5[2]).getByRole('heading', { level: 2, name: 'Theo ngày' }),
+    within(list[0]).getByRole('heading', { level: 3, name: 'Thứ Tư, 17/6' }),
   ).toBeInTheDocument();
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
   expect(root.querySelectorAll('.paper')).toHaveLength(0);

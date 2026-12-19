@@ -38,12 +38,12 @@ async function open(path = '/plan/week') {
 
 const strip = () => screen.getByRole('group', { name: 'Điểm từng ngày trong tuần' });
 const cell = (name: RegExp) => within(strip()).getByRole('button', { name });
-const listRegion = () =>
-  screen.getByRole('heading', { level: 2, name: 'Theo ngày' }).parentElement!;
+const dayPanel = () => strip().closest('section')!.querySelector<HTMLElement>('.day-panel');
+const listRegion = () => dayPanel()!;
 
-const dayHeading = () => screen.queryByRole('heading', { level: 2, name: 'Theo ngày' });
+const dayHeading = dayPanel;
 
-test('FR-WEEK-05 dải 7 ngày: 7 ô nút, mặc định không chọn ngày nào, không có thẻ Theo ngày, có gợi ý', async () => {
+test('FR-WEEK-05 dải 7 ngày: 7 ô nút, mặc định không chọn ngày nào, chưa có bảng ngày, có gợi ý', async () => {
   await open();
   const cells = within(strip()).getAllByRole('button');
   expect(cells).toHaveLength(7);
@@ -54,7 +54,7 @@ test('FR-WEEK-05 dải 7 ngày: 7 ô nút, mặc định không chọn ngày nà
   ).toBeInTheDocument();
 });
 
-test('FR-WEEK-05 chạm ô hôm nay: thẻ Theo ngày hiện, gợi ý ẩn, danh sách chỉ có ngày đó', async () => {
+test('FR-WEEK-05 chạm ô hôm nay: bảng ngày hiện ngay trong thẻ đầu tuần, gợi ý ẩn, danh sách chỉ có ngày đó', async () => {
   await open();
   await userEvent.click(cell(/^Thứ Tư/));
   expect(cell(/^Thứ Tư/)).toHaveAttribute('aria-pressed', 'true');
@@ -65,10 +65,11 @@ test('FR-WEEK-05 chạm ô hôm nay: thẻ Theo ngày hiện, gợi ý ẩn, dan
   expect(list.queryByText('13:00–14:00')).toBeNull();
 });
 
-test('FR-WEEK-05 chạm lại ô đang chọn thì đóng thẻ và gợi ý quay lại', async () => {
+test('FR-WEEK-05 chạm lại ô đang chọn thì đóng bảng và gợi ý quay lại', async () => {
   await open();
   await userEvent.click(cell(/^Thứ Năm/));
   expect(dayHeading()).not.toBeNull();
+  expect(screen.queryByRole('heading', { level: 2, name: 'Theo ngày' })).toBeNull();
   await userEvent.click(cell(/^Thứ Năm/));
   expect(cell(/^Thứ Năm/)).toHaveAttribute('aria-pressed', 'false');
   expect(dayHeading()).toBeNull();
@@ -109,7 +110,7 @@ test('FR-WEEK-05 sang tuần trước vẫn giữ ngày đã chọn', async () =
   ).toBeInTheDocument();
 });
 
-test('FR-WEEK-05 đổi tuần khi chưa chọn ngày thì thẻ vẫn đóng', async () => {
+test('FR-WEEK-05 đổi tuần khi chưa chọn ngày thì bảng vẫn đóng', async () => {
   await open();
   await userEvent.click(screen.getByRole('button', { name: 'Tuần trước' }));
   await screen.findByText(/Tuần 2\/12/);

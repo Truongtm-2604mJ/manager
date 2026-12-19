@@ -1495,3 +1495,14 @@ button.ib[aria-pressed='true'] {
   align-items: center;
   z-index: 20;
 }
+
+/* Bảng ngày mở ngay dưới dải 7 ngày, trong cùng thẻ. */
+.day-panel {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.day-panel h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}

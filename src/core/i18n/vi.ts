@@ -67,7 +67,6 @@ export const vi = {
       viewCalendar: 'Lịch',
       prevDay: 'Ngày trước',
       nextDay: 'Ngày sau',
-      byDay: 'Theo ngày',
       daysCaption: 'Điểm từng ngày trong tuần',
       tapDay: 'Chạm một ngày để xem việc của ngày đó.',
       openDay: 'Mở ngày này ›',

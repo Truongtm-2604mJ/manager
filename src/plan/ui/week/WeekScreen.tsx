@@ -95,7 +95,47 @@ function WeekHeader({ ref_ }: { ref_: WeekRef }) {
   );
 }
 
-/** Danh sách theo ngày (việc ngày) rồi việc tuần kèm các bước (FR-WEEK-05, FR-WEEK-03). */
+/** Bảng ngày được chọn, mở ngay dưới dải 7 ngày: việc của ngày đó theo nhóm và liên kết sang Hôm nay. */
+function DayPanel({ ref_, date }: { ref_: WeekRef; date: Ymd }) {
+  const { ctx } = usePlan();
+  const [open, setOpen] = useState<string | null>(null);
+  const several = ref_.cycles.length > 1;
+  const shown = new Set(ref_.cycles.map((c) => c.id));
+  const names = settings(ctx).groupNames;
+  const items = dayAgenda(ctx, date).filter((a) => !a.cycle || shown.has(a.cycle.id));
+  return (
+    <div class="day-panel">
+      <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
+      {items.length === 0 ? (
+        <p class="task-time">{t('plan.week.noDayTasks')}</p>
+      ) : (
+        <GroupFrames
+          items={items}
+          names={names}
+          level={4}
+          render={({ task, cycle }) => {
+            const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
+            return (
+              <li key={task.id} class="task-row">
+                <span class="task-time">
+                  {task.start}–{task.end}
+                </span>
+                <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
+                  {dayTaskName(task, wt)}
+                </button>
+                {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
+              </li>
+            );
+          }}
+        />
+      )}
+      <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
+      {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
+    </div>
+  );
+}
+
+/** Danh sách việc tuần kèm các bước (FR-WEEK-05, FR-WEEK-03). */
 function ListView({
   ref_,
   onDeleted,
@@ -104,15 +144,10 @@ function ListView({
   onDeleted(wt: WeekTask, counts: Record<string, number>): void;
 }) {
   const { ctx } = usePlan();
-  const [open, setOpen] = useState<string | null>(null);
   const { cycles, start } = ref_;
   const from = start as Ymd;
   const several = cycles.length > 1;
-  const shown = new Set(cycles.map((c) => c.id));
   const idx = planIndex(ctx.store);
-  const names = settings(ctx).groupNames;
-  const { date } = selectedDay(ref_);
-  const items = (date ? dayAgenda(ctx, date) : []).filter((a) => !a.cycle || shown.has(a.cycle.id));
 
   const weekTasks = ctx.store
     .all<WeekTask>('weekTasks')
@@ -127,40 +162,6 @@ function ListView({
 
   return (
     <>
-      {date ? (
-        <section class="card">
-          <h2>{t('plan.week.byDay')}</h2>
-          <ul class="week-days plain">
-            <li class="week-day">
-              <h3>{fmt(date, { weekday: 'long', day: 'numeric', month: 'numeric' })}</h3>
-              {items.length === 0 ? (
-                <p class="task-time">{t('plan.week.noDayTasks')}</p>
-              ) : (
-                <GroupFrames
-                  items={items}
-                  names={names}
-                  level={4}
-                  render={({ task, cycle }) => {
-                    const wt = ctx.store.get<WeekTask>('weekTasks', task.weekTaskId);
-                    return (
-                      <li key={task.id} class="task-row">
-                        <span class="task-time">
-                          {task.start}–{task.end}
-                        </span>
-                        <button type="button" class="task-name" onClick={() => setOpen(task.id)}>
-                          {dayTaskName(task, wt)}
-                        </button>
-                        {several && cycle ? <span class="task-group">{cycle.name}</span> : null}
-                      </li>
-                    );
-                  }}
-                />
-              )}
-            </li>
-          </ul>
-          <Link to={`/plan/today/${date}`}>{t('plan.week.openDay')}</Link>
-        </section>
-      ) : null}
       <section class="card">
         <h2>{t('plan.week.weekTasks')}</h2>
         {weekTasks.length === 0 ? (
@@ -178,7 +179,6 @@ function ListView({
           </ul>
         )}
       </section>
-      {open ? <TaskSheet id={open} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
@@ -245,8 +245,12 @@ export function WeekScreen() {
       <section class="card">
         <WeekHeader ref_={ref_} />
         <WeekDayStrip ref_={ref_} />
-        {view === 'list' && selectedDay(ref_).date === null ? (
-          <p class="task-time">{t('plan.week.tapDay')}</p>
+        {view === 'list' ? (
+          selectedDay(ref_).date === null ? (
+            <p class="task-time">{t('plan.week.tapDay')}</p>
+          ) : (
+            <DayPanel ref_={ref_} date={selectedDay(ref_).date!} />
+          )
         ) : null}
         {undo ? (
           <div class="field-row" role="status">
