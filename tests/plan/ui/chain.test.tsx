@@ -24,8 +24,8 @@ async function mount(table: Parameters<typeof ChainNav>[0]['table'], id: string)
   await loadSampleData(services.ctx);
   await services.ctx.store.put<LongGoal>('longGoals', {
     id: 'demo-lg-parent',
-    group: 'work',
-    milestoneId: 'demo-ms-3',
+    areaId: 'ar-su-nghiep',
+    milestoneId: 'ms-5-nam',
     name: 'Mẫu: Cha',
     why: '',
     status: 'active',

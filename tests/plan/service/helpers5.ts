@@ -3,6 +3,7 @@ import { memoryAdapter } from '../../../src/core/storage/memory';
 import type { Group, Priority, Tactic, WeekTask } from '../../../src/plan/model/types';
 import type { PlanCtx } from '../../../src/plan/service/context';
 import { saveGoal } from '../../../src/plan/service/goal';
+import { addMilestone } from '../../../src/plan/service/life';
 import { saveTactic, type TacticInput } from '../../../src/plan/service/tactic';
 import { saveWeekTasks } from '../../../src/plan/service/week';
 import { openPlanStore, PLAN_DB_STORES } from '../../../src/plan/store';
@@ -51,3 +52,9 @@ export const code = async (p: Promise<unknown>) => {
   }
   throw new Error('không ném lỗi');
 };
+
+/** Kho mới có sẵn mốc 1, 3, 5 năm; thêm "10 năm" và "Cả đời" để thử cha con nhiều tầng. */
+export async function addLongMilestones(ctx: PlanCtx): Promise<void> {
+  await addMilestone(ctx, { name: '10 năm', years: 10 });
+  await addMilestone(ctx, { name: 'Cả đời', years: null });
+}

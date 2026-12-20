@@ -112,25 +112,25 @@ test('Việc ngày: dòng không còn ✏️ 🗑, tên mở sửa, xóa nằm t
   expect(add.textContent?.startsWith('＋')).toBe(true);
 });
 
-test('Cuộc sống: nút Sửa lĩnh vực/mốc là biểu tượng có aria-pressed, xóa là 🗑, thêm có ＋', async () => {
+test('Cuộc sống: nút Sửa mặt/mốc là biểu tượng có aria-pressed, xóa là 🗑, thêm có ＋', async () => {
   await open('/plan/life');
-  const areas = await screen.findByRole('region', { name: 'Lĩnh vực' });
-  const toggle = within(areas).getByRole('button', { name: 'Sửa Lĩnh vực' });
+  const areas = await screen.findByRole('region', { name: 'Mặt cuộc sống' });
+  const toggle = within(areas).getByRole('button', { name: 'Sửa Mặt cuộc sống' });
   expect(toggle).toHaveClass('ib');
   expect(toggle).toHaveTextContent(/^✏️$/);
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await userEvent.click(toggle);
-  const done = within(areas).getByRole('button', { name: 'Xong Lĩnh vực' });
+  const done = within(areas).getByRole('button', { name: 'Xong Mặt cuộc sống' });
   expect(done).toHaveAttribute('aria-pressed', 'true');
-  expect(done).toHaveAttribute('title', 'Xong Lĩnh vực');
-  const del = within(areas).getAllByRole('button', { name: /^Xóa lĩnh vực / })[0];
+  expect(done).toHaveAttribute('title', 'Xong Mặt cuộc sống');
+  const del = within(areas).getAllByRole('button', { name: /^Xóa mặt / })[0];
   expect(del).toHaveClass('ib', 'danger');
   expect(del).toHaveTextContent(/^🗑$/);
   await userEvent.click(del);
   expect(within(areas).getByRole('button', { name: 'Xác nhận xóa' })).toHaveTextContent(
     'Xác nhận xóa',
   );
-  const addArea = within(areas).getAllByRole('button', { name: 'Thêm lĩnh vực' })[0];
+  const addArea = within(areas).getAllByRole('button', { name: 'Thêm mặt' })[0];
   expect(addArea.textContent?.startsWith('＋')).toBe(true);
 
   const ms = screen.getByRole('region', { name: 'Mốc' });

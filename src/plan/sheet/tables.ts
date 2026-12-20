@@ -1,9 +1,10 @@
 // Các trang sửa được của Sheet Kế hoạch v2: nguồn duy nhất cho app (đồng bộ) và Apps Script (`npm run build:gas`).
-// Thứ tự cha → con. Người dùng không thấy Mã (cột đầu bị script ẩn): mọi cha đều được chọn theo tên, trong phạm vi.
+// Thứ tự cha → con (mốc và mặt trước kế hoạch dài hạn, kế hoạch dài hạn trước mục tiêu 12 tuần). Người dùng không thấy Mã (cột đầu bị script ẩn): mọi cha đều được chọn theo tên, trong phạm vi.
 // `ref.scope` là tiêu đề các cột có ở cả bảng con lẫn bảng cha (Nhóm, Chu kỳ, Mục tiêu…); chữ trong ô phạm vi của dòng con
 // phải khớp ô cùng tiêu đề của cha. Phạm vi nằm ở cột thật của con (Nhóm, Chu kỳ) hoặc ở cột ảo (`virtual`): script ghi từ
 // chuỗi cha, app chỉ đọc để thu hẹp việc tìm, không lưu. Chỗ nào cần tên duy nhất trong phạm vi thì `validate` kiểm.
 import type { ColumnDef, RefLookup, TableDef } from '../../core/sheet/types';
+import { DEFAULT_AREAS, DEFAULT_MILESTONES } from '../model/life-defaults';
 import { PLAN_WEEKS, REVIEW_WEEK } from '../model/weeks';
 
 type Rec = Record<string, unknown>;
@@ -68,12 +69,14 @@ const PARENT = (
   table: string,
   scope: string[] = [],
   required = false,
+  aka: string[] = [],
 ): ColumnDef => ({
   header,
   field,
   type: 'text',
   required,
   ref: { table, by: 'name', ...(scope.length ? { scope } : {}) },
+  ...(aka.length ? { aka } : {}),
 });
 
 /** Cột ảo: script ghi từ chuỗi cha để người dùng thấy và chọn phạm vi; không lưu. */
@@ -162,19 +165,6 @@ const sameId =
 
 // ---- Các bảng ----
 
-export const VISIONS: TableDef = {
-  key: 'visions',
-  sheet: 'Tầm nhìn',
-  prefix: 'vs',
-  nameField: 'group',
-  cols: [GROUP, { header: 'Tầm nhìn', field: 'text', type: 'longtext' }],
-  sort: by('group'),
-  validate: (rec, ctx) =>
-    unique('visions', 'group', 'Nhóm')(rec, ctx)
-      ? 'Mỗi nhóm chỉ có một tầm nhìn; nhóm này đã có'
-      : null,
-};
-
 export const MILESTONES: TableDef = {
   key: 'milestones',
   sheet: 'Mốc',
@@ -187,28 +177,54 @@ export const MILESTONES: TableDef = {
   ],
   sort: by('order', 'years', 'name'),
   validate: unique('milestones', 'name', 'Tên mốc'),
+  // Mốc có sẵn của bản cài mới: còn nguyên và chưa kế hoạch nào dùng thì Sheet đã có dòng khác sẽ thay nó.
+  untouchedSeed: (rec, local) => {
+    const d = DEFAULT_MILESTONES.find((m) => m.id === rec.id);
+    return (
+      !!d &&
+      rec.name === d.name &&
+      rec.years === d.years &&
+      !(local.longGoals ?? []).some((g) => (g as unknown as Rec).milestoneId === d.id)
+    );
+  },
 };
 
 export const AREAS: TableDef = {
   key: 'areas',
-  sheet: 'Lĩnh vực',
+  sheet: 'Mặt cuộc sống',
   prefix: 'ar',
   nameField: 'name',
+  // Trang thay cho `Lĩnh vực` và `Tầm nhìn` (không đọc, không ghi nữa): script cũ không có trang này thì dừng đồng bộ.
+  must: true,
   cols: [
-    GROUP,
-    { header: 'Tên lĩnh vực', field: 'name', type: 'text', required: true, maxLength: 80 },
+    { header: 'Tên mặt', field: 'name', type: 'text', required: true, maxLength: 80 },
+    { header: 'Mong muốn', field: 'vision', type: 'longtext' },
+    { header: 'STT', field: 'order', type: 'int' },
   ],
-  sort: by('group', 'name'),
-  validate: unique('areas', 'name', 'Tên lĩnh vực', ['group']),
+  sort: by('order', 'name'),
+  validate: unique('areas', 'name', 'Tên mặt'),
+  // Mặt có sẵn của bản cài mới: chưa đổi tên, chưa viết mong muốn, chưa kế hoạch hay mục tiêu 12 tuần nào gắn vào.
+  untouchedSeed: (rec, local) => {
+    const d = DEFAULT_AREAS.find((a) => a.id === rec.id);
+    return (
+      !!d &&
+      rec.name === d.name &&
+      String(rec.vision ?? '').trim() === '' &&
+      ![...(local.longGoals ?? []), ...(local.goals ?? [])].some(
+        (g) => (g as unknown as Rec).areaId === d.id,
+      )
+    );
+  },
 };
 
 export const LONG_GOALS: TableDef = {
   key: 'longGoals',
-  sheet: 'Mục tiêu dài hạn',
+  sheet: 'Kế hoạch dài hạn',
   prefix: 'lg',
   nameField: 'name',
+  must: true,
   cols: [
-    GROUP,
+    PARENT('Mặt', 'areaId', 'areas', [], true),
     {
       header: 'Mốc',
       field: 'milestoneId',
@@ -216,9 +232,8 @@ export const LONG_GOALS: TableDef = {
       required: true,
       ref: { table: 'milestones', by: 'name' },
     },
-    PARENT('Lĩnh vực', 'areaId', 'areas', ['Nhóm']),
-    PARENT('Mục tiêu cha', 'parentId', 'longGoals', ['Nhóm']),
-    { header: 'Tên mục tiêu', field: 'name', type: 'text', required: true },
+    PARENT('Kế hoạch cha', 'parentId', 'longGoals'),
+    { header: 'Tên kế hoạch', field: 'name', type: 'text', required: true },
     { header: 'Vì sao', field: 'why', type: 'longtext' },
     { header: 'Hạn', field: 'due', type: 'date' },
     {
@@ -233,11 +248,11 @@ export const LONG_GOALS: TableDef = {
       ],
     },
   ],
-  sort: by('group', 'name'),
+  sort: by('areaId', 'name'),
   validate: all(
     (rec) =>
-      rec.parentId && rec.parentId === rec.id ? 'Mục tiêu không làm cha của chính nó' : null,
-    unique('longGoals', 'name', 'Tên mục tiêu', ['group']),
+      rec.parentId && rec.parentId === rec.id ? 'Kế hoạch không làm cha của chính nó' : null,
+    unique('longGoals', 'name', 'Tên kế hoạch'),
   ),
 };
 
@@ -278,8 +293,8 @@ export const GOALS: TableDef = {
   cols: [
     CYCLE_REF,
     GROUP,
-    PARENT('Mục tiêu dài hạn', 'longGoalId', 'longGoals', ['Nhóm']),
-    PARENT('Lĩnh vực', 'areaId', 'areas', ['Nhóm']),
+    PARENT('Kế hoạch dài hạn', 'longGoalId', 'longGoals', [], false, ['Mục tiêu dài hạn']),
+    PARENT('Mặt', 'areaId', 'areas', [], false, ['Lĩnh vực']),
     { header: 'Tên mục tiêu', field: 'name', type: 'text', required: true },
     { header: 'Vì sao', field: 'why', type: 'longtext' },
     { header: 'Chỉ số', field: 'metric', type: 'text' },
@@ -557,7 +572,6 @@ export const DIARY: TableDef = {
 
 /** Thứ tự cha → con (cũng là thứ tự trang trên Sheet). Cài đặt chưa lên Sheet: chỉ có trong bản sao lưu. */
 export const PLAN_TABLES: TableDef[] = [
-  VISIONS,
   MILESTONES,
   AREAS,
   LONG_GOALS,

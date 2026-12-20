@@ -13,14 +13,7 @@ import { saveBlock } from '../../../src/plan/service/block';
 import { saveDayTask } from '../../../src/plan/service/day';
 import { deleteDiary, saveDiary } from '../../../src/plan/service/diary';
 import { saveGoal } from '../../../src/plan/service/goal';
-import {
-  addArea,
-  goalTree,
-  renameArea,
-  renameMilestone,
-  saveLongGoal,
-  seedMilestones,
-} from '../../../src/plan/service/life';
+import { goalTree, renameMilestone, saveArea, saveLongGoal } from '../../../src/plan/service/life';
 import {
   completeCycleReview,
   cycleReviewAvailable,
@@ -32,7 +25,7 @@ import { weekScore } from '../../../src/plan/service/score';
 import { saveTactic } from '../../../src/plan/service/tactic';
 import { saveWeekTasks } from '../../../src/plan/service/week';
 import { saveSettings } from '../../../src/plan/store';
-import { addTactic, addWeekTask, code, setup } from './helpers5';
+import { addLongMilestones, addTactic, addWeekTask, code, setup } from './helpers5';
 
 const trashed = (store: PlanCtx['store'], t: string, id: string) =>
   store.get<BaseRecord>(t, id, { includeTrashed: true })?.deletedAt;
@@ -154,15 +147,17 @@ describe('FR-DATA-02 I2 lưu theo id không hồi sinh bản ghi trong thùng r�
 
   it('cycle, area, milestone, longGoal', async () => {
     const { ctx, store } = await setup();
-    await seedMilestones(ctx);
     const ms = store.all<Milestone>('milestones')[0];
     const ms2 = store.all<Milestone>('milestones')[1];
-    const lg = await saveLongGoal(ctx, { group: 'work', milestoneId: ms.id, name: 'L' });
-    const ar = await addArea(ctx, { group: 'work', name: 'A' });
+    const lg = await saveLongGoal(ctx, { areaId: 'ar-the-chat', milestoneId: ms.id, name: 'L' });
+    const ar = await saveArea(ctx, { name: 'A' });
     const cy = await createCycle(ctx, { name: 'X', start: '2026-06-01' });
     expect(
-      (await code(saveLongGoal(ctx, { id: 'zz', group: 'work', milestoneId: ms.id, name: 'N' })))
-        .code,
+      (
+        await code(
+          saveLongGoal(ctx, { id: 'zz', areaId: 'ar-the-chat', milestoneId: ms.id, name: 'N' }),
+        )
+      ).code,
     ).toBe('record.not_found');
     expect((await code(updateCycle(ctx, 'zz', { name: 'N' }))).code).toBe('record.not_found');
     await store.trash('longGoals', lg.id);
@@ -170,10 +165,13 @@ describe('FR-DATA-02 I2 lưu theo id không hồi sinh bản ghi trong thùng r�
     await store.trash('cycles', cy.id);
     await store.trash('milestones', ms2.id);
     expect(
-      (await code(saveLongGoal(ctx, { id: lg.id, group: 'work', milestoneId: ms.id, name: 'L' })))
-        .code,
+      (
+        await code(
+          saveLongGoal(ctx, { id: lg.id, areaId: 'ar-the-chat', milestoneId: ms.id, name: 'L' }),
+        )
+      ).code,
     ).toBe('record.trashed');
-    expect((await code(renameArea(ctx, ar.id, 'B'))).code).toBe('record.trashed');
+    expect((await code(saveArea(ctx, { id: ar.id, name: 'B' }))).code).toBe('record.trashed');
     expect((await code(updateCycle(ctx, cy.id, { name: 'Y' }))).code).toBe('record.trashed');
     expect((await code(renameMilestone(ctx, ms2.id, 'Q'))).code).toBe('record.trashed');
     expect(store.get('longGoals', lg.id)).toBeUndefined();
@@ -251,79 +249,72 @@ describe('FR-CYC-03 I3 dời ngày bắt đầu cũng dời việc ngày trong t
 describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
   async function mk() {
     const s = await setup();
-    await seedMilestones(s.ctx);
+    await addLongMilestones(s.ctx);
     const ms = s.store.all<Milestone>('milestones');
     const by = (n: string) => ms.find((m) => m.name === n)!.id;
-    const area = await addArea(s.ctx, { group: 'work', name: 'A' });
     const parent = await saveLongGoal(s.ctx, {
-      group: 'work',
+      areaId: 'ar-tai-chinh',
       milestoneId: by('10 năm'),
       name: 'P',
     });
     const child = await saveLongGoal(s.ctx, {
-      group: 'work',
+      areaId: 'ar-the-chat',
       milestoneId: by('3 năm'),
       name: 'C',
-      areaId: area.id,
       parentId: parent.id,
       due: '2030-01-01',
     });
-    return { ...s, by, area, parent, child };
+    return { ...s, by, parent, child };
   }
 
-  it('bỏ trống areaId/parentId/due thì giữ, null thì gỡ', async () => {
-    const { ctx, by, area, parent, child } = await mk();
+  it('bỏ trống parentId/due thì giữ, null thì gỡ; mặt luôn bắt buộc', async () => {
+    const { ctx, by, parent, child } = await mk();
     const kept = await saveLongGoal(ctx, {
       id: child.id,
-      group: 'work',
+      areaId: 'ar-the-chat',
       milestoneId: by('3 năm'),
       name: 'C2',
     });
     expect(kept).toMatchObject({
-      areaId: area.id,
+      areaId: 'ar-the-chat',
       parentId: parent.id,
       due: '2030-01-01',
       name: 'C2',
     });
     const cleared = await saveLongGoal(ctx, {
       id: child.id,
-      group: 'work',
+      areaId: 'ar-the-chat',
       milestoneId: by('3 năm'),
       name: 'C2',
-      areaId: null,
       parentId: null,
       due: null,
     });
-    expect(cleared.areaId).toBeUndefined();
     expect(cleared.parentId).toBeUndefined();
     expect(cleared.due).toBeUndefined();
+    expect(cleared.areaId).toBe('ar-the-chat');
   });
 
-  it('đổi nhóm khi còn cha hoặc con liên kết bị từ chối', async () => {
+  it('đổi mặt khi còn cha và con ở mặt khác vẫn được; đổi mốc làm con không còn ngắn hơn thì bị từ chối', async () => {
     const { ctx, by, parent, child } = await mk();
-    expect(
-      (
-        await code(
-          saveLongGoal(ctx, { id: child.id, group: 'self', milestoneId: by('3 năm'), name: 'C' }),
-        )
-      ).code,
-    ).toBe('plan.longgoal.parent_shorter');
-    expect(
-      (
-        await code(
-          saveLongGoal(ctx, { id: parent.id, group: 'self', milestoneId: by('10 năm'), name: 'P' }),
-        )
-      ).code,
-    ).toBe('plan.longgoal.parent_shorter');
-    // gỡ cha rồi mới đổi nhóm được
-    const free = await saveLongGoal(ctx, {
+    const moved = await saveLongGoal(ctx, {
       id: child.id,
-      group: 'self',
+      areaId: 'ar-su-nghiep',
       milestoneId: by('3 năm'),
       name: 'C',
-      parentId: null,
     });
-    expect(free.group).toBe('self');
+    expect(moved).toMatchObject({ areaId: 'ar-su-nghiep', parentId: parent.id });
+    expect(
+      (
+        await code(
+          saveLongGoal(ctx, {
+            id: parent.id,
+            areaId: 'ar-tai-chinh',
+            milestoneId: by('1 năm'),
+            name: 'P',
+          }),
+        )
+      ).code,
+    ).toBe('plan.longgoal.parent_shorter');
   });
 
   it('cha thừa hưởng đã mất hoặc nằm trong thùng rác thì bỏ liên kết, không ném lỗi', async () => {
@@ -331,7 +322,7 @@ describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
     await store.trash('longGoals', parent.id);
     const r = await saveLongGoal(ctx, {
       id: child.id,
-      group: 'work',
+      areaId: 'ar-the-chat',
       milestoneId: by('3 năm'),
       name: 'C3',
     });
@@ -361,20 +352,19 @@ describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
     expect(goalTree(ctx)[0].goals).toHaveLength(0);
   });
 
-  it('sắp xếp ổn định khi hai mục tiêu cùng mốc "Cả đời" (vô cực)', async () => {
+  it('sắp xếp ổn định khi hai kế hoạch cùng mặt và cùng mốc "Cả đời" (vô cực)', async () => {
     const { ctx, by } = await mk();
-    await saveLongGoal(ctx, { group: 'self', milestoneId: by('Cả đời'), name: 'Z' });
-    await saveLongGoal(ctx, { group: 'self', milestoneId: by('Cả đời'), name: 'A' });
-    expect(goalTree(ctx, 'self').map((n) => n.longGoal.name)).toEqual(['A', 'Z']);
+    await saveLongGoal(ctx, { areaId: 'ar-ca-nhan', milestoneId: by('Cả đời'), name: 'Z' });
+    await saveLongGoal(ctx, { areaId: 'ar-ca-nhan', milestoneId: by('Cả đời'), name: 'A' });
+    expect(goalTree(ctx, 'ar-ca-nhan').map((n) => n.longGoal.name)).toEqual(['A', 'Z']);
   });
 });
 
 describe('FR-GOAL-06 I5 liên kết thừa hưởng đã mất', () => {
   it('đổi tên mục tiêu khi mục tiêu dài hạn đã bị xóa thì bỏ liên kết; id truyền vào thì vẫn kiểm', async () => {
     const { ctx, store } = await setup();
-    await seedMilestones(ctx);
     const ms = store.all<Milestone>('milestones')[0];
-    const lg = await saveLongGoal(ctx, { group: 'work', milestoneId: ms.id, name: 'L' });
+    const lg = await saveLongGoal(ctx, { areaId: 'ar-su-nghiep', milestoneId: ms.id, name: 'L' });
     const { goal } = await saveGoal(ctx, {
       cycleId: 'c1',
       group: 'work',

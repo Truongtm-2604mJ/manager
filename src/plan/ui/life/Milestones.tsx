@@ -6,7 +6,6 @@ import {
   deleteMilestone,
   renameMilestone,
   reorderMilestones,
-  seedMilestones,
 } from '../../service/life';
 import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
@@ -131,7 +130,7 @@ function AddMilestone() {
   );
 }
 
-/** Mốc thời gian: xem, gợi ý khi chưa có; bật "Sửa" để đổi tên, sắp xếp, xóa, thêm (FR-LIFE-02). */
+/** Mốc thời gian: xem; bật "Sửa" để đổi tên, sắp xếp, xóa, thêm (FR-LIFE-02). */
 export function Milestones() {
   const { ctx } = usePlan();
   const { notice, run, busy } = useRun();
@@ -151,21 +150,7 @@ export function Milestones() {
     <section class="card" aria-labelledby="life-milestones">
       <h2 id="life-milestones">{t('plan.life.milestones')}</h2>
       {list.length === 0 ? (
-        <div>
-          <p class="task-time">{t('plan.life.noMilestones')}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                await seedMilestones(ctx);
-                return t('plan.life.seeded');
-              })
-            }
-          >
-            {t('plan.life.seed')}
-          </button>
-        </div>
+        <p class="task-time">{t('plan.life.noMilestones')}</p>
       ) : editing ? (
         <ul class="plain">
           {list.map((m, i) => (

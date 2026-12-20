@@ -17,12 +17,6 @@ export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 /** Mức đánh giá việc ngày (FR-REV-01). */
 export type Percent = 0 | 25 | 50 | 75 | 100;
 
-/** FR-LIFE-01: mỗi nhóm một tầm nhìn. */
-export interface Vision extends BaseRecord {
-  group: Group;
-  text: string;
-}
-
 /** FR-LIFE-02. */
 export interface Milestone extends BaseRecord {
   name: string;
@@ -31,18 +25,19 @@ export interface Milestone extends BaseRecord {
   order: number | null;
 }
 
-/** FR-LIFE-03. */
+/** Mặt cuộc sống (FR-LIFE-03): tên, mong muốn (chữ tự do) và thứ tự. */
 export interface Area extends BaseRecord {
-  group: Group;
   name: string;
+  /** Mong muốn của mặt này; trống = chưa viết. */
+  vision: string;
+  order: number | null;
 }
 
-/** FR-LIFE-04. */
+/** Kế hoạch dài hạn (FR-LIFE-04): thuộc đúng một mặt, không còn nhóm. */
 export interface LongGoal extends BaseRecord {
-  group: Group;
   milestoneId: string;
-  areaId?: string;
-  /** Mục tiêu dài hạn cha (ở mốc dài hơn). */
+  areaId: string;
+  /** Kế hoạch cha (ở mốc dài hơn); được khác mặt. */
   parentId?: string;
   name: string;
   why: string;
@@ -70,6 +65,7 @@ export interface Goal extends BaseRecord {
   cycleId: string;
   group: Group;
   longGoalId?: string;
+  /** Chỉ lưu khi chưa gắn kế hoạch dài hạn; đã gắn thì mặt lấy theo kế hoạch. */
   areaId?: string;
   name: string;
   why: string;

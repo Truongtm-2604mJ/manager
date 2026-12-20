@@ -1,8 +1,6 @@
 import { t } from '../../../core/i18n/i18n';
-import type { Area, Cycle, Goal, Group } from '../../model/types';
-import { settings } from '../../service/context';
-import { goalTree, unlinkedGoals, type GoalTreeNode } from '../../service/life';
-import { GROUPS } from '../../service/score';
+import type { Cycle, Goal } from '../../model/types';
+import { goalTree, sortedAreas, unlinkedGoals, type GoalTreeNode } from '../../service/life';
 import { progressIndex, type ProgressIndex } from '../../service/progress';
 import { Link } from '../common';
 import { ProgressTag } from '../ProgressTag';
@@ -30,10 +28,6 @@ function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
 }
 
 function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
-  const { ctx } = usePlan();
-  const area = node.longGoal.areaId
-    ? ctx.store.get<Area>('areas', node.longGoal.areaId)
-    : undefined;
   return (
     <li class="flat-row">
       <Link to={`/plan/longgoal/${node.longGoal.id}`}>{node.longGoal.name}</Link>
@@ -41,7 +35,6 @@ function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
         <ProgressTag progress={prog.of('longGoals', node.longGoal.id)} />{' '}
         {[
           node.milestone ? t('plan.life.milestoneOf', { name: node.milestone.name }) : '',
-          area?.name ?? '',
           t(STATUS_KEY[node.longGoal.status]),
         ]
           .filter(Boolean)
@@ -61,18 +54,17 @@ function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
   );
 }
 
-/** Cây mục tiêu theo nhóm rồi mốc (dài nhất trước), kèm mục "Chưa gắn" (FR-LIFE-05). */
+/** Cây kế hoạch theo mặt rồi mốc (dài nhất trước), kèm mục "Chưa gắn" (FR-LIFE-05). */
 export function GoalTree() {
   const { ctx } = usePlan();
-  const names = settings(ctx).groupNames;
   const unlinked = unlinkedGoals(ctx);
   const prog = progressIndex(ctx);
-  const trees = GROUPS.map((g: Group) => ({ group: g, nodes: goalTree(ctx, g) }));
+  const trees = sortedAreas(ctx).map((area) => ({ area, nodes: goalTree(ctx, area.id) }));
   return (
     <div class="goal-tree">
-      {trees.map(({ group, nodes }) => (
-        <section key={group} aria-label={names[group]}>
-          <h3>{names[group]}</h3>
+      {trees.map(({ area, nodes }) => (
+        <section key={area.id} aria-label={area.name}>
+          <h3>{area.name}</h3>
           {nodes.length === 0 ? (
             <p class="task-time">{t('plan.life.noLongGoals')}</p>
           ) : (

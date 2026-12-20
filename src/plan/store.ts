@@ -2,30 +2,39 @@ import { AppError } from '../core/errors';
 import type { SyncConfig } from '../core/sync/engine';
 import { openRecordStore } from '../core/storage/open';
 import type { RecordStore } from '../core/storage/record-store';
-import type { StorageAdapter } from '../core/storage/types';
+import type { Snapshot, StorageAdapter } from '../core/storage/types';
 import { isHm, toMinutes } from '../core/util/time';
+import { toV2 } from './migrate/v2';
 import { COLORS, DEFAULT_SETTINGS, type Settings } from './model/settings';
 import { PLAN_STORES } from './sheet/tables';
 
-export const PLAN_DB_STORES: string[] = [...PLAN_STORES, 'settings'];
-export const PLAN_SCHEMA_VERSION = 1;
+/**
+ * `visions` không còn là bảng Sheet nhưng vẫn là kho trong máy: dữ liệu kiểu 1 nằm ở đó khi chuyển, và
+ * danh sách kho của IndexedDB không đổi giữa hai phiên bản.
+ */
+export const PLAN_DB_STORES: string[] = [...PLAN_STORES, 'visions', 'settings'];
+/** 2: Cuộc sống 7 mặt (`migrate/v2.ts`). */
+export const PLAN_SCHEMA_VERSION = 2;
+/** Khóa trong kv: bản sao dữ liệu kiểu cũ, `{ at, text }` (text là file sao lưu), ghi trước khi chuyển. */
+export const UPGRADE_COPY_KEY = 'plan.beforeUpgrade';
 
 export const PLAN_BACKUP: SyncConfig['backup'] = {
   format: 'manager-plan',
   app: 'plan',
   schemaVersion: PLAN_SCHEMA_VERSION,
-  migrations: [],
+  migrations: [toV2],
   stores: PLAN_DB_STORES,
 };
 
 export function openPlanStore(
   adapter: StorageAdapter,
-  opts: { now?: () => Date } = {},
+  opts: { now?: () => Date; beforeUpgrade?: (old: Snapshot) => Promise<void> } = {},
 ): Promise<RecordStore> {
   return openRecordStore(adapter, {
     schemaVersion: PLAN_SCHEMA_VERSION,
-    migrations: [],
+    migrations: [toV2],
     now: opts.now,
+    beforeUpgrade: opts.beforeUpgrade,
   });
 }
 

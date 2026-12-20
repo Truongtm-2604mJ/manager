@@ -23,9 +23,13 @@ export interface WorldOptions {
   layout?: string;
 }
 
-export function snapshotOf(stores: string[], data: Record<string, Rec[]>): Snapshot {
+export function snapshotOf(
+  stores: string[],
+  data: Record<string, Rec[]>,
+  schemaVersion = 1,
+): Snapshot {
   return {
-    schemaVersion: 1,
+    schemaVersion,
     stores: { ...Object.fromEntries(stores.map((s) => [s, []])), ...data },
   };
 }
@@ -53,18 +57,24 @@ export async function makeWorld(opts: WorldOptions, local: Record<string, Rec[]>
     hooks.after?.(req);
     return { ok: true, status: 200, text: async () => JSON.stringify(out) };
   };
-  async function device(data: Record<string, Rec[]> = {}, kv: KeyValue = memoryKv()) {
+  /** `over`: thay bộ bảng, kho, sao lưu (máy chạy bản app khác, ví dụ app cũ nối vào script mới). */
+  async function device(
+    data: Record<string, Rec[]> = {},
+    kv: KeyValue = memoryKv(),
+    over: Partial<Pick<WorldOptions, 'tables' | 'stores' | 'backup' | 'guide'>> = {},
+  ) {
+    const o = { ...opts, ...over };
     const store: RecordStore = await createRecordStore(
-      memoryAdapter(opts.stores, snapshotOf(opts.stores, data)),
+      memoryAdapter(o.stores, snapshotOf(o.stores, data, o.backup.schemaVersion)),
       { now },
     );
     const sync = createSync({
       store,
       kv,
-      tables: opts.tables,
-      backup: opts.backup,
-      views: opts.views,
-      guide: opts.guide,
+      tables: o.tables,
+      backup: o.backup,
+      views: o.views,
+      guide: o.guide,
       fetch,
       sleep: async (ms) => {
         sleeps.push(ms);

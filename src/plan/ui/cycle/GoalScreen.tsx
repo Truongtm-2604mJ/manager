@@ -101,7 +101,7 @@ function Relink({ goal }: { goal: Goal }) {
   const [parent, setParent] = useState(
     goal.longGoalId && ctx.store.get<LongGoal>('longGoals', goal.longGoalId) ? goal.longGoalId : '',
   );
-  const options = ctx.store.all<LongGoal>('longGoals').filter((l) => l.group === goal.group);
+  const options = ctx.store.all<LongGoal>('longGoals');
   return (
     <div>
       <div class="field-row">

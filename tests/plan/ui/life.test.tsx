@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
 import { navigate } from '../../../src/core/ui/router';
-import type { Area, Goal, LongGoal, Milestone, Vision } from '../../../src/plan/model/types';
+import type { Area, Goal, LongGoal, Milestone } from '../../../src/plan/model/types';
 import { createCycle } from '../../../src/plan/service/cycle';
 import { saveGoal } from '../../../src/plan/service/goal';
 import { loadSampleData } from '../../../src/plan/service/sample';
@@ -35,42 +35,45 @@ async function open(path: string, sample = true) {
 
 const live = <T extends { deletedAt?: string }>(rows: T[]) => rows.filter((r) => !r.deletedAt);
 
-test('FR-LIFE-01 tầm nhìn mỗi nhóm còn sau khi mở lại', async () => {
+test('FR-LIFE-01 mong muốn của mỗi mặt: sửa ở chế độ Sửa, lưu, còn sau khi mở lại; ô theo giá trị đã lưu', async () => {
   const services = await open('/plan/life', false);
   await screen.findByRole('heading', { name: 'Cuộc sống', level: 1 });
-  await userEvent.type(screen.getByLabelText('Tầm nhìn: Công ty'), 'Làm điều có ích');
-  await userEvent.tab();
-  expect((await screen.findByRole('status')).textContent).toBe('Đã lưu');
-  await userEvent.type(screen.getByLabelText('Tầm nhìn: Cá nhân'), 'Sống khỏe');
-  await userEvent.tab();
-  await vi.waitFor(() =>
-    expect(
-      live(services.ctx.store.all<Vision>('visions'))
-        .map((v) => v.group)
-        .sort(),
-    ).toEqual(['self', 'work']),
-  );
-  const stored = live(services.ctx.store.all<Vision>('visions'));
-  expect(stored.map((v) => [v.group, v.text]).sort()).toEqual([
-    ['self', 'Sống khỏe'],
-    ['work', 'Làm điều có ích'],
-  ]);
+  // 7 mặt có sẵn, không phải bấm nút nào
+  for (const name of [
+    'Thể chất',
+    'Tinh thần',
+    'Trí tuệ',
+    'Mối quan hệ',
+    'Tài chính',
+    'Sự nghiệp',
+    'Cá nhân',
+  ])
+    expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa Mặt cuộc sống' }));
+  const box = screen.getByLabelText('Mong muốn: Thể chất') as HTMLTextAreaElement;
+  await userEvent.type(box, 'Khỏe đến 70 tuổi');
+  await userEvent.click(within(box.closest('li')!).getByRole('button', { name: 'Lưu tên' }));
+  await screen.findByText('Đã lưu.');
+  expect(services.ctx.store.get<Area>('areas', 'ar-the-chat')?.vision).toBe('Khỏe đến 70 tuổi');
   cleanup();
   navigate('/plan/today');
   await show(services, '/plan/life');
-  expect(((await screen.findByLabelText('Tầm nhìn: Công ty')) as HTMLTextAreaElement).value).toBe(
-    'Làm điều có ích',
-  );
-  expect((screen.getByLabelText('Tầm nhìn: Cá nhân') as HTMLTextAreaElement).value).toBe(
-    'Sống khỏe',
-  );
+  expect((await screen.findAllByText(/Khỏe đến 70 tuổi/)).length).toBeGreaterThan(0);
+  // thay đổi từ nơi khác (đồng bộ) khi không sửa dở thì ô cập nhật theo
+  await services.ctx.store.put<Area>('areas', {
+    ...services.ctx.store.get<Area>('areas', 'ar-the-chat')!,
+    vision: 'Từ máy khác',
+  });
+  expect((await screen.findAllByText(/Từ máy khác/)).length).toBeGreaterThan(0);
 });
 
-test('FR-LIFE-02 mốc gợi ý khi chưa có; đổi tên, sắp xếp; xóa mốc đang dùng bị từ chối kèm số mục tiêu', async () => {
+test('FR-LIFE-02 có sẵn 1, 3, 5 năm; đổi tên, sắp xếp; xóa mốc đang dùng bị từ chối kèm số kế hoạch', async () => {
   const empty = await open('/plan/life', false);
-  await userEvent.click(await screen.findByRole('button', { name: 'Dùng mốc gợi ý' }));
-  await screen.findByText('Đã thêm các mốc gợi ý.');
-  expect(live(empty.ctx.store.all<Milestone>('milestones'))).toHaveLength(5);
+  expect(live(empty.ctx.store.all<Milestone>('milestones')).map((m) => m.name)).toEqual([
+    '1 năm',
+    '3 năm',
+    '5 năm',
+  ]);
   expect(screen.queryByRole('button', { name: 'Dùng mốc gợi ý' })).toBeNull();
   cleanup();
   navigate('/plan/today');
@@ -93,48 +96,56 @@ test('FR-LIFE-02 mốc gợi ý khi chưa có; đổi tên, sắp xếp; xóa m�
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       .map((m) => m.name);
   expect(order().slice(0, 2)).toEqual(['3 năm', 'Một năm']);
-  // mốc đang dùng (mục tiêu mẫu ở "3 năm"): từ chối, báo số mục tiêu
+  // mốc đang dùng (kế hoạch mẫu ở "3 năm"): từ chối, báo số kế hoạch
   await userEvent.click(screen.getByRole('button', { name: 'Xóa mốc 3 năm' }));
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }));
   const alert = await screen.findByRole('alert');
   expect(alert.textContent).toContain('1 mục tiêu dài hạn');
   expect(ctx.store.all<Milestone>('milestones').some((m) => m.name === '3 năm')).toBe(true);
   // mốc không dùng thì xóa được
-  await userEvent.click(screen.getByRole('button', { name: 'Xóa mốc 10 năm' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa mốc 5 năm' }));
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }));
   await screen.findByRole('heading', { name: 'Mốc', level: 2 });
-  expect(ctx.store.all<Milestone>('milestones').some((m) => m.name === '10 năm')).toBe(false);
+  expect(ctx.store.all<Milestone>('milestones').some((m) => m.name === '5 năm')).toBe(false);
 });
 
-test('FR-LIFE-03 xóa lĩnh vực, mục tiêu chỉ mất nhãn', async () => {
+test('FR-LIFE-03 thêm mặt; xóa mặt còn kế hoạch bị từ chối kèm số lượng; mặt trống xóa được', async () => {
   const { ctx } = await open('/plan/life');
-  await screen.findByRole('heading', { name: 'Lĩnh vực', level: 2 });
-  await userEvent.click(screen.getByRole('button', { name: 'Sửa Lĩnh vực' }));
-  const work = screen.getByRole('region', { name: 'Lĩnh vực: Công ty' });
-  await userEvent.type(within(work).getByLabelText('Tên lĩnh vực'), 'Kỹ năng');
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm lĩnh vực' }));
-  await within(work).findByText('Đã thêm.');
-  expect(live(ctx.store.all<Area>('areas')).some((a) => a.name === 'Kỹ năng')).toBe(true);
-  await userEvent.click(screen.getByRole('button', { name: 'Xóa lĩnh vực Mẫu: Sự nghiệp' }));
+  await screen.findByRole('heading', { name: 'Mặt cuộc sống', level: 2 });
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa Mặt cuộc sống' }));
+  await userEvent.type(screen.getByLabelText('Tên mặt'), 'Gia đình');
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm mặt' }));
+  await screen.findByText('Đã thêm.');
+  expect(live(ctx.store.all<Area>('areas')).some((a) => a.name === 'Gia đình')).toBe(true);
+  // mặt Sự nghiệp còn một kế hoạch mẫu: từ chối
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa mặt Sự nghiệp' }));
   await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }));
-  await screen.findByLabelText('Tên lĩnh vực Mẫu: Sức khỏe');
-  expect(ctx.store.get<Area>('areas', 'demo-area-work')).toBeUndefined();
-  const lg = ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')!;
-  expect(lg.name).toBe('Mẫu: Trở thành trưởng nhóm');
-  expect(lg.areaId).toBeUndefined();
-  expect(ctx.store.get<Goal>('goals', 'demo-goal-1')).toBeTruthy();
+  expect((await screen.findByRole('alert')).textContent).toContain('1 kế hoạch dài hạn');
+  expect(ctx.store.get<Area>('areas', 'ar-su-nghiep')).toBeTruthy();
+  // mặt Trí tuệ trống: xóa được, mục tiêu 12 tuần gắn trực tiếp chỉ mất nhãn
+  await ctx.store.put<Goal>('goals', {
+    ...ctx.store.get<Goal>('goals', 'demo-goal-4')!,
+    areaId: 'ar-tri-tue',
+  });
+  await userEvent.click(screen.getByRole('button', { name: 'Xóa mặt Trí tuệ' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Xác nhận xóa' }));
+  await vi.waitFor(() => expect(ctx.store.get<Area>('areas', 'ar-tri-tue')).toBeUndefined());
+  expect(ctx.store.get<Goal>('goals', 'demo-goal-4')?.areaId).toBeUndefined();
+  expect(ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')?.areaId).toBe('ar-su-nghiep');
 });
 
 test('FR-LIFE-04 tạo mục tiêu dài hạn có cha ở mốc dài hơn; xóa thì báo con được giữ', async () => {
   const { ctx } = await open('/plan/life');
   await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu dài hạn' }));
   await userEvent.type(screen.getByLabelText('Tên mục tiêu dài hạn'), 'Làm quản lý');
-  // cha chỉ liệt kê cùng nhóm
+  // cha liệt kê mọi mặt, miễn ở mốc dài hơn
   const parents = within(screen.getByLabelText('Mục tiêu dài hạn cha'))
     .getAllByRole('option')
     .map((o) => o.textContent);
   expect(parents).toContain('Mẫu: Trở thành trưởng nhóm');
   expect(parents).not.toContain('Mẫu: Duy trì thể lực tốt');
+  // mặt chọn trong biểu mẫu (bắt buộc); kế hoạch cha ở Sự nghiệp, kế hoạch mới ở Tài chính
+  await userEvent.selectOptions(screen.getByLabelText('Mặt'), 'Tài chính');
   // mốc hiện tại 1 năm: cha 3 năm hợp lệ; đổi sang 5 năm thì cha không còn hợp lệ, bị gỡ kèm ghi chú
   await userEvent.selectOptions(
     screen.getByLabelText('Mục tiêu dài hạn cha'),
@@ -147,12 +158,13 @@ test('FR-LIFE-04 tạo mục tiêu dài hạn có cha ở mốc dài hơn; xóa 
     .getAllByRole('option')
     .map((o) => o.textContent);
   expect(at5).not.toContain('Mẫu: Trở thành trưởng nhóm'); // 3 năm ngắn hơn 5 năm
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '10 năm');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '5 năm');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu dài hạn' }));
   await screen.findByRole('heading', { name: 'Làm quản lý', level: 1 });
   const made = ctx.store.all<LongGoal>('longGoals').find((g) => g.name === 'Làm quản lý')!;
+  expect(made.areaId).toBe('ar-tai-chinh');
   expect(location.hash).toBe(`#/plan/longgoal/${made.id}`);
-  // đặt cha ở mốc dài hơn: sửa "trưởng nhóm" (3 năm) làm con của "Làm quản lý" (10 năm)
+  // đặt cha ở mốc dài hơn: sửa "trưởng nhóm" (3 năm) làm con của "Làm quản lý" (5 năm, mặt khác)
   navigate('/plan/longgoal/demo-lg-work');
   await screen.findByRole('heading', { name: 'Mẫu: Trở thành trưởng nhóm', level: 1 });
   await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu dài hạn' }));
@@ -173,7 +185,7 @@ test('FR-LIFE-04 tạo mục tiêu dài hạn có cha ở mốc dài hơn; xóa 
   expect(kid.parentId).toBeUndefined();
 });
 
-test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các chu kỳ; mục Chưa gắn', async () => {
+test('FR-LIFE-05 cây theo mặt và mốc có mục tiêu 12 tuần qua các chu kỳ; mục Chưa gắn', async () => {
   const { ctx } = await open('/plan/life');
   const other = await createCycle(ctx, { name: 'Chu kỳ cũ', start: '2026-01-05' });
   await saveGoal(ctx, {
@@ -185,7 +197,7 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
     current: 5,
     target: 10,
   });
-  const tree = await screen.findByRole('region', { name: 'Công ty' });
+  const tree = await screen.findByRole('region', { name: 'Sự nghiệp' });
   const lgLink = within(tree).getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' });
   expect(lgLink.getAttribute('href')).toBe('#/plan/longgoal/demo-lg-work');
   expect(within(tree).getByText(/Mốc 3 năm/)).toBeTruthy();
@@ -199,12 +211,21 @@ test('FR-LIFE-05 cây theo nhóm và mốc có mục tiêu 12 tuần qua các ch
   const unlinked = screen.getByRole('region', { name: 'Chưa gắn mục tiêu dài hạn' });
   expect(within(unlinked).getByRole('link', { name: 'Mẫu: Đọc nhiều hơn' })).toBeTruthy();
   expect(within(unlinked).queryByRole('link', { name: 'Mẫu: Khỏe hơn' })).toBeNull();
-  // các mục có thứ tự: Công ty, Cá nhân, Chưa gắn
+  // mặt không có kế hoạch vẫn có mục riêng; thứ tự mặt theo STT
+  expect(
+    within(screen.getByRole('region', { name: 'Thể chất' })).getByRole('link', {
+      name: 'Mẫu: Duy trì thể lực tốt',
+    }),
+  ).toBeTruthy();
+  expect(
+    within(screen.getByRole('region', { name: 'Tinh thần' })).getByText(
+      'Chưa có mục tiêu dài hạn.',
+    ),
+  ).toBeTruthy();
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-    'Tầm nhìn',
     'Cây mục tiêu',
     'Mốc',
-    'Lĩnh vực',
+    'Mặt cuộc sống',
   ]);
 });
 
@@ -221,7 +242,7 @@ test('FR-LIFE-04 cha chỉ gồm mục tiêu ở mốc dài hơn hẳn, không g
   await screen.findByRole('heading', { name: 'Con nhỏ', level: 1 });
   // dữ liệu cũ lệch (con ở mốc dài hơn cha): vẫn không được chọn làm cha của tổ tiên
   const kid = ctx.store.all<LongGoal>('longGoals').find((g) => g.name === 'Con nhỏ')!;
-  await ctx.store.put<LongGoal>('longGoals', { ...kid, milestoneId: 'demo-ms-3' });
+  await ctx.store.put<LongGoal>('longGoals', { ...kid, milestoneId: 'ms-5-nam' });
   navigate('/plan/longgoal/demo-lg-work');
   await screen.findByRole('heading', { name: 'Mẫu: Trở thành trưởng nhóm', level: 1 });
   await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu dài hạn' }));
@@ -231,24 +252,11 @@ test('FR-LIFE-04 cha chỉ gồm mục tiêu ở mốc dài hơn hẳn, không g
       .map((o) => o.textContent);
   // mốc 3 năm: Con nhỏ (5 năm) dài hơn nhưng là con cháu nên bị loại; không có chính nó
   expect(options()).toEqual(['Không có']);
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), 'Cả đời');
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '5 năm');
   expect(options()).toEqual(['Không có']);
   await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mốc' }), '1 năm');
   expect(options()).not.toContain('Mẫu: Trở thành trưởng nhóm');
   expect(options()).not.toContain('Con nhỏ');
-});
-
-test('FR-LIFE-01 rời ô tầm nhìn thì lưu; ô theo giá trị đã lưu khi không sửa dở', async () => {
-  const { ctx } = await open('/plan/life', false);
-  const box = (await screen.findByLabelText('Tầm nhìn: Công ty')) as HTMLTextAreaElement;
-  await userEvent.type(box, 'Chưa bấm nút');
-  await userEvent.tab();
-  expect((await screen.findByRole('status')).textContent).toBe('Đã lưu');
-  expect(live(ctx.store.all<Vision>('visions')).map((v) => v.text)).toEqual(['Chưa bấm nút']);
-  // thay đổi từ nơi khác (đồng bộ) khi không sửa dở thì ô cập nhật theo
-  const v = live(ctx.store.all<Vision>('visions'))[0];
-  await ctx.store.put<Vision>('visions', { ...v, text: 'Từ máy khác' });
-  await vi.waitFor(() => expect(box.value).toBe('Từ máy khác'));
 });
 
 test('FR-LIFE-02 đang lưu thứ tự thì chạm hàng khác bị bỏ qua', async () => {
@@ -270,28 +278,10 @@ test('FR-LIFE-02 đang lưu thứ tự thì chạm hàng khác bị bỏ qua', a
         .all<Milestone>('milestones')
         .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
         .map((m) => m.name),
-    ).toEqual(['3 năm', '1 năm', '5 năm', '10 năm', 'Cả đời']),
+    ).toEqual(['3 năm', '1 năm', '5 năm']),
   );
   expect(spy).toHaveBeenCalledTimes(1);
   spy.mockRestore();
-});
-
-test('UI-LIFE-01 không còn nút Lưu tầm nhìn; rời ô không đổi thì không ghi, không hiện Đã lưu', async () => {
-  const { ctx } = await open('/plan/life', false);
-  const box = await screen.findByLabelText('Tầm nhìn: Công ty');
-  expect(screen.queryByRole('button', { name: /Lưu tầm nhìn/ })).toBeNull();
-  const put = vi.spyOn(ctx.store, 'put');
-  const batch = vi.spyOn(ctx.store, 'batch');
-  await userEvent.click(box);
-  await userEvent.tab();
-  await userEvent.type(box, 'a');
-  await userEvent.keyboard('{Backspace}');
-  await userEvent.tab();
-  expect(put).not.toHaveBeenCalled();
-  expect(batch).not.toHaveBeenCalled();
-  expect(screen.queryByRole('status')).toBeNull();
-  put.mockRestore();
-  batch.mockRestore();
 });
 
 test('UI-LIFE-02 ＋ nằm trong hàng tiêu đề Cây mục tiêu; mục tiêu có dòng phụ meta, không khung', async () => {
@@ -310,7 +300,7 @@ test('UI-LIFE-02 ＋ nằm trong hàng tiêu đề Cây mục tiêu; mục tiêu
     current: 5,
     target: 10,
   });
-  const tree = await screen.findByRole('region', { name: 'Công ty' });
+  const tree = await screen.findByRole('region', { name: 'Sự nghiệp' });
   const li = within(tree).getByRole('link', { name: 'Mục tiêu chu kỳ cũ' }).closest('li')!;
   const meta = li.querySelector(':scope > .meta') as HTMLElement;
   expect(meta.textContent).toContain('Chu kỳ Chu kỳ cũ');

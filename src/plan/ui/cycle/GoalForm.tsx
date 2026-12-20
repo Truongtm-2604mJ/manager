@@ -3,6 +3,7 @@ import { t } from '../../../core/i18n/i18n';
 import type { Area, Goal, Group, LongGoal } from '../../model/types';
 import { settings } from '../../service/context';
 import { saveGoal } from '../../service/goal';
+import { sortedAreas } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
@@ -51,25 +52,14 @@ export function GoalForm({
   const [area, setArea] = useState(
     goal?.areaId && ctx.store.get<Area>('areas', goal.areaId) ? goal.areaId : '',
   );
-  const [dropped, setDropped] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
-  const longGoals = ctx.store.all<LongGoal>('longGoals').filter((l) => l.group === group);
-  const areas = ctx.store.all<Area>('areas').filter((a) => a.group === group);
+  const longGoals = ctx.store.all<LongGoal>('longGoals');
+  const areas = sortedAreas(ctx);
   const others = ctx.store
     .all<Goal>('goals')
     .filter((g) => g.cycleId === cycleId && g.group === group && g.id !== goal?.id).length;
-
-  const changeGroup = (g: Group): void => {
-    setGroup(g);
-    const lg = parent ? ctx.store.get<LongGoal>('longGoals', parent) : undefined;
-    const ar = area ? ctx.store.get<Area>('areas', area) : undefined;
-    const drop = (lg && lg.group !== g) || (ar && ar.group !== g);
-    if (lg && lg.group !== g) setParent('');
-    if (ar && ar.group !== g) setArea('');
-    setDropped(Boolean(drop));
-  };
 
   const submit = async (e: Event): Promise<void> => {
     e.preventDefault();
@@ -112,10 +102,9 @@ export function GoalForm({
           label={t('plan.goal.group')}
           value={group}
           options={GROUPS.map((g) => ({ value: g, label: settings(ctx).groupNames[g] }))}
-          onChange={changeGroup}
+          onChange={setGroup}
         />
       ) : null}
-      {dropped ? <p role="note">{t('plan.goal.droppedParent')}</p> : null}
       <label class="field">
         {t('plan.goal.name')}
         <input value={name} onInput={(e) => setName(text(e))} />
@@ -167,17 +156,19 @@ export function GoalForm({
           ))}
         </select>
       </label>
-      <label class="field">
-        {t('plan.goal.area')}
-        <select value={area} onChange={(e) => setArea(text(e))}>
-          <option value="">{t('plan.goal.areaNone')}</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      {parent ? null : (
+        <label class="field">
+          {t('plan.goal.area')}
+          <select value={area} onChange={(e) => setArea(text(e))}>
+            <option value="">{t('plan.goal.areaNone')}</option>
+            {areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {error ? (
         <p role="alert">
           {error.message}

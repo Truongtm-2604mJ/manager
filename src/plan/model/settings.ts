@@ -58,12 +58,3 @@ export const DEFAULT_SETTINGS: Settings = {
     wake: false,
   },
 };
-
-/** Mốc gợi ý khi chưa có mốc nào (Q-D1/Q-01, tạm). */
-export const SUGGESTED_MILESTONES: { name: string; years: number | null; order: number }[] = [
-  { name: '1 năm', years: 1, order: 1 },
-  { name: '3 năm', years: 3, order: 2 },
-  { name: '5 năm', years: 5, order: 3 },
-  { name: '10 năm', years: 10, order: 4 },
-  { name: 'Cả đời', years: null, order: 5 },
-];

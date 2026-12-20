@@ -195,13 +195,13 @@ test('Sửa chu kỳ không có ⓘ ngày bắt đầu', async () => {
   expect(main.queryByRole('button', { name: 'Giải thích: Chu kỳ 12 tuần' })).toBeNull();
 });
 
-test('Cuộc sống: ⓘ lĩnh vực nằm cạnh tiêu đề, tên tiêu đề giữ nguyên', async () => {
+test('Cuộc sống: ⓘ mặt cuộc sống nằm cạnh tiêu đề, tên tiêu đề giữ nguyên', async () => {
   const main = await open('/plan/life');
-  const h = await main.findByRole('heading', { name: 'Lĩnh vực', level: 2 });
+  const h = await main.findByRole('heading', { name: 'Mặt cuộc sống', level: 2 });
   const row = within(h.parentElement!);
-  await userEvent.click(row.getByRole('button', { name: 'Giải thích: Lĩnh vực cuộc sống' }));
+  await userEvent.click(row.getByRole('button', { name: 'Giải thích: Mặt cuộc sống' }));
   expect(
-    within(row.getByRole('dialog', { name: 'Lĩnh vực cuộc sống' })).getByText(/Sức khỏe/),
+    within(row.getByRole('dialog', { name: 'Mặt cuộc sống' })).getByText(/Thể chất/),
   ).toBeInTheDocument();
 });
 

@@ -12,33 +12,28 @@ const rec = (id: string, fields: Record<string, unknown>): Rec => ({
 
 export function planSeed(): Record<string, Rec[]> {
   return {
-    visions: [
-      rec('vs1', { group: 'work', text: 'Làm việc có trọng tâm' }),
-      rec('vs2', { group: 'self', text: 'Khỏe và bình an' }),
-    ],
     milestones: [
       rec('ms1', { name: '1 năm', years: 1, order: 1 }),
       rec('ms2', { name: 'Cả đời', years: null, order: 2 }),
     ],
     areas: [
-      rec('ar1', { group: 'self', name: 'Sức khỏe' }),
-      rec('ar2', { group: 'work', name: 'Sức khỏe' }),
+      rec('ar1', { name: 'Thể chất', vision: 'Khỏe và bình an', order: 1 }),
+      rec('ar2', { name: 'Sự nghiệp', vision: '', order: 2 }),
     ],
     longGoals: [
       rec('lg1', {
-        group: 'self',
+        areaId: 'ar2',
         milestoneId: 'ms2',
-        areaId: 'ar1',
         parentId: '',
-        name: 'Sống khỏe',
+        name: 'Làm việc có trọng tâm',
         why: 'Để làm được lâu dài',
         due: '',
         status: 'active',
       }),
+      // Cha ở mặt khác: liên kết không bị gỡ khi chuyển.
       rec('lg2', {
-        group: 'self',
+        areaId: 'ar1',
         milestoneId: 'ms1',
-        areaId: '',
         parentId: 'lg1',
         name: 'Chạy 10 km',
         why: '',
@@ -61,7 +56,7 @@ export function planSeed(): Record<string, Rec[]> {
         cycleId: 'cy1',
         group: 'self',
         longGoalId: 'lg2',
-        areaId: 'ar1',
+        areaId: '',
         name: 'Chạy đều',
         why: 'Lấy lại sức bền',
         metric: 'Số km mỗi tuần',

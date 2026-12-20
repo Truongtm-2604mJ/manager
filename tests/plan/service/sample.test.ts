@@ -9,7 +9,6 @@ import type {
   LongGoal,
   Milestone,
   Step,
-  Vision,
   Area,
   WeekReview,
   WeekTask,
@@ -29,6 +28,11 @@ describe('sample', () => {
   it('4a-mẫu loadSampleData tạo một chu kỳ chứa hôm nay, 2 mục tiêu mỗi nhóm, việc tuần của tuần này, việc ngày hôm nay và hôm qua (hôm qua có đánh giá); mọi id bắt đầu demo-', async () => {
     const { ctx, store } = await setup(NOW);
     await store.remove('cycles', 'c1');
+    const had = new Set(
+      PLAN_STORES.flatMap((t) =>
+        store.all(t, { includeTrashed: true }).map((r) => `${t}/${(r as BaseRecord).id}`),
+      ),
+    );
     await loadSampleData(ctx);
     const cycles = store.all<Cycle>('cycles');
     expect(cycles).toHaveLength(1);
@@ -45,7 +49,8 @@ describe('sample', () => {
     expect(yest.every((d) => d.percent !== null && d.percent !== undefined)).toBe(true);
     for (const t of PLAN_STORES) {
       for (const r of store.all<BaseRecord & { demo?: boolean }>(t, { includeTrashed: true })) {
-        if (r.demo !== true) expect(r.id).toMatch(/^demo-/);
+        // Mặt và mốc có sẵn của bản cài mới có từ trước, không phải dữ liệu mẫu.
+        if (r.demo !== true && !had.has(`${t}/${r.id}`)) expect(r.id).toMatch(/^demo-/);
       }
     }
   });
@@ -101,24 +106,24 @@ describe('sample', () => {
     expect(await clearSampleData(ctx)).toBe(0);
   });
 
-  it('4a-mẫu nạp mẫu có tầm nhìn, mốc, lĩnh vực, mục tiêu dài hạn, khối, tổng kết tuần, nhật ký', async () => {
+  it('4a-mẫu nạp mẫu có kế hoạch dài hạn gắn vào mặt và mốc có sẵn, khối, tổng kết tuần, nhật ký', async () => {
     const { ctx, store } = await setup(NOW);
+    const before = [store.all<Area>('areas'), store.all<Milestone>('milestones')];
     await loadSampleData(ctx);
-    expect(
-      store
-        .all<Vision>('visions')
-        .map((v) => v.group)
-        .sort(),
-    ).toEqual(['self', 'work']);
-    expect(store.all<Milestone>('milestones')).toHaveLength(5);
-    const areas = store.all<Area>('areas');
-    expect(areas.filter((a) => a.group === 'work')).toHaveLength(1);
-    expect(areas.filter((a) => a.group === 'self')).toHaveLength(1);
+    // Không tạo, đổi hay xóa mặt và mốc nào; không còn tầm nhìn.
+    expect([store.all<Area>('areas'), store.all<Milestone>('milestones')]).toEqual(before);
+    expect(store.all('areas')).toHaveLength(7);
+    expect(store.all('milestones')).toHaveLength(3);
+    expect(store.all('visions', { includeTrashed: true })).toHaveLength(0);
     const lgs = store.all<LongGoal>('longGoals');
-    expect(lgs).toHaveLength(2);
+    expect(lgs.map((l) => [l.id, l.areaId, l.milestoneId]).sort()).toEqual([
+      ['demo-lg-self', 'ar-the-chat', 'ms-1-nam'],
+      ['demo-lg-work', 'ar-su-nghiep', 'ms-3-nam'],
+    ]);
     const goals = store.all<Goal>('goals');
     for (const lg of lgs) expect(goals.some((g) => g.longGoalId === lg.id)).toBe(true);
     expect(goals.filter((g) => !g.longGoalId)).toHaveLength(1);
+    expect(goals.some((g) => g.areaId)).toBe(false);
     expect(store.all<WeekTask>('weekTasks').some((w) => w.steps.length > 0)).toBe(true);
     expect(store.all<Block>('blocks').filter((b) => b.week === 3)).toHaveLength(2);
     const wr = store.all<WeekReview>('weekReviews');
@@ -127,6 +132,23 @@ describe('sample', () => {
     const diary = store.all<DiaryEntry>('diary');
     expect(diary).toHaveLength(2);
     expect(diary.every((d) => (d as unknown as { demo?: boolean }).demo === true)).toBe(true);
+  });
+
+  it('4a-mẫu mặt mặc định đã bị xóa thì kế hoạch mẫu gắn mặt khác còn sống; hết mặt thì bỏ kế hoạch mẫu', async () => {
+    const { ctx, store } = await setup(NOW);
+    await store.trash('areas', 'ar-su-nghiep');
+    await loadSampleData(ctx);
+    const work = store.get<LongGoal>('longGoals', 'demo-lg-work');
+    expect(work?.areaId).toBeDefined();
+    expect(work?.areaId).not.toBe('ar-su-nghiep');
+    expect(store.get('areas', work!.areaId)).toBeDefined();
+    await clearSampleData(ctx);
+    for (const a of store.all<Area>('areas')) await store.trash('areas', a.id);
+    await loadSampleData(ctx);
+    expect(store.all('longGoals')).toHaveLength(0);
+    expect(store.all<Goal>('goals').every((g) => !g.longGoalId)).toBe(true);
+    // mặt đã xóa vẫn nằm trong thùng rác, không bị thêm hay xóa hẳn
+    expect(store.all('areas', { includeTrashed: true })).toHaveLength(7);
   });
 
   it('4a-mẫu việc ngày hôm qua luôn thuộc việc tuần của tuần chứa hôm qua', async () => {
@@ -154,6 +176,9 @@ describe('sample', () => {
     expect(store.all<WeekReview>('weekReviews').map((r) => r.id)).toEqual(['c1:1']);
     expect(store.all('visions', { includeTrashed: true })).toHaveLength(0);
     expect(store.get('cycles', 'c1')).toBeDefined();
+    // Mặt và mốc có sẵn không bị xóa theo mẫu.
+    expect(store.all('areas')).toHaveLength(7);
+    expect(store.all('milestones')).toHaveLength(3);
   });
 
   it('4a-mẫu nạp mẫu không ghi đè nhật ký của người dùng cùng ngày, kể cả mục đã xóa', async () => {

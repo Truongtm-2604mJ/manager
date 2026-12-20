@@ -31,10 +31,10 @@ function getGoal(ctx: PlanCtx, id: string): Goal {
   return g;
 }
 
-function checkParent(ctx: PlanCtx, group: Group, longGoalId: string): void {
-  const lg = ctx.store.get<LongGoal>('longGoals', longGoalId);
-  if (!lg) throw new AppError('record.not_found', `longGoals/${longGoalId}`);
-  if (lg.group !== group) throw new AppError('plan.goal.group_mismatch', longGoalId);
+function checkParent(ctx: PlanCtx, longGoalId: string): void {
+  if (!ctx.store.get<LongGoal>('longGoals', longGoalId)) {
+    throw new AppError('record.not_found', `longGoals/${longGoalId}`);
+  }
 }
 
 export async function saveGoal(
@@ -62,13 +62,10 @@ export async function saveGoal(
         ? cur.longGoalId
         : undefined;
   }
+  if (longGoalId) checkParent(ctx, longGoalId);
+  // Mặt chỉ lưu khi chưa gắn kế hoạch dài hạn (đã gắn thì mặt theo kế hoạch). Mặt đã mất (xóa từ máy khác) thì bỏ.
   const areaId = input.areaId === undefined ? cur?.areaId : input.areaId;
-  if (longGoalId) checkParent(ctx, input.group, longGoalId);
-  // Lĩnh vực đã mất (xóa từ máy khác) thì bỏ qua; chỉ chặn khi còn và khác nhóm.
-  const area = areaId ? store.get<Area>('areas', areaId) : undefined;
-  if (area && area.group !== input.group) {
-    throw new AppError('plan.goal.area_group_mismatch', areaId ?? undefined);
-  }
+  const area = !longGoalId && areaId ? store.get<Area>('areas', areaId) : undefined;
   const next: Omit<Goal, 'createdAt' | 'updatedAt'> = {
     id: cur?.id ?? input.id ?? newId('go'),
     cycleId: input.cycleId,
@@ -83,7 +80,7 @@ export async function saveGoal(
     achieved: cur?.achieved ?? false,
   };
   if (longGoalId) next.longGoalId = longGoalId;
-  if (areaId) next.areaId = areaId;
+  if (area) next.areaId = area.id;
   const goal = await store.put<Goal>('goals', next);
   const inGroup = others.filter((g) => g.group === input.group).length;
   return { goal, warnings: inGroup >= GOAL_SOFT_LIMIT ? ['plan.goal.too_many'] : [] };
@@ -108,7 +105,7 @@ export async function setGoalAchieved(ctx: PlanCtx, id: string, achieved: boolea
   return ctx.store.put<Goal>('goals', { ...getGoal(ctx, id), achieved });
 }
 
-/** Gắn lại / gỡ mục tiêu dài hạn; không chặn chu kỳ đã đóng (FR-GOAL-06). */
+/** Gắn lại / gỡ kế hoạch dài hạn (gắn thì bỏ mặt gắn trực tiếp); không chặn chu kỳ đã đóng (FR-GOAL-06). */
 export async function relinkGoal(
   ctx: PlanCtx,
   id: string,
@@ -117,8 +114,9 @@ export async function relinkGoal(
   const cur = getGoal(ctx, id);
   const next = { ...cur };
   if (longGoalId) {
-    checkParent(ctx, cur.group, longGoalId);
+    checkParent(ctx, longGoalId);
     next.longGoalId = longGoalId;
+    delete next.areaId;
   } else {
     delete next.longGoalId;
   }

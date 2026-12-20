@@ -19,8 +19,8 @@ async function setup() {
   const ctx: PlanCtx = { store, now };
   const put = (s: string, r: Record<string, unknown>) => store.put<never>(s, r as never);
   await put('cycles', { id: 'c1', name: 'C1', start: '2026-01-05' });
-  await put('longGoals', { id: 'lw', group: 'work', name: 'LW', milestoneId: 'm' });
-  await put('longGoals', { id: 'ls', group: 'self', name: 'LS', milestoneId: 'm' });
+  await put('longGoals', { id: 'lw', areaId: 'ar-su-nghiep', name: 'LW', milestoneId: 'm' });
+  await put('longGoals', { id: 'ls', areaId: 'ar-the-chat', name: 'LS', milestoneId: 'm' });
   return { ctx, store, put };
 }
 
@@ -34,19 +34,32 @@ const code = async (p: Promise<unknown>) => {
 };
 
 describe('goal', () => {
-  it('FR-GOAL-01 lĩnh vực phải cùng nhóm với mục tiêu', async () => {
-    const { ctx, put } = await setup();
-    await put('areas', { id: 'aw', group: 'work', name: 'AW' });
-    await put('areas', { id: 'as', group: 'self', name: 'AS' });
-    const ok = await saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'A', areaId: 'aw' });
-    expect(ok.goal.areaId).toBe('aw');
-    const bad = await code(
-      saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'B', areaId: 'as' }),
-    );
-    expect(bad.code).toBe('plan.goal.area_group_mismatch');
+  it('FR-GOAL-01 mặt gắn trực tiếp: lưu khi chưa gắn kế hoạch, mặt đã mất thì bỏ, không ràng buộc nhóm', async () => {
+    const { ctx } = await setup();
+    const ok = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'work',
+      name: 'A',
+      areaId: 'ar-the-chat',
+    });
+    expect(ok.goal.areaId).toBe('ar-the-chat');
+    const self = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'self',
+      name: 'B',
+      areaId: 'ar-su-nghiep',
+    });
+    expect(self.goal.areaId).toBe('ar-su-nghiep');
+    const gone = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'work',
+      name: 'C',
+      areaId: 'khong-co',
+    });
+    expect(gone.goal.areaId).toBeUndefined();
   });
 
-  it('FR-GOAL-01 cha tùy chọn; nhóm phải trùng nhóm cha', async () => {
+  it('FR-GOAL-01 kế hoạch dài hạn tùy chọn; nhóm work và self cùng gắn được một kế hoạch', async () => {
     const { ctx } = await setup();
     const free = await saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'A' });
     expect(free.goal.longGoalId).toBeUndefined();
@@ -58,10 +71,17 @@ describe('goal', () => {
       longGoalId: 'lw',
     });
     expect(linked.goal.longGoalId).toBe('lw');
-    const bad = await code(
-      saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'C', longGoalId: 'ls' }),
-    );
-    expect(bad.code).toBe('plan.goal.group_mismatch');
+    const other = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'self',
+      name: 'C',
+      longGoalId: 'lw',
+    });
+    expect(other.goal.longGoalId).toBe('lw');
+    expect(
+      (await code(saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'E', longGoalId: 'nope' })))
+        .code,
+    ).toBe('record.not_found');
     expect((await code(saveGoal(ctx, { cycleId: 'nope', group: 'work', name: 'D' }))).code).toBe(
       'plan.goal.cycle_required',
     );
@@ -161,7 +181,8 @@ describe('goal', () => {
     });
     const a = await relinkGoal(ctx, goal.id, 'lw');
     expect(a.longGoalId).toBe('lw');
-    expect((await code(relinkGoal(ctx, goal.id, 'ls'))).code).toBe('plan.goal.group_mismatch');
+    const b2 = await relinkGoal(ctx, goal.id, 'ls');
+    expect(b2.longGoalId).toBe('ls');
     expect((await code(relinkGoal(ctx, goal.id, 'nope'))).code).toBe('record.not_found');
     const b = await relinkGoal(ctx, goal.id, null);
     expect('longGoalId' in b).toBe(false);
@@ -169,22 +190,26 @@ describe('goal', () => {
     expect(store.all<LongGoal>('longGoals')).toHaveLength(2);
   });
 
-  it('FR-GOAL-01 sửa mục tiêu giữ liên kết; null để gỡ; đổi nhóm khi còn gắn thì bị chặn', async () => {
+  it('FR-GOAL-01 sửa mục tiêu giữ liên kết; null để gỡ; gắn kế hoạch thì bỏ mặt gắn trực tiếp', async () => {
     const { ctx } = await setup();
     const { goal } = await saveGoal(ctx, {
       cycleId: 'c1',
       group: 'work',
       name: 'A',
-      longGoalId: 'lw',
-      areaId: 'ar1',
+      areaId: 'ar-tai-chinh',
     });
-    const kept = await saveGoal(ctx, { id: goal.id, cycleId: 'c1', group: 'work', name: 'A2' });
+    expect(goal.areaId).toBe('ar-tai-chinh');
+    const linked = await saveGoal(ctx, {
+      id: goal.id,
+      cycleId: 'c1',
+      group: 'work',
+      name: 'A',
+      longGoalId: 'lw',
+    });
+    expect(linked.goal.longGoalId).toBe('lw');
+    expect('areaId' in linked.goal).toBe(false);
+    const kept = await saveGoal(ctx, { id: goal.id, cycleId: 'c1', group: 'self', name: 'A2' });
     expect(kept.goal.longGoalId).toBe('lw');
-    expect(kept.goal.areaId).toBe('ar1');
-    const bad = await code(
-      saveGoal(ctx, { id: goal.id, cycleId: 'c1', group: 'self', name: 'A2' }),
-    );
-    expect(bad.code).toBe('plan.goal.group_mismatch');
     const cleared = await saveGoal(ctx, {
       id: goal.id,
       cycleId: 'c1',
@@ -195,5 +220,18 @@ describe('goal', () => {
     });
     expect('longGoalId' in cleared.goal).toBe(false);
     expect('areaId' in cleared.goal).toBe(false);
+  });
+
+  it('FR-GOAL-06 gắn lại kế hoạch thì mặt gắn trực tiếp bị bỏ', async () => {
+    const { ctx } = await setup();
+    const { goal } = await saveGoal(ctx, {
+      cycleId: 'c1',
+      group: 'work',
+      name: 'A',
+      areaId: 'ar-tai-chinh',
+    });
+    expect(goal.areaId).toBe('ar-tai-chinh');
+    const b = await relinkGoal(ctx, goal.id, 'lw');
+    expect('areaId' in b).toBe(false);
   });
 });

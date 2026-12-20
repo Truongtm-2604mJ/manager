@@ -14,7 +14,6 @@ import type {
   Milestone,
   Step,
   Tactic,
-  Vision,
   Weekday,
   WeekReview,
   WeekTask,
@@ -22,7 +21,6 @@ import type {
 import { CHILDREN, collect } from './cascade';
 import type { PlanCtx } from './context';
 import { settings, today } from './context';
-import { SUGGESTED_MILESTONES } from '../model/settings';
 
 export const SAMPLE_PREFIX = 'demo-';
 
@@ -60,6 +58,24 @@ const TACTICS: TacticSpec[] = [
   { key: 's2', group: 'self', goal: 3, name: 'Mẫu: Đọc sách', kind: 'weekly', days: ALL_DAYS },
 ];
 
+/** Kế hoạch dài hạn mẫu và mặt, mốc có sẵn mà nó muốn gắn vào (không có thì lấy cái đầu tiên còn sống). */
+const DEMO_PLANS = [
+  {
+    id: 'demo-lg-work',
+    areaId: 'ar-su-nghiep',
+    milestoneId: 'ms-3-nam',
+    name: 'Mẫu: Trở thành trưởng nhóm',
+    why: 'Dẫn dắt dự án lớn hơn',
+  },
+  {
+    id: 'demo-lg-self',
+    areaId: 'ar-the-chat',
+    milestoneId: 'ms-1-nam',
+    name: 'Mẫu: Duy trì thể lực tốt',
+    why: 'Đủ sức cho mọi việc khác',
+  },
+];
+
 const DEMO_STEPS = [
   { name: 'Chọn việc quan trọng nhất', done: true },
   { name: 'Làm không gián đoạn', done: false },
@@ -73,6 +89,21 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
   const yesterday = addDays(todayY, -1);
   const start = addDays(startOfWeek(todayY, settings(ctx).firstDay), -14);
   const yWeek = Math.floor(diffDays(start, yesterday) / 7) + 1;
+
+  const areas = ctx.store.all<Area>('areas');
+  const milestones = ctx.store.all<Milestone>('milestones');
+  const first = <T extends { id: string }>(list: T[], id: string): string | undefined =>
+    (list.find((x) => x.id === id) ?? list[0])?.id;
+  const plans = DEMO_PLANS.flatMap((p) => {
+    const areaId = first(areas, p.areaId);
+    const milestoneId = first(milestones, p.milestoneId);
+    return areaId && milestoneId ? [{ ...p, areaId, milestoneId }] : [];
+  });
+  // Mục tiêu 1, 2 gắn kế hoạch việc; mục tiêu 3 gắn kế hoạch sức khỏe; mục tiêu 4 để chưa gắn.
+  const planOf = (goal: number): string | undefined => {
+    const id = goal < 2 ? 'demo-lg-work' : goal === 2 ? 'demo-lg-self' : undefined;
+    return plans.some((p) => p.id === id) ? id : undefined;
+  };
 
   await ctx.store.batch((tx) => {
     tx.put<Cycle>('cycles', {
@@ -96,42 +127,20 @@ export async function loadSampleData(ctx: PlanCtx): Promise<void> {
         target: 12,
         unit: '',
         achieved: false,
-        ...(i < 2 ? { longGoalId: 'demo-lg-work' } : i === 2 ? { longGoalId: 'demo-lg-self' } : {}),
+        ...(planOf(i) ? { longGoalId: planOf(i) } : {}),
       }),
     );
-    tx.put<Vision>('visions', {
-      id: 'demo-vision-work',
-      group: 'work',
-      text: 'Mẫu: Làm việc có ý nghĩa, đúng hạn',
-    });
-    tx.put<Vision>('visions', {
-      id: 'demo-vision-self',
-      group: 'self',
-      text: 'Mẫu: Sống khỏe, nhiều thời gian cho gia đình',
-    });
-    for (const m of SUGGESTED_MILESTONES) {
-      tx.put<Milestone>('milestones', { id: `demo-ms-${m.order}`, ...m });
+    // Kế hoạch mẫu gắn vào mặt và mốc có sẵn; không tạo hay xóa mặt, mốc nào.
+    for (const p of plans) {
+      tx.put<LongGoal>('longGoals', {
+        id: p.id,
+        areaId: p.areaId,
+        milestoneId: p.milestoneId,
+        name: p.name,
+        why: p.why,
+        status: 'active',
+      });
     }
-    tx.put<Area>('areas', { id: 'demo-area-work', group: 'work', name: 'Mẫu: Sự nghiệp' });
-    tx.put<Area>('areas', { id: 'demo-area-self', group: 'self', name: 'Mẫu: Sức khỏe' });
-    tx.put<LongGoal>('longGoals', {
-      id: 'demo-lg-work',
-      group: 'work',
-      milestoneId: 'demo-ms-2',
-      areaId: 'demo-area-work',
-      name: 'Mẫu: Trở thành trưởng nhóm',
-      why: 'Dẫn dắt dự án lớn hơn',
-      status: 'active',
-    });
-    tx.put<LongGoal>('longGoals', {
-      id: 'demo-lg-self',
-      group: 'self',
-      milestoneId: 'demo-ms-1',
-      areaId: 'demo-area-self',
-      name: 'Mẫu: Duy trì thể lực tốt',
-      why: 'Đủ sức cho mọi việc khác',
-      status: 'active',
-    });
     DEMO_STEPS.forEach((s, i) =>
       tx.put<Step>('steps', {
         id: `demo-st-${i + 1}`,

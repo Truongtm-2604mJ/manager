@@ -1,18 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Ymd } from '../../../core/util/date';
-import type {
-  Area,
-  Cycle,
-  Goal,
-  Group,
-  LongGoal,
-  LongGoalStatus,
-  Milestone,
-} from '../../model/types';
-import { settings } from '../../service/context';
-import { deleteLongGoal, saveLongGoal } from '../../service/life';
-import { GROUPS } from '../../service/score';
+import type { Area, Cycle, Goal, LongGoal, LongGoalStatus, Milestone } from '../../model/types';
+import { deleteLongGoal, saveLongGoal, sortedAreas } from '../../service/life';
 import { ChainNav } from '../ChainNav';
 import { Link, NoticeView, useRun } from '../common';
 import { progressIndex } from '../../service/progress';
@@ -40,10 +30,9 @@ export function sortedMilestones(milestones: Milestone[]): Milestone[] {
 /** Số năm của mốc để so dài ngắn; `null` (cả đời) dài nhất, cùng quy tắc với service. */
 const span = (m: Milestone | undefined): number => (!m ? 0 : m.years === null ? Infinity : m.years);
 
-/** Cha hợp lệ: cùng nhóm, mốc dài hơn hẳn mốc đã chọn, không phải chính nó hay con cháu của nó. */
+/** Cha hợp lệ (được khác mặt): mốc dài hơn hẳn mốc đã chọn, không phải chính nó hay con cháu của nó. */
 function validParents(
   ctx: ReturnType<typeof usePlan>['ctx'],
-  group: Group,
   milestoneId: string,
   selfId?: string,
 ): LongGoal[] {
@@ -59,14 +48,11 @@ function validParents(
   }
   const mine = span(ctx.store.get<Milestone>('milestones', milestoneId));
   return all.filter(
-    (l) =>
-      l.group === group &&
-      !banned.has(l.id) &&
-      span(ctx.store.get<Milestone>('milestones', l.milestoneId)) > mine,
+    (l) => !banned.has(l.id) && span(ctx.store.get<Milestone>('milestones', l.milestoneId)) > mine,
   );
 }
 
-/** Biểu mẫu mục tiêu dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại; cha và lĩnh vực chỉ liệt kê cùng nhóm. */
+/** Biểu mẫu kế hoạch dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại. */
 export function LongGoalForm({
   longGoal,
   onSaved,
@@ -80,7 +66,6 @@ export function LongGoalForm({
   const milestones = sortedMilestones(ctx.store.all<Milestone>('milestones'));
   const [name, setName] = useState(longGoal?.name ?? '');
   const [why, setWhy] = useState(longGoal?.why ?? '');
-  const [group, setGroup] = useState<Group>(longGoal?.group ?? 'work');
   const [milestone, setMilestone] = useState(
     longGoal && milestones.some((m) => m.id === longGoal.milestoneId)
       ? longGoal.milestoneId
@@ -91,43 +76,27 @@ export function LongGoalForm({
       ? longGoal.parentId
       : '',
   );
+  const areas = sortedAreas(ctx);
   const [area, setArea] = useState(
-    longGoal?.areaId && ctx.store.get<Area>('areas', longGoal.areaId) ? longGoal.areaId : '',
+    longGoal?.areaId && areas.some((a) => a.id === longGoal.areaId)
+      ? longGoal.areaId
+      : (areas[0]?.id ?? ''),
   );
   const [due, setDue] = useState<string>(longGoal?.due ?? '');
   const [status, setStatus] = useState<LongGoalStatus>(longGoal?.status ?? 'active');
-  const [dropped, setDropped] = useState(false);
   const [parentCleared, setParentCleared] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
-  const parents = validParents(ctx, group, milestone, longGoal?.id);
-  const areas = ctx.store.all<Area>('areas').filter((a) => a.group === group);
-  const names = settings(ctx).groupNames;
+  const parents = validParents(ctx, milestone, longGoal?.id);
 
   const changeMilestone = (id: string): void => {
     setMilestone(id);
-    const ok = validParents(ctx, group, id, longGoal?.id).some((l) => l.id === parent);
+    const ok = validParents(ctx, id, longGoal?.id).some((l) => l.id === parent);
     if (parent && !ok) {
       setParent('');
       setParentCleared(true);
     }
-  };
-
-  const changeGroup = (g: Group): void => {
-    setGroup(g);
-    const lg = parent ? ctx.store.get<LongGoal>('longGoals', parent) : undefined;
-    const ar = area ? ctx.store.get<Area>('areas', area) : undefined;
-    if (lg && lg.group !== g) setParent('');
-    if (ar && ar.group !== g) setArea('');
-    setDropped(Boolean((lg && lg.group !== g) || (ar && ar.group !== g)));
-    // Cha còn cùng nhóm nhưng mốc hiện tại có thể không còn hợp lệ.
-    if (
-      lg &&
-      lg.group === g &&
-      !validParents(ctx, g, milestone, longGoal?.id).some((l) => l.id === parent)
-    )
-      setParent('');
   };
 
   const submit = async (e: Event): Promise<void> => {
@@ -137,9 +106,8 @@ export function LongGoalForm({
     try {
       const saved = await saveLongGoal(ctx, {
         id: longGoal?.id,
-        group,
         milestoneId: milestone,
-        areaId: area || null,
+        areaId: area,
         parentId: parent || null,
         name,
         why,
@@ -159,13 +127,12 @@ export function LongGoalForm({
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {milestones.length === 0 ? <p role="note">{t('plan.longgoal.needMilestone')}</p> : null}
       {parentCleared ? <p role="note">{t('plan.longgoal.parentCleared')}</p> : null}
-      {dropped ? <p role="note">{t('plan.longgoal.droppedLinks')}</p> : null}
       <label class="field">
-        {t('plan.longgoal.group')}
-        <select value={group} onChange={(e) => changeGroup(text(e) as Group)}>
-          {GROUPS.map((g) => (
-            <option key={g} value={g}>
-              {names[g]}
+        {t('plan.longgoal.area')}
+        <select value={area} onChange={(e) => setArea(text(e))}>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
             </option>
           ))}
         </select>
@@ -200,17 +167,6 @@ export function LongGoalForm({
         </select>
       </label>
       <label class="field">
-        {t('plan.longgoal.area')}
-        <select value={area} onChange={(e) => setArea(text(e))}>
-          <option value="">{t('plan.longgoal.areaNone')}</option>
-          {areas.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label class="field">
         {t('plan.longgoal.due')}
         <input type="date" value={due} onInput={(e) => setDue(text(e))} />
       </label>
@@ -231,7 +187,7 @@ export function LongGoalForm({
         </p>
       ) : null}
       <div class="field-row">
-        <button type="submit" class="big" disabled={milestones.length === 0}>
+        <button type="submit" class="big" disabled={milestones.length === 0 || areas.length === 0}>
           {longGoal ? t('plan.longgoal.save') : t('plan.longgoal.create')}
         </button>
         <button type="button" onClick={onCancel}>
@@ -309,7 +265,6 @@ export function LongGoalScreen({ id }: { id: string }) {
     );
   }
 
-  const names = settings(ctx).groupNames;
   const ms = ctx.store.get<Milestone>('milestones', lg.milestoneId);
   const area = lg.areaId ? ctx.store.get<Area>('areas', lg.areaId) : undefined;
   const parent = lg.parentId ? ctx.store.get<LongGoal>('longGoals', lg.parentId) : undefined;
@@ -322,9 +277,7 @@ export function LongGoalScreen({ id }: { id: string }) {
       <BackBar title={lg.name} parent="/plan/life" />
       <section class="card">
         <p class="task-time">
-          {[names[lg.group], ms?.name, area?.name, t(STATUS_KEY[lg.status])]
-            .filter(Boolean)
-            .join(' · ')}
+          {[area?.name, ms?.name, t(STATUS_KEY[lg.status])].filter(Boolean).join(' · ')}
           {lg.due ? ` · ${lg.due}` : ''}
         </p>
         <NoticeView notice={notice} />

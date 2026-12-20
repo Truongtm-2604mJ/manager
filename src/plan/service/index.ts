@@ -74,9 +74,7 @@ function build(store: RecordStore): PlanIndex {
     }
   };
   const groupOf = (st: string, rec: BaseRecord): Group | null => {
-    if (st === 'visions' || st === 'areas' || st === 'longGoals' || st === 'goals') {
-      return (rec as unknown as { group: Group }).group ?? null;
-    }
+    if (st === 'goals') return (rec as unknown as { group: Group }).group ?? null;
     const g = goalOf(st, rec);
     return g ? (goals.get(g)?.group ?? null) : null;
   };

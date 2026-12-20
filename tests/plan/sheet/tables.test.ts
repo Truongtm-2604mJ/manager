@@ -17,16 +17,14 @@ import {
   PLAN_STORES,
   PLAN_TABLES,
   TACTICS,
-  VISIONS,
   WEEK_REVIEWS,
   WEEK_TASKS,
 } from '../../../src/plan/sheet/tables';
 
 const SHEETS = [
-  'Tầm nhìn',
   'Mốc',
-  'Lĩnh vực',
-  'Mục tiêu dài hạn',
+  'Mặt cuộc sống',
+  'Kế hoạch dài hạn',
   'Chu kỳ',
   'Mục tiêu 12 tuần',
   'Nhiệm vụ 12 tuần',
@@ -63,10 +61,9 @@ function lookup(names: Record<string, Record<string, string[]>>): RefLookup {
 }
 
 describe('các trang Sheet của Kế hoạch', () => {
-  it('DAT-06 có đủ 15 trang của các thực thể chính (Cài đặt để sau: chỉ trong bản sao lưu)', () => {
+  it('DAT-06 có đủ 14 trang của các thực thể chính (Cài đặt để sau: chỉ trong bản sao lưu)', () => {
     expect(PLAN_TABLES.map((t) => t.sheet)).toEqual(SHEETS);
     expect(PLAN_STORES).toEqual([
-      'visions',
       'milestones',
       'areas',
       'longGoals',
@@ -107,11 +104,11 @@ describe('các trang Sheet của Kế hoạch', () => {
       for (const f of ['start', 'end', 'freeFrom'])
         if (t !== CYCLES && t !== GOALS && t.cols.some((c) => c.field === f))
           expect(col(t, f).type, `${t.key}.${f}`).toBe('time');
-    // Nhóm hiển thị tên tiếng Việt.
-    expect(col(VISIONS, 'group').values?.map((v) => v.label)).toEqual(['Công việc', 'Bản thân']);
+    // Nhóm hiển thị tên tiếng Việt (nhãn nhóm đổi ở Task 5).
+    expect(col(GOALS, 'group').values?.map((v) => v.label)).toEqual(['Công việc', 'Bản thân']);
   });
 
-  it('mọi ref trỏ tới bảng đứng trước (chỉ Mục tiêu dài hạn được trỏ về chính nó)', () => {
+  it('mọi ref trỏ tới bảng đứng trước (chỉ Kế hoạch dài hạn được trỏ về chính nó)', () => {
     PLAN_TABLES.forEach((t, i) => {
       for (const c of t.cols.filter((x) => x.ref)) {
         const j = PLAN_TABLES.findIndex((p) => p.key === c.ref!.table);
@@ -143,8 +140,8 @@ describe('các trang Sheet của Kế hoạch', () => {
     const within: Record<string, Record<string, unknown>> = {
       milestones: {},
       cycles: {},
-      areas: { group: 'work' },
-      longGoals: { group: 'work' },
+      areas: {},
+      longGoals: {},
       goals: { cycleId: 'cy1' },
       tactics: { goalId: 'gl1' },
     };
@@ -161,20 +158,12 @@ describe('các trang Sheet của Kế hoạch', () => {
       expect(t.validate?.({ ...rec, id: 'x2' }, ctxIn)).toMatch(/trùng/);
       expect(t.validate?.({ ...rec, id: 'x2', name: 'B' }, ctxIn)).toBeFalsy();
     }
-    // Cùng tên ở phạm vi khác thì không trùng (mục tiêu ở hai chu kỳ, lĩnh vực ở hai nhóm).
+    // Cùng tên ở phạm vi khác thì không trùng (mục tiêu 12 tuần ở hai chu kỳ).
     const other = {
       ...lookup({ goals: { A: ['x1'] } }),
       get: () => ({ name: 'A', cycleId: 'cy2' }),
     };
     expect(GOALS.validate?.({ name: 'A', cycleId: 'cy1' }, other)).toBeFalsy();
-    const areas = {
-      ...lookup({ areas: { A: ['x1'] } }),
-      get: () => ({ name: 'A', group: 'self' }),
-    };
-    expect(AREAS.validate?.({ name: 'A', group: 'work' }, areas)).toBeFalsy();
-    expect(VISIONS.validate?.({ group: 'work' }, lookup({ visions: { work: ['vs1'] } }))).toMatch(
-      /một tầm nhìn/,
-    );
   });
 
   it('ref theo tên có phạm vi: tiêu đề phạm vi có ở cả bảng con (cột thật hoặc ảo) lẫn bảng cha', () => {
@@ -201,9 +190,9 @@ describe('các trang Sheet của Kế hoạch', () => {
   });
 
   it('tên trang không trùng, tiền tố mã không trùng, tiêu đề cột không trùng; dựng được SPEC', () => {
-    expect(new Set(PLAN_TABLES.map((t) => t.sheet)).size).toBe(15);
-    expect(new Set(PLAN_TABLES.map((t) => t.prefix)).size).toBe(15);
-    expect(new Set(PLAN_TABLES.map((t) => t.key)).size).toBe(15);
+    expect(new Set(PLAN_TABLES.map((t) => t.sheet)).size).toBe(14);
+    expect(new Set(PLAN_TABLES.map((t) => t.prefix)).size).toBe(14);
+    expect(new Set(PLAN_TABLES.map((t) => t.key)).size).toBe(14);
     const spec = gasSpec('plan', PLAN_TABLES, 'x');
     expect(spec.sheets.map((s) => s.name)).toEqual(SHEETS);
   });
@@ -247,6 +236,9 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(text).toContain('dòng chép trở thành bản ghi mới');
     expect(text).toContain('danh sách thả xuống');
     expect(text).toContain('Mục tiêu: chọn tên ở trang Mục tiêu 12 tuần (thu hẹp theo Chu kỳ)');
+    expect(text).toContain('Kế hoạch cha: chọn tên ở trang Kế hoạch dài hạn');
+    expect(text).toContain('Mặt: chọn tên ở trang Mặt cuộc sống');
+    expect(text).not.toContain('Tầm nhìn: chọn');
     expect(text).not.toContain('(xem)');
     expect(text).toContain('Nhiệm vụ tuần: chọn tên ở trang Nhiệm vụ tuần');
     expect(text).not.toContain('ghi Mã');
@@ -271,5 +263,74 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(keys.indexOf('steps')).toBe(keys.indexOf('tactics') + 1);
     expect(col(DAY_TASKS, 'steps').optional).toBe(true);
     expect(col(DAY_TASKS, 'steps').header).toBe('Các bước');
+  });
+
+  it('trang Mặt cuộc sống và Kế hoạch dài hạn thay ba trang cũ; cả hai là trang bắt buộc', () => {
+    expect(AREAS.cols.map((c) => c.header)).toEqual(['Tên mặt', 'Mong muốn', 'STT']);
+    expect(LONG_GOALS.cols.map((c) => c.header)).toEqual([
+      'Mặt',
+      'Mốc',
+      'Kế hoạch cha',
+      'Tên kế hoạch',
+      'Vì sao',
+      'Hạn',
+      'Trạng thái',
+    ]);
+    expect(AREAS.must).toBe(true);
+    expect(LONG_GOALS.must).toBe(true);
+    expect(col(LONG_GOALS, 'areaId').required).toBe(true);
+    // Không còn phạm vi Nhóm: cha kế hoạch được khác mặt, tên kế hoạch duy nhất toàn bộ.
+    expect(LONG_GOALS.cols.every((c) => !c.ref?.scope)).toBe(true);
+    expect(
+      PLAN_TABLES.some((t) => ['Tầm nhìn', 'Lĩnh vực', 'Mục tiêu dài hạn'].includes(t.sheet)),
+    ).toBe(false);
+    // Thứ tự đồng bộ để tham chiếu có đích: mặt và mốc → kế hoạch dài hạn → mục tiêu 12 tuần.
+    const keys = PLAN_TABLES.map((t) => t.key);
+    expect(keys.indexOf('areas')).toBeLessThan(keys.indexOf('longGoals'));
+    expect(keys.indexOf('milestones')).toBeLessThan(keys.indexOf('longGoals'));
+    expect(keys.indexOf('longGoals')).toBeLessThan(keys.indexOf('goals'));
+  });
+
+  it('Mục tiêu 12 tuần: Kế hoạch dài hạn và Mặt nhận tiêu đề cũ, không còn phạm vi Nhóm', () => {
+    expect(col(GOALS, 'longGoalId')).toMatchObject({
+      header: 'Kế hoạch dài hạn',
+      aka: ['Mục tiêu dài hạn'],
+    });
+    expect(col(GOALS, 'areaId')).toMatchObject({ header: 'Mặt', aka: ['Lĩnh vực'] });
+    expect(col(GOALS, 'longGoalId').ref?.scope).toBeUndefined();
+    expect(col(GOALS, 'areaId').ref?.scope).toBeUndefined();
+    // Nhãn nhóm và tiêu đề ngưỡng của Chu kỳ chưa đổi ở Task 3.
+    expect(col(GOALS, 'group').header).toBe('Nhóm');
+    expect(CYCLES.cols.map((c) => c.header)).toContain('Ngưỡng Công việc %');
+    const spec = gasSpec('plan', PLAN_TABLES, 'x');
+    const goals = spec.sheets.find((s) => s.name === 'Mục tiêu 12 tuần')!;
+    expect(goals.cols.find((c) => c.header === 'Mặt')?.aka).toEqual(['Lĩnh vực']);
+  });
+
+  it('untouchedSeed của mặt: chỉ khi còn mã mặc định, tên mặc định, mong muốn trống, và không kế hoạch hay mục tiêu 12 tuần trỏ tới', () => {
+    const seed = AREAS.untouchedSeed!;
+    const rec = { id: 'ar-tai-chinh', name: 'Tài chính', vision: '', order: 5 };
+    expect(seed(rec, {})).toBe(true);
+    expect(seed({ ...rec, vision: '   ' }, {})).toBe(true);
+    expect(seed({ ...rec, vision: 'Đủ ăn' }, {})).toBe(false);
+    expect(seed({ ...rec, name: 'Tiền bạc' }, {})).toBe(false);
+    expect(seed({ ...rec, id: 'ar-moi', name: 'Tài chính' }, {})).toBe(false);
+    const at = (areaId: string) => ({ id: 'x', areaId, createdAt: '', updatedAt: '' });
+    expect(seed(rec, { longGoals: [at('ar-tai-chinh')] })).toBe(false);
+    expect(seed(rec, { goals: [at('ar-tai-chinh')] })).toBe(false);
+    expect(seed(rec, { longGoals: [at('ar-khac')], goals: [at('ar-khac')] })).toBe(true);
+  });
+
+  it('untouchedSeed của mốc: mã, tên và số năm còn mặc định, và chưa kế hoạch nào dùng', () => {
+    const seed = MILESTONES.untouchedSeed!;
+    const rec = { id: 'ms-3-nam', name: '3 năm', years: 3, order: 2 };
+    expect(seed(rec, {})).toBe(true);
+    expect(seed({ ...rec, order: 9 }, {})).toBe(true);
+    expect(seed({ ...rec, name: 'Ba năm' }, {})).toBe(false);
+    expect(seed({ ...rec, years: 4 }, {})).toBe(false);
+    expect(seed({ ...rec, id: 'ms-khac' }, {})).toBe(false);
+    const plan = (milestoneId: string) => ({ id: 'x', milestoneId, createdAt: '', updatedAt: '' });
+    expect(seed(rec, { longGoals: [plan('ms-3-nam')] })).toBe(false);
+    expect(seed(rec, { longGoals: [plan('ms-1-nam')] })).toBe(true);
   });
 });
