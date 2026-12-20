@@ -2109,3 +2109,35 @@ button.ib[aria-pressed='true'] {
   width: 100%;
   min-height: 44px;
 }
+
+/* Thẻ mặt (tab Cuộc sống): ô mong muốn gọn, sát tiêu đề. */
+.area-vision {
+  margin: 0 0 8px;
+}
+.area-vision textarea {
+  min-height: 44px;
+  resize: vertical;
+}
+
+/* Phần quản lý mặt và mốc gập ở cuối trang: cùng kiểu với khối gập của sơ đồ ngày. */
+.manage-fold {
+  margin: 8px 0 12px;
+}
+.manage-fold summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.manage-fold summary::before {
+  content: '▸';
+  margin-right: 6px;
+  color: var(--muted);
+}
+.manage-fold[open] > summary::before {
+  content: '▾';
+}
+.area-card h2 {
+  overflow-wrap: anywhere;
+}

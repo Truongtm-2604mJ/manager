@@ -2,6 +2,7 @@ import { createContext } from 'preact';
 import type { ReadonlySignal, Signal } from '@preact/signals';
 import { useContext } from 'preact/hooks';
 import type { Notifier } from '../../core/notify/types';
+import type { KeyValue } from '../../core/storage/kv';
 import type { SyncRunner } from '../../core/sync/runner';
 import type { PlanCtx } from '../service/context';
 import type { Wallpaper } from './wallpaper';
@@ -26,6 +27,8 @@ export interface PlanServices {
   runner: SyncRunner;
   reminders: ReminderHandle;
   wallpaper: Wallpaper;
+  /** Kho khóa-giá trị của máy (ví dụ bản sao trước nâng cấp). */
+  kv: KeyValue;
   /** Dừng bộ đồng bộ nền do `bootPlan` khởi động. */
   stop(): void;
 }
@@ -45,6 +48,7 @@ export function usePlan(): PlanServices & { version: number } {
     runner: v.runner,
     reminders: v.reminders,
     wallpaper: v.wallpaper,
+    kv: v.kv,
     stop: v.stop,
     version: v.version.value,
   };

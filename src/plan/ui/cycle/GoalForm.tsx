@@ -3,7 +3,7 @@ import { t } from '../../../core/i18n/i18n';
 import type { Area, Goal, Group, LongGoal } from '../../model/types';
 import { settings } from '../../service/context';
 import { saveGoal } from '../../service/goal';
-import { sortedAreas } from '../../service/life';
+import { plansByArea, sortedAreas } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
@@ -20,7 +20,7 @@ function parseNum(s: string): number | null | undefined {
 
 const show = (n: number | null | undefined): string => (n == null ? '' : String(n));
 
-/** Biểu mẫu mục tiêu (FR-GOAL-01). Cha dài hạn là tùy chọn và chỉ liệt kê cùng nhóm; nhóm đã đủ 3 mục tiêu thì nhắc mà vẫn lưu (FR-GOAL-02). */
+/** Biểu mẫu mục tiêu (FR-GOAL-01). Kế hoạch dài hạn là tùy chọn, liệt kê theo mặt (mốc ngắn trước) cho mọi nhóm; nhóm đã đủ 3 mục tiêu thì nhắc mà vẫn lưu (FR-GOAL-02). */
 export function GoalForm({
   cycleId,
   group: initialGroup,
@@ -55,7 +55,7 @@ export function GoalForm({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
-  const longGoals = ctx.store.all<LongGoal>('longGoals');
+  const planGroups = plansByArea(ctx);
   const areas = sortedAreas(ctx);
   const others = ctx.store
     .all<Goal>('goals')
@@ -149,10 +149,14 @@ export function GoalForm({
         {t('plan.goal.parent')}
         <select value={parent} onChange={(e) => setParent(text(e))}>
           <option value="">{t('plan.goal.parentNone')}</option>
-          {longGoals.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
+          {planGroups.map(({ area: a, plans }) => (
+            <optgroup key={a?.id ?? ''} label={a?.name ?? t('plan.life.areaMissing')}>
+              {plans.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>

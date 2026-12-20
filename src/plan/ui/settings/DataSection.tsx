@@ -1,13 +1,33 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { exportBackup, backupFileName } from '../../../core/backup/backup';
 import { t } from '../../../core/i18n/i18n';
-import { PLAN_BACKUP } from '../../store';
+import { PLAN_BACKUP, UPGRADE_COPY_KEY } from '../../store';
 import { usePlan } from '../plan-context';
 import { NoticeView, useRun } from '../common';
 
-/** Xuất và nhập tệp JSON (FR-DATA-07). */
+/** Tải một tệp JSON về máy (cũng chạy trong ứng dụng Android, như nút Xuất JSON). */
+function saveJson(text: string, fileName: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Xuất và nhập tệp JSON (FR-DATA-07); có bản sao trước nâng cấp thì thêm nút tải nó. */
 export function DataSection() {
-  const { ctx, runner } = usePlan();
+  const { ctx, runner, kv } = usePlan();
+  const [upgradeCopy, setUpgradeCopy] = useState<{ at: string; text: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void kv.get<{ at: string; text: string }>(UPGRADE_COPY_KEY).then((v) => {
+      if (live && v?.text) setUpgradeCopy(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, [kv]);
   const [pending, setPending] = useState<{ name: string; text: string } | null>(null);
   const { notice, busy, run, setNotice } = useRun();
 
@@ -18,13 +38,17 @@ export function DataSection() {
         app: PLAN_BACKUP.app,
         now: ctx.now,
       });
-      const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = backupFileName('manager-plan', ctx.now());
-      a.click();
-      URL.revokeObjectURL(url);
+      saveJson(text, backupFileName('manager-plan', ctx.now()));
     });
+
+  const downloadUpgradeCopy = (): void => {
+    if (upgradeCopy) {
+      saveJson(
+        upgradeCopy.text,
+        backupFileName('manager-plan-truoc-nang-cap', new Date(upgradeCopy.at)),
+      );
+    }
+  };
 
   const pick = (e: Event): void => {
     const input = e.target as HTMLInputElement;
@@ -42,6 +66,11 @@ export function DataSection() {
       <button type="button" disabled={busy} onClick={download}>
         {t('plan.settings.data.export')}
       </button>
+      {upgradeCopy ? (
+        <button type="button" onClick={downloadUpgradeCopy}>
+          {t('plan.settings.data.beforeUpgrade')}
+        </button>
+      ) : null}
       <label class="file-pick">
         {t('plan.settings.data.file')}
         <input type="file" accept="application/json,.json" onChange={pick} />

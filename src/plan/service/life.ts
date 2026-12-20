@@ -118,13 +118,16 @@ function areaName(ctx: PlanCtx, name: string, selfId?: string): string {
   return n;
 }
 
-/** Thêm mặt (xếp cuối) hoặc sửa tên, mong muốn. `vision` bỏ trống = giữ nguyên. */
+/**
+ * Thêm mặt (xếp cuối) hoặc sửa tên, mong muốn. Trường bỏ trống = giữ nguyên bản đang lưu (đọc lúc ghi),
+ * nên màn hình chỉ cần gửi điều người dùng đã đổi và không ghi đè thay đổi vừa đến từ đồng bộ.
+ */
 export async function saveArea(
   ctx: PlanCtx,
-  input: { id?: string; name: string; vision?: string },
+  input: { id?: string; name?: string; vision?: string },
 ): Promise<Area> {
   const cur = existing<Area>(ctx, 'areas', input.id);
-  const name = areaName(ctx, input.name, cur?.id);
+  const name = areaName(ctx, input.name ?? cur?.name ?? '', cur?.id);
   return ctx.store.put<Area>('areas', {
     ...(cur ?? { id: newId('ar'), order: nextOrder(ctx.store.all<Area>('areas')) }),
     name,
@@ -286,8 +289,18 @@ export interface GoalTreeNode {
  * không nằm trong phạm vi) là gốc của cây trong mặt của nó.
  */
 export function goalTree(ctx: PlanCtx, areaId?: string): GoalTreeNode[] {
+  return treeOf(ctx, (g) => !areaId || g.areaId === areaId);
+}
+
+/** Cây của những kế hoạch mà mặt không còn (xóa ở máy khác rồi đồng bộ về): để vẫn thấy và đổi sang mặt khác. */
+export function orphanTree(ctx: PlanCtx): GoalTreeNode[] {
+  const live = new Set(ctx.store.all<Area>('areas').map((a) => a.id));
+  return treeOf(ctx, (g) => !live.has(g.areaId));
+}
+
+function treeOf(ctx: PlanCtx, pick: (g: LongGoal) => boolean): GoalTreeNode[] {
   const { store } = ctx;
-  const lgs = store.all<LongGoal>('longGoals').filter((g) => !areaId || g.areaId === areaId);
+  const lgs = store.all<LongGoal>('longGoals').filter(pick);
   const ids = new Set(lgs.map((g) => g.id));
   const ms = new Map(store.all<Milestone>('milestones').map((m) => [m.id, m]));
   const areas = new Map(store.all<Area>('areas').map((a) => [a.id, a]));
@@ -317,6 +330,31 @@ export function goalTree(ctx: PlanCtx, areaId?: string): GoalTreeNode[] {
         : sorted(lgs.filter((c) => c.parentId === g.id)).map((c) => build(c, depth + 1)),
   });
   return sorted(lgs.filter((g) => !g.parentId || !ids.has(g.parentId))).map((g) => build(g, 0));
+}
+
+/**
+ * Mọi kế hoạch dài hạn chia theo mặt (đúng thứ tự mặt), trong mỗi mặt mốc ngắn trước; kế hoạch mà mặt không còn
+ * nằm cuối, `area: null`. Dùng cho danh sách chọn kế hoạch trong biểu mẫu mục tiêu 12 tuần.
+ */
+export function plansByArea(ctx: PlanCtx): { area: Area | null; plans: LongGoal[] }[] {
+  const ms = new Map(ctx.store.all<Milestone>('milestones').map((m) => [m.id, m]));
+  const rank = (g: LongGoal): number => {
+    const m = ms.get(g.milestoneId);
+    return m ? span(m) : 0;
+  };
+  const sorted = (xs: LongGoal[]): LongGoal[] =>
+    [...xs].sort((a, b) => cmpNum(rank(a), rank(b)) || a.name.localeCompare(b.name, 'vi'));
+  const all = ctx.store.all<LongGoal>('longGoals');
+  const areas = sortedAreas(ctx);
+  const known = new Set(areas.map((a) => a.id));
+  const groups = areas.map((area) => ({
+    area: area as Area | null,
+    plans: sorted(all.filter((g) => g.areaId === area.id)),
+  }));
+  const orphans = sorted(all.filter((g) => !known.has(g.areaId)));
+  return [...groups, ...(orphans.length > 0 ? [{ area: null, plans: orphans }] : [])].filter(
+    (g) => g.plans.length > 0,
+  );
 }
 
 /** Mục tiêu 12 tuần chưa gắn mục tiêu dài hạn nào còn sống (mục "Chưa gắn"). */

@@ -115,5 +115,5 @@ export async function bootPlan(
     stopRunner();
     reminders.stop();
   };
-  return { ctx, runner, reminders, wallpaper, stop };
+  return { ctx, runner, reminders, wallpaper, kv, stop };
 }

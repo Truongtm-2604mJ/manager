@@ -67,9 +67,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
   it('Sheet kiểu cũ có dữ liệu + script mới + máy đã nâng cấp: hai trang mới đủ dòng, ba trang cũ nguyên từng ô, mục tiêu 12 tuần giữ liên kết', async () => {
     const w = await oldSheet();
     const before = Object.fromEntries(OLD_PAGES.map((n) => [n, cells(w, n)]));
-    expect(w.G.rows('Mục tiêu 12 tuần')[0]).toContain(
-      'Mục tiêu dài hạn'.length ? 'Chạy 10 km' : '',
-    );
+    expect(w.G.rows('Mục tiêu 12 tuần')[0]).toContain('Chạy 10 km');
     w.G.run(NEW_CODE);
     const dev = await w.device(upgraded(), await upgradedKv(w.kv), NEW);
     const r = await dev.run();

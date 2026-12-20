@@ -1,8 +1,8 @@
-// Chuỗi mục tiêu: mục tiêu dài hạn › mục tiêu › nhiệm vụ › việc tuần › việc ngày (FR-NAV-01).
-import type { DayTask, Goal, LongGoal, Tactic, WeekTask } from '../model/types';
+// Chuỗi mục tiêu: mặt › kế hoạch dài hạn › mục tiêu › nhiệm vụ › việc tuần › việc ngày (FR-NAV-01).
+import type { Area, DayTask, Goal, LongGoal, Tactic, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
 
-export type ChainTable = 'dayTasks' | 'weekTasks' | 'tactics' | 'goals' | 'longGoals';
+export type ChainTable = 'dayTasks' | 'weekTasks' | 'tactics' | 'goals' | 'longGoals' | 'areas';
 
 export interface ChainNode {
   table: ChainTable;
@@ -18,18 +18,28 @@ export interface ChainNode {
 export function chainOf(ctx: PlanCtx, table: ChainTable, id: string): ChainNode[] {
   const s = ctx.store;
   const up: ChainNode[] = [];
-  const longGoalUp = (startId: string | undefined): void => {
+  /** Mặt đứng đầu chuỗi; không còn mặt (đã xóa) thì bỏ qua. */
+  const areaUp = (areaId: string | undefined): void => {
+    const a = areaId ? s.get<Area>('areas', areaId) : undefined;
+    if (a) up.unshift({ table: 'areas', id: a.id, name: a.name });
+  };
+  /** Đi lên từ `startId`; trả mặt của kế hoạch trên cùng (gốc chuỗi), hoặc undefined nếu không có kế hoạch. */
+  const longGoalUp = (startId: string | undefined, skipSelf = false): string | undefined => {
     const seen = new Set<string>();
     let lg = startId ? s.get<LongGoal>('longGoals', startId) : undefined;
+    let top: string | undefined;
     while (lg && !seen.has(lg.id)) {
       seen.add(lg.id);
-      up.unshift({ table: 'longGoals', id: lg.id, name: lg.name });
+      if (!skipSelf || seen.size > 1) up.unshift({ table: 'longGoals', id: lg.id, name: lg.name });
+      top = lg.areaId;
       lg = lg.parentId ? s.get<LongGoal>('longGoals', lg.parentId) : undefined;
     }
+    return top;
   };
   const goalUp = (g: Goal | undefined): void => {
     if (!g) return;
-    longGoalUp(g.longGoalId);
+    // Có kế hoạch thì mặt theo kế hoạch trên cùng; chưa gắn thì mặt gắn trực tiếp vào mục tiêu.
+    areaUp(longGoalUp(g.longGoalId) ?? g.areaId);
     up.push({ table: 'goals', id: g.id, name: g.name, cycleId: g.cycleId });
   };
   const tacticUp = (t: Tactic | undefined): void => {
@@ -51,11 +61,10 @@ export function chainOf(ctx: PlanCtx, table: ChainTable, id: string): ChainNode[
     });
   };
   if (table === 'longGoals') {
-    const lg = s.get<LongGoal>('longGoals', id);
-    longGoalUp(lg?.parentId);
+    areaUp(longGoalUp(id, true));
   } else if (table === 'goals') {
     const g = s.get<Goal>('goals', id);
-    longGoalUp(g?.longGoalId);
+    if (g) areaUp(longGoalUp(g.longGoalId) ?? g.areaId);
   } else if (table === 'tactics') {
     const t = s.get<Tactic>('tactics', id);
     if (t) goalUp(s.get<Goal>('goals', t.goalId));

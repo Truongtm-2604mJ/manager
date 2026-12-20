@@ -11,6 +11,8 @@ import {
   deleteLongGoal,
   deleteMilestone,
   goalTree,
+  orphanTree,
+  plansByArea,
   renameMilestone,
   reorderAreas,
   reorderMilestones,
@@ -383,5 +385,34 @@ describe('life', () => {
     });
     expect(linked.goal.areaId).toBeUndefined();
     expect(areaOfGoal(ctx, linked.goal)?.name).toBe('Tinh thần');
+  });
+});
+
+describe('mặt và kế hoạch cho giao diện Cuộc sống', () => {
+  it('saveArea bỏ trống tên thì giữ tên đang lưu, bỏ trống mong muốn thì giữ mong muốn đang lưu', async () => {
+    const { ctx, store, ar } = await setup();
+    const id = ar('Thể chất');
+    await saveArea(ctx, { id, vision: 'Dẻo dai' });
+    await saveArea(ctx, { id, name: 'Thể lực' });
+    expect(store.get<Area>('areas', id)).toMatchObject({ name: 'Thể lực', vision: 'Dẻo dai' });
+  });
+
+  it('orphanTree gom kế hoạch mà mặt không còn; plansByArea xếp mặt rồi mốc ngắn trước, mặt mất ở cuối', async () => {
+    const { ctx, store, m, ar } = await setup();
+    const mk = (name: string, ms: string, areaId: string) =>
+      saveLongGoal(ctx, { name, milestoneId: m(ms), areaId });
+    await mk('Dài', '5 năm', ar('Thể chất'));
+    await mk('Ngắn', '1 năm', ar('Thể chất'));
+    await mk('Sự nghiệp A', '3 năm', ar('Sự nghiệp'));
+    const lost = await mk('Mồ côi', '1 năm', ar('Cá nhân'));
+    await store.put<LongGoal>('longGoals', { ...lost, areaId: 'ar-da-xoa' });
+    expect(orphanTree(ctx).map((n) => n.longGoal.name)).toEqual(['Mồ côi']);
+    expect(goalTree(ctx, ar('Cá nhân'))).toEqual([]);
+    const groups = plansByArea(ctx).map((g) => [g.area?.name ?? null, g.plans.map((p) => p.name)]);
+    expect(groups).toEqual([
+      ['Thể chất', ['Ngắn', 'Dài']],
+      ['Sự nghiệp', ['Sự nghiệp A']],
+      [null, ['Mồ côi']],
+    ]);
   });
 });

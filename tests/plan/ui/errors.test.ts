@@ -32,7 +32,7 @@ test('FR-SET-05 applyTheme đặt data-theme và cỡ chữ', () => {
 
 test('FR-LIFE-02 errorText điền số mục tiêu vào câu, cả vi và en', () => {
   const e = new AppError('plan.milestone.in_use', 'ms1', { count: 3 });
-  expect(errorText(e).message).toContain('3 mục tiêu dài hạn');
+  expect(errorText(e).message).toContain('3 kế hoạch dài hạn');
   lang.value = 'en';
-  expect(errorText(e).message).toContain('3 long-term goals');
+  expect(errorText(e).message).toContain('3 long-term plans');
 });

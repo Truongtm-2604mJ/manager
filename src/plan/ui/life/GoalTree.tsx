@@ -1,7 +1,7 @@
 import { t } from '../../../core/i18n/i18n';
-import type { Cycle, Goal } from '../../model/types';
-import { goalTree, sortedAreas, unlinkedGoals, type GoalTreeNode } from '../../service/life';
-import { progressIndex, type ProgressIndex } from '../../service/progress';
+import type { Area, Cycle, Goal, LongGoal } from '../../model/types';
+import type { GoalTreeNode } from '../../service/life';
+import type { ProgressIndex } from '../../service/progress';
 import { Link } from '../common';
 import { ProgressTag } from '../ProgressTag';
 import { usePlan } from '../plan-context';
@@ -13,7 +13,7 @@ const STATUS_KEY = {
 } as const;
 
 /** Một mục tiêu 12 tuần: liên kết, chu kỳ chứa nó (kể cả chu kỳ đã đóng) và nhãn tiến độ. */
-function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
+export function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
   const { ctx } = usePlan();
   const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
   return (
@@ -27,15 +27,26 @@ function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
   );
 }
 
-function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
+function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; root: boolean }) {
+  const { ctx } = usePlan();
+  const { longGoal } = node;
+  // Gốc của cây trong mặt mình nhưng có cha: cha ở mặt khác (hoặc mặt đã mất), ghi rõ để biết nó phục vụ gì.
+  const parent =
+    root && longGoal.parentId ? ctx.store.get<LongGoal>('longGoals', longGoal.parentId) : undefined;
+  const parentArea = parent ? ctx.store.get<Area>('areas', parent.areaId) : undefined;
   return (
     <li class="flat-row">
-      <Link to={`/plan/longgoal/${node.longGoal.id}`}>{node.longGoal.name}</Link>
+      <Link to={`/plan/longgoal/${longGoal.id}`}>{longGoal.name}</Link>
       <small class="meta">
-        <ProgressTag progress={prog.of('longGoals', node.longGoal.id)} />{' '}
+        <ProgressTag progress={prog.of('longGoals', longGoal.id)} />{' '}
         {[
           node.milestone ? t('plan.life.milestoneOf', { name: node.milestone.name }) : '',
-          t(STATUS_KEY[node.longGoal.status]),
+          t(STATUS_KEY[longGoal.status]),
+          parent
+            ? t('plan.life.under', {
+                parent: parentArea ? `${parent.name} (${parentArea.name})` : parent.name,
+              })
+            : '',
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -46,7 +57,7 @@ function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
             <GoalItem key={g.id} goal={g} prog={prog} />
           ))}
           {node.children.map((c) => (
-            <Node key={c.longGoal.id} node={c} prog={prog} />
+            <Node key={c.longGoal.id} node={c} prog={prog} root={false} />
           ))}
         </ul>
       ) : null}
@@ -54,40 +65,13 @@ function Node({ node, prog }: { node: GoalTreeNode; prog: ProgressIndex }) {
   );
 }
 
-/** Cây kế hoạch theo mặt rồi mốc (dài nhất trước), kèm mục "Chưa gắn" (FR-LIFE-05). */
-export function GoalTree() {
-  const { ctx } = usePlan();
-  const unlinked = unlinkedGoals(ctx);
-  const prog = progressIndex(ctx);
-  const trees = sortedAreas(ctx).map((area) => ({ area, nodes: goalTree(ctx, area.id) }));
+/** Cây kế hoạch của một mặt, mốc dài nhất trước; mỗi kế hoạch kèm mục tiêu 12 tuần qua mọi chu kỳ (FR-LIFE-05). */
+export function PlanTree({ nodes, prog }: { nodes: GoalTreeNode[]; prog: ProgressIndex }) {
   return (
-    <div class="goal-tree">
-      {trees.map(({ area, nodes }) => (
-        <section key={area.id} aria-label={area.name}>
-          <h3>{area.name}</h3>
-          {nodes.length === 0 ? (
-            <p class="task-time">{t('plan.life.noLongGoals')}</p>
-          ) : (
-            <ul class="plain tree">
-              {nodes.map((n) => (
-                <Node key={n.longGoal.id} node={n} prog={prog} />
-              ))}
-            </ul>
-          )}
-        </section>
+    <ul class="plain tree goal-tree">
+      {nodes.map((n) => (
+        <Node key={n.longGoal.id} node={n} prog={prog} root />
       ))}
-      <section aria-label={t('plan.life.unlinked')}>
-        <h3>{t('plan.life.unlinked')}</h3>
-        {unlinked.length === 0 ? (
-          <p class="task-time">{t('plan.life.noUnlinked')}</p>
-        ) : (
-          <ul class="plain tree">
-            {unlinked.map((g) => (
-              <GoalItem key={g.id} goal={g} prog={prog} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+    </ul>
   );
 }

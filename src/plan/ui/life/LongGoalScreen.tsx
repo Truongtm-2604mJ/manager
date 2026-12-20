@@ -4,7 +4,8 @@ import type { Ymd } from '../../../core/util/date';
 import type { Area, Cycle, Goal, LongGoal, LongGoalStatus, Milestone } from '../../model/types';
 import { deleteLongGoal, saveLongGoal, sortedAreas } from '../../service/life';
 import { ChainNav } from '../ChainNav';
-import { Link, NoticeView, useRun } from '../common';
+import { navigate } from '../../../core/ui/router';
+import { IconButton, Link, NoticeView, useRun } from '../common';
 import { progressIndex } from '../../service/progress';
 import { ProgressTag } from '../ProgressTag';
 import { ProgressBar } from '../cycle/GoalScreen';
@@ -52,13 +53,20 @@ function validParents(
   );
 }
 
-/** Biểu mẫu kế hoạch dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại. */
+/**
+ * Biểu mẫu kế hoạch dài hạn (FR-LIFE-04). Chỉ nhận id còn tồn tại. Tạo mới có thể điền sẵn `areaId`
+ * (＋ trên thẻ mặt) và `parentId` (thêm kế hoạch con; mốc mặc định là mốc dài nhất vẫn ngắn hơn cha).
+ */
 export function LongGoalForm({
   longGoal,
+  areaId,
+  parentId,
   onSaved,
   onCancel,
 }: {
   longGoal?: LongGoal;
+  areaId?: string;
+  parentId?: string;
   onSaved(g: LongGoal): void;
   onCancel(): void;
 }) {
@@ -66,22 +74,32 @@ export function LongGoalForm({
   const milestones = sortedMilestones(ctx.store.all<Milestone>('milestones'));
   const [name, setName] = useState(longGoal?.name ?? '');
   const [why, setWhy] = useState(longGoal?.why ?? '');
-  const [milestone, setMilestone] = useState(
-    longGoal && milestones.some((m) => m.id === longGoal.milestoneId)
-      ? longGoal.milestoneId
-      : (milestones[0]?.id ?? ''),
-  );
-  const [parent, setParent] = useState(
-    longGoal?.parentId && ctx.store.get<LongGoal>('longGoals', longGoal.parentId)
-      ? longGoal.parentId
-      : '',
-  );
+  const presetParent = parentId ? ctx.store.get<LongGoal>('longGoals', parentId) : undefined;
+  const [milestone, setMilestone] = useState(() => {
+    if (longGoal && milestones.some((m) => m.id === longGoal.milestoneId))
+      return longGoal.milestoneId;
+    if (presetParent) {
+      const limit = span(ctx.store.get<Milestone>('milestones', presetParent.milestoneId));
+      const shorter = milestones.filter((m) => span(m) < limit);
+      const longest = shorter.reduce<Milestone | undefined>(
+        (best, m) => (!best || span(m) > span(best) ? m : best),
+        undefined,
+      );
+      if (longest) return longest.id;
+    }
+    return milestones[0]?.id ?? '';
+  });
+  const [parent, setParent] = useState(() => {
+    const id = longGoal?.parentId ?? presetParent?.id;
+    return id && ctx.store.get<LongGoal>('longGoals', id) ? id : '';
+  });
   const areas = sortedAreas(ctx);
-  const [area, setArea] = useState(
-    longGoal?.areaId && areas.some((a) => a.id === longGoal.areaId)
-      ? longGoal.areaId
-      : (areas[0]?.id ?? ''),
-  );
+  // Kế hoạch có mặt đã mất: để trống cho người dùng chọn, không tự đổi sang mặt đầu tiên.
+  const [area, setArea] = useState(() => {
+    const want = longGoal ? longGoal.areaId : (areaId ?? presetParent?.areaId);
+    if (want && areas.some((a) => a.id === want)) return want;
+    return longGoal ? '' : (areas[0]?.id ?? '');
+  });
   const [due, setDue] = useState<string>(longGoal?.due ?? '');
   const [status, setStatus] = useState<LongGoalStatus>(longGoal?.status ?? 'active');
   const [parentCleared, setParentCleared] = useState(false);
@@ -130,6 +148,7 @@ export function LongGoalForm({
       <label class="field">
         {t('plan.longgoal.area')}
         <select value={area} onChange={(e) => setArea(text(e))}>
+          {area === '' ? <option value="">{t('plan.longgoal.areaPick')}</option> : null}
           {areas.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -248,6 +267,7 @@ export function LongGoalScreen({ id }: { id: string }) {
   const { ctx } = usePlan();
   const { notice, setNotice } = useRun();
   const [editing, setEditing] = useState(false);
+  const [addingChild, setAddingChild] = useState(false);
   const [deleted, setDeleted] = useState<{ name: string; n: number } | null>(null);
   const lg = ctx.store.get<LongGoal>('longGoals', id);
 
@@ -311,7 +331,28 @@ export function LongGoalScreen({ id }: { id: string }) {
       </section>
 
       <section class="card">
-        <h2>{t('plan.longgoal.children')}</h2>
+        <div class="screen-head">
+          <h2>{t('plan.longgoal.children')}</h2>
+          {addingChild ? null : (
+            <IconButton
+              icon="＋"
+              label={t('plan.longgoal.addChild')}
+              tone="add"
+              onClick={() => setAddingChild(true)}
+            />
+          )}
+        </div>
+        {addingChild ? (
+          <LongGoalForm
+            parentId={lg.id}
+            areaId={lg.areaId}
+            onSaved={(kid) => {
+              setAddingChild(false);
+              navigate(`/plan/longgoal/${kid.id}`);
+            }}
+            onCancel={() => setAddingChild(false)}
+          />
+        ) : null}
         {kids.length === 0 ? (
           <p class="task-time">{t('plan.longgoal.noChildren')}</p>
         ) : (

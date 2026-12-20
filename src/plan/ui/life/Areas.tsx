@@ -1,42 +1,73 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Area } from '../../model/types';
-import { deleteArea, saveArea, sortedAreas } from '../../service/life';
+import { deleteArea, reorderAreas, saveArea, sortedAreas } from '../../service/life';
 import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { InfoTip } from '../InfoTip';
 import { usePlan } from '../plan-context';
 
-function Row({ area }: { area: Area }) {
+function Row({
+  area,
+  index,
+  total,
+  ids,
+  moving,
+  onMove,
+}: {
+  area: Area;
+  index: number;
+  total: number;
+  ids: string[];
+  /** Đang lưu thứ tự: mọi hàng tạm khóa nút ↑ ↓. */
+  moving: boolean;
+  onMove(ids: string[]): void;
+}) {
   const { ctx } = usePlan();
   const { notice, run, busy } = useRun();
-  const [name, setName] = useState(area.name);
-  const [vision, setVision] = useState(area.vision);
+  // Chưa gõ thì ô theo kho; chỉ gửi tên khi đã đổi (mong muốn sửa ở thẻ mặt, không đụng tới ở đây).
+  const [draft, setDraft] = useState<string | null>(null);
+  const move = (by: -1 | 1): void => {
+    const next = [...ids];
+    [next[index], next[index + by]] = [next[index + by], next[index]];
+    onMove(next);
+  };
   return (
     <li>
       <div class="field-row">
         <label class="field">
           {t('plan.life.renameArea', { name: area.name })}
-          <input value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-        </label>
-        <label class="field">
-          {t('plan.life.visionOf', { name: area.name })}
-          <textarea
-            value={vision}
-            onInput={(e) => setVision((e.target as HTMLTextAreaElement).value)}
+          <input
+            value={draft ?? area.name}
+            onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
           />
         </label>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || draft === null || draft === area.name}
           onClick={() =>
             void run(async () => {
-              await saveArea(ctx, { id: area.id, name, vision });
+              await saveArea(ctx, { id: area.id, name: draft ?? area.name });
+              setDraft(null);
               return t('plan.life.saved');
             })
           }
         >
           {t('plan.life.save')}
         </button>
+      </div>
+      <div class="field-row">
+        <IconButton
+          icon="↑"
+          label={t('plan.life.areaUp', { name: area.name })}
+          disabled={busy || moving || index === 0}
+          onClick={() => move(-1)}
+        />
+        <IconButton
+          icon="↓"
+          label={t('plan.life.areaDown', { name: area.name })}
+          disabled={busy || moving || index === total - 1}
+          onClick={() => move(1)}
+        />
         <ConfirmButton
           icon="🗑"
           label={t('plan.life.deleteArea', { name: area.name })}
@@ -80,11 +111,22 @@ function AddArea() {
   );
 }
 
-/** Mặt cuộc sống; bật "Sửa" để đổi tên, viết mong muốn, xóa, thêm (FR-LIFE-03). */
+/** Mặt cuộc sống; bật "Sửa" để đổi tên, sắp xếp, xóa, thêm (FR-LIFE-03). Mong muốn viết ngay trên thẻ mặt. */
 export function Areas() {
   const { ctx } = usePlan();
+  const { notice, run, busy } = useRun();
   const [editing, setEditing] = useState(false);
   const areas = sortedAreas(ctx);
+  const ids = areas.map((a) => a.id);
+  const moving = useRef(false);
+  // Một lượt sắp xếp tại một thời điểm: chạm hàng khác khi còn đang lưu thì bỏ qua.
+  const move = (next: string[]): void => {
+    if (moving.current) return;
+    moving.current = true;
+    void run(() => reorderAreas(ctx, next)).finally(() => {
+      moving.current = false;
+    });
+  };
   return (
     <section class="card" aria-labelledby="life-areas">
       <div class="heading-row">
@@ -94,18 +136,24 @@ export function Areas() {
       {editing ? <p role="note">{t('plan.life.areaNote')}</p> : null}
       {areas.length === 0 ? <p class="task-time">{t('plan.life.noAreas')}</p> : null}
       <ul class="plain">
-        {areas.map((a) =>
+        {areas.map((a, i) =>
           editing ? (
-            <Row key={a.id} area={a} />
+            <Row
+              key={a.id}
+              area={a}
+              index={i}
+              total={areas.length}
+              ids={ids}
+              moving={busy}
+              onMove={move}
+            />
           ) : (
-            <li key={a.id}>
-              {a.name}
-              {a.vision ? <small class="task-time"> · {a.vision}</small> : null}
-            </li>
+            <li key={a.id}>{a.name}</li>
           ),
         )}
       </ul>
       {editing ? <AddArea /> : null}
+      <NoticeView notice={notice} />
       <IconButton
         icon={editing ? '✓' : '✏️'}
         label={`${editing ? t('plan.life.done') : t('plan.life.edit')} ${t('plan.life.areas')}`}

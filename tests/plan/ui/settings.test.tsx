@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { bootPlan } from '../../../src/app/boot';
@@ -10,7 +10,7 @@ import { memoryAdapter } from '../../../src/core/storage/memory';
 import type { RunnerState, SyncRunner } from '../../../src/core/sync/runner';
 import { navigate } from '../../../src/core/ui/router';
 import { clearSampleData, hasSampleData, loadSampleData } from '../../../src/plan/service/sample';
-import { getSettings, PLAN_DB_STORES } from '../../../src/plan/store';
+import { getSettings, PLAN_DB_STORES, UPGRADE_COPY_KEY } from '../../../src/plan/store';
 import { chipShort } from '../../helpers/chips';
 import { memoryServices } from '../../helpers/plan-app';
 
@@ -59,14 +59,19 @@ const settle = async (done: () => boolean) => {
     await act(() => new Promise<void>((r) => setTimeout(r, 25)));
 };
 
-async function open(init: Partial<RunnerState> = {}) {
+async function open(
+  init: Partial<RunnerState> = {},
+  prep?: (kv: Awaited<ReturnType<typeof memoryServices>>['kv']) => Promise<void>,
+) {
   const base = await memoryServices(now);
+  await prep?.(base.kv);
   const fake = fakeRunner(init);
   const services = {
     ctx: base.ctx,
     runner: fake.as,
     reminders: base.reminders,
     wallpaper: base.wallpaper,
+    kv: base.kv,
     stop: () => undefined,
   };
   render(<App services={Promise.resolve(services)} />);
@@ -288,6 +293,31 @@ test('FR-DATA-07 xuất file JSON tên theo backupFileName; nhập file hỏi x�
   expect(fake.runner.importText).not.toHaveBeenCalled();
   await userEvent.click(await screen.findByRole('button', { name: 'Nhập và thay dữ liệu' }));
   expect(fake.runner.importText).toHaveBeenCalledWith('{"x":1}');
+});
+
+test('FR-DATA-07 có bản sao trước nâng cấp thì hiện nút tải đúng tệp đó; không có thì ẩn', async () => {
+  await open();
+  expect(screen.queryByRole('button', { name: 'Tải bản sao trước nâng cấp' })).toBeNull();
+  cleanup();
+  const text = '{"format":"manager-plan","ghi":"bản cũ"}';
+  await open({}, (kv) => kv.set(UPGRADE_COPY_KEY, { at: '2026-06-17T09:30:00.000Z', text }));
+  const button = await screen.findByRole('button', { name: 'Tải bản sao trước nâng cấp' });
+  const created: Blob[] = [];
+  URL.createObjectURL = vi.fn((b: Blob) => {
+    created.push(b);
+    return 'blob:y';
+  });
+  URL.revokeObjectURL = vi.fn();
+  const names: string[] = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    names.push(this.download);
+  });
+  await userEvent.click(button);
+  click.mockRestore();
+  expect(names).toEqual(['manager-plan-truoc-nang-cap-2026-06-17.json']);
+  expect(await created[0].text()).toBe(text);
 });
 
 test('FR-DATA-07 nhập tệp hỏng thì hiện lỗi dễ hiểu', async () => {

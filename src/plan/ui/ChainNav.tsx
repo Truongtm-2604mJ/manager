@@ -7,6 +7,8 @@ import { usePlan } from './plan-context';
 /** Đường dẫn của một nút; `null` khi thiếu dữ liệu để dựng (ví dụ cha đã xóa). */
 export function chainPath(node: ChainNode, today: string): string | null {
   switch (node.table) {
+    case 'areas':
+      return '/plan/life';
     case 'longGoals':
       return `/plan/longgoal/${node.id}`;
     case 'goals':
@@ -22,6 +24,7 @@ export function chainPath(node: ChainNode, today: string): string | null {
 }
 
 const KIND: Record<ChainTable, MessageKey> = {
+  areas: 'plan.chain.area',
   longGoals: 'plan.chain.longGoal',
   goals: 'plan.chain.goal',
   tactics: 'plan.chain.tactic',

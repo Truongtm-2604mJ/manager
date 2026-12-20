@@ -146,7 +146,9 @@ test('Cuộc sống: nút Sửa mặt/mốc là biểu tượng có aria-pressed
   expect(down).toHaveTextContent(/^↓$/);
   expect(down).toHaveAttribute('title', down.getAttribute('aria-label') ?? '');
 
-  expect(screen.getByRole('button', { name: 'Thêm mục tiêu dài hạn' })).toHaveTextContent(/^＋$/);
+  expect(
+    screen.getByRole('button', { name: 'Thêm kế hoạch dài hạn cho Thể chất' }),
+  ).toHaveTextContent(/^＋$/);
 });
 
 test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ 🗑; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {

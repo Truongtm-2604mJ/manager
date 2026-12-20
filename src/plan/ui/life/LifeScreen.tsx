@@ -1,45 +1,49 @@
-import { useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
-import { navigate } from '../../../core/ui/router';
-import { IconButton } from '../common';
+import { goalTree, orphanTree, sortedAreas, unlinkedGoals } from '../../service/life';
+import { progressIndex } from '../../service/progress';
+import { usePlan } from '../plan-context';
+import { AreaCard } from './AreaCard';
 import { Areas } from './Areas';
-import { GoalTree } from './GoalTree';
-import { LongGoalForm } from './LongGoalScreen';
+import { GoalItem, PlanTree } from './GoalTree';
 import { Milestones } from './Milestones';
 
-/** Cuộc sống: cây kế hoạch, mốc, mặt (FR-LIFE-01..05). */
+/** Cuộc sống: một thẻ cho mỗi mặt, kế hoạch chưa có mặt, mục tiêu chưa gắn; quản lý mặt và mốc ở cuối (FR-LIFE-01..05). */
 export function LifeScreen() {
-  const [adding, setAdding] = useState(false);
+  const { ctx } = usePlan();
+  const prog = progressIndex(ctx);
+  const orphans = orphanTree(ctx);
+  const unlinked = unlinkedGoals(ctx);
   return (
     <section class="life">
       <h1>{t('plan.life.title')}</h1>
 
-      <section class="card" aria-labelledby="life-tree">
-        <div class="screen-head">
-          <h2 id="life-tree">{t('plan.life.tree')}</h2>
-          {adding ? null : (
-            <IconButton
-              icon="＋"
-              label={t('plan.life.addLongGoal')}
-              tone="add"
-              onClick={() => setAdding(true)}
-            />
-          )}
-        </div>
-        {adding ? (
-          <LongGoalForm
-            onSaved={(lg) => {
-              setAdding(false);
-              navigate(`/plan/longgoal/${lg.id}`);
-            }}
-            onCancel={() => setAdding(false)}
-          />
-        ) : null}
-        <GoalTree />
-      </section>
+      {sortedAreas(ctx).map((area) => (
+        <AreaCard key={area.id} area={area} nodes={goalTree(ctx, area.id)} prog={prog} />
+      ))}
 
-      <Milestones />
-      <Areas />
+      {orphans.length > 0 ? (
+        <section class="card" aria-labelledby="life-orphans">
+          <h2 id="life-orphans">{t('plan.life.areaMissing')}</h2>
+          <PlanTree nodes={orphans} prog={prog} />
+        </section>
+      ) : null}
+
+      {unlinked.length > 0 ? (
+        <section class="card" aria-labelledby="life-unlinked">
+          <h2 id="life-unlinked">{t('plan.life.unlinked', { n: unlinked.length })}</h2>
+          <ul class="plain tree goal-tree">
+            {unlinked.map((g) => (
+              <GoalItem key={g.id} goal={g} prog={prog} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <details class="manage-fold">
+        <summary>{t('plan.life.manage')}</summary>
+        <Milestones />
+        <Areas />
+      </details>
     </section>
   );
 }
