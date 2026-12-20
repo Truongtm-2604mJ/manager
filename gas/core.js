@@ -47,6 +47,20 @@ function setProp_(k, v) {
 function isDate_(v) {
   return Object.prototype.toString.call(v) === '[object Date]';
 }
+// Trang còn mang tên cũ (`aka`): đổi tên tại chỗ. Đã có trang tên mới thì trang cũ là của người dùng, không đụng tới.
+function renameSheets_() {
+  const ss = ss_();
+  SPEC.sheets.forEach(function (s) {
+    if (!s.aka || ss.getSheetByName(s.name)) return;
+    for (let i = 0; i < s.aka.length; i++) {
+      const old = ss.getSheetByName(s.aka[i]);
+      if (old) {
+        old.setName(s.name);
+        return;
+      }
+    }
+  });
+}
 function sheet_(name) {
   const ss = ss_();
   return ss.getSheetByName(name) || ss.insertSheet(name);
@@ -776,6 +790,7 @@ function doPost(e) {
     ensureTz_();
     switch (req.action) {
       case 'digest':
+        renameSheets_();
         return respond_({
           ok: true,
           version: SPEC.version,
@@ -783,8 +798,10 @@ function doPost(e) {
           digest: digest_(readTables_(names_(req))),
         });
       case 'pull':
+        renameSheets_();
         return respond_(pull_(req));
       case 'snapshot':
+        renameSheets_();
         return respond_(snapshot_(req));
       case 'restore': {
         const b = readBackup_();

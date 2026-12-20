@@ -125,6 +125,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const reviewMatch = /^\/plan\/day\/([^/]+)\/review$/.exec(path);
   const reviewDate = reviewMatch && isYmd(reviewMatch[1]) ? reviewMatch[1] : null;
   const weekReview = /^\/plan\/week\/[\w-]+\/\d+\/review$/.test(path);
+  const lifeMatch = /^\/plan\/life(?:\/([\w-]+))?$/.exec(path);
   const cycleReviewMatch = /^\/plan\/cycle\/([\w-]+)\/review$/.exec(path);
   const cycleMatch = /^\/plan\/cycle\/([\w-]+)$/.exec(path);
   const goalMatch = /^\/plan\/goal\/([\w-]+)$/.exec(path);
@@ -191,8 +192,8 @@ export function PlanApp({ services }: { services: PlanServices }) {
           <GoalScreen key={goalMatch[1]} id={goalMatch[1]} />
         ) : tacticMatch ? (
           <TacticScreen key={tacticMatch[1]} id={tacticMatch[1]} />
-        ) : path === '/plan/life' ? (
-          <LifeScreen />
+        ) : lifeMatch ? (
+          <LifeScreen focusId={lifeMatch[1]} />
         ) : longGoalMatch ? (
           <LongGoalScreen key={longGoalMatch[1]} id={longGoalMatch[1]} />
         ) : path === '/plan/diary' ? (

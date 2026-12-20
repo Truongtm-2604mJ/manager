@@ -91,7 +91,7 @@ test('Cài đặt: mỗi phần một thẻ', async () => {
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
 });
 
-test('CSS: thẻ có nền bề mặt, viền, bo 14px; khung nhóm phẳng; chế độ tối tách bề mặt khỏi nền', () => {
+test('CSS: thẻ có nền bề lĩnh vực, viền, bo 14px; khung nhóm phẳng; chế độ tối tách bề lĩnh vực khỏi nền', () => {
   const css = readFileSync('src/styles.css', 'utf8');
   expect(css).toMatch(
     /\.card\s*\{[^}]*background: var\(--surface\)[^}]*border: 1px solid var\(--border\)[^}]*border-radius: 14px/,

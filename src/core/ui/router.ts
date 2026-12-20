@@ -13,7 +13,7 @@ const ROUTES = [
   /^\/plan\/cycles$/,
   /^\/plan\/cycle\/[\w-]+(\/review)?$/,
   /^\/plan\/(goal|tactic|longgoal)\/[\w-]+$/,
-  /^\/plan\/life$/,
+  /^\/plan\/life(\/[\w-]+)?$/,
   /^\/plan\/diary(\/\d{4}-\d{2}-\d{2})?$/,
   /^\/finance$/,
 ];

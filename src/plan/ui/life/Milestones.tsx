@@ -9,7 +9,6 @@ import {
 } from '../../service/life';
 import { AddText, ConfirmButton, IconButton, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
-import { sortedMilestones } from './LongGoalScreen';
 
 const yearsText = (m: Milestone): string =>
   m.years === null ? t('plan.life.lifetime') : t('plan.life.years', { n: m.years });
@@ -128,6 +127,11 @@ function AddMilestone() {
       <NoticeView notice={notice} />
     </div>
   );
+}
+
+/** Mốc theo thứ tự đã sắp (order). */
+export function sortedMilestones(milestones: Milestone[]): Milestone[] {
+  return [...milestones].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 /** Mốc thời gian: xem; bật "Sửa" để đổi tên, sắp xếp, xóa, thêm (FR-LIFE-02). */

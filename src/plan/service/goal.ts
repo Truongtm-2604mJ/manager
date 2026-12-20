@@ -23,6 +23,9 @@ export interface GoalInput {
   current?: number | null;
   target?: number | null;
   unit?: string;
+  tradeoff?: string;
+  obstacle?: string;
+  solution?: string;
 }
 
 function getGoal(ctx: PlanCtx, id: string): Goal {
@@ -78,6 +81,9 @@ export async function saveGoal(
     target: input.target === undefined ? (cur?.target ?? null) : input.target,
     unit: input.unit ?? cur?.unit ?? '',
     achieved: cur?.achieved ?? false,
+    tradeoff: input.tradeoff ?? cur?.tradeoff ?? '',
+    obstacle: input.obstacle ?? cur?.obstacle ?? '',
+    solution: input.solution ?? cur?.solution ?? '',
   };
   if (longGoalId) next.longGoalId = longGoalId;
   if (area) next.areaId = area.id;

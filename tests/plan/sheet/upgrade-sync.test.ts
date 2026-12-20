@@ -1,5 +1,5 @@
-// Nâng cấp Cuộc sống 7 mặt trên Sheet thật (script dựng bằng `.gs` trong Google giả lập): Sheet kiểu cũ → script mới,
-// hai máy nâng cấp riêng, máy cài mới nối Sheet đã dọn mặt, và app cũ nối script mới.
+// Nâng cấp Cuộc sống 7 lĩnh vực trên Sheet thật (script dựng bằng `.gs` trong Google giả lập): Sheet kiểu cũ → script mới,
+// hai máy nâng cấp riêng, máy cài mới nối Sheet đã dọn lĩnh vực, và app cũ nối script mới.
 import { gasFor, planGas } from '../../../scripts/build-gas';
 import { migrate } from '../../../src/core/migrate/migrate';
 import { memoryKv, type KeyValue } from '../../../src/core/storage/kv';
@@ -63,7 +63,7 @@ async function oldSheet() {
 const cells = (w: Awaited<ReturnType<typeof oldSheet>>, sheet: string) =>
   JSON.stringify(w.G.raw(sheet).vals);
 
-describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
+describe('nâng cấp Cuộc sống 7 lĩnh vực: Sheet', () => {
   it('Sheet kiểu cũ có dữ liệu + script mới + máy đã nâng cấp: hai trang mới đủ dòng, ba trang cũ nguyên từng ô, mục tiêu 12 tuần giữ liên kết', async () => {
     const w = await oldSheet();
     const before = Object.fromEntries(OLD_PAGES.map((n) => [n, cells(w, n)]));
@@ -74,11 +74,11 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     expect(r.rejected).toEqual([]);
     expect(r.ignoredSheets).toEqual([]);
 
-    // Hai trang mới đủ dòng: 7 mặt mặc định + 2 mặt riêng ("Sức khỏe" nhập hai lĩnh vực trùng tên, "Kỹ năng"), 3 kế hoạch.
+    // Hai trang mới đủ dòng: 7 lĩnh vực mặc định + 2 lĩnh vực riêng ("Sức khỏe" nhập hai lĩnh vực trùng tên, "Kỹ năng"), 3 kế hoạch.
     const areas = dev.store.all<Rec>('areas');
     expect(areas).toHaveLength(9);
-    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(9);
-    expect(w.G.rows('Kế hoạch dài hạn')).toHaveLength(3);
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(9);
+    expect(w.G.rows('Mục tiêu trung hạn')).toHaveLength(3);
     // Tên trùng giữa hai nhóm được đổi để không trùng: Sheet có hai kế hoạch khác tên.
     const names = dev.store.all<Rec>('longGoals').map((g) => g.name);
     expect(new Set(names).size).toBe(3);
@@ -88,18 +88,17 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     // Ba trang cũ nguyên từng ô.
     for (const n of OLD_PAGES) expect(cells(w, n), n).toBe(before[n]);
 
-    // Mục tiêu 12 tuần: tiêu đề đổi tại chỗ, giữ nguyên liên kết, mặt gắn trực tiếp bị bỏ vì đã gắn kế hoạch.
+    // Mục tiêu 12 tuần: tiêu đề đổi tại chỗ, giữ nguyên liên kết, lĩnh vực gắn trực tiếp bị bỏ vì đã gắn kế hoạch.
     const head = w.G.headers('Mục tiêu 12 tuần');
-    expect(head).toContain('Kế hoạch dài hạn');
-    expect(head).toContain('Mặt');
+    expect(head).toContain('Mục tiêu trung hạn');
+    expect(head).toContain('Lĩnh vực');
     expect(head).not.toContain('Mục tiêu dài hạn');
-    expect(head).not.toContain('Lĩnh vực');
     const gl = dev.store.all<Rec>('goals')[0];
     expect(gl.longGoalId).toBe('lg2');
     expect(gl.areaId).toBeUndefined();
     const row = w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1');
-    expect(w.G.value('Mục tiêu 12 tuần', row, 'Kế hoạch dài hạn')).toBe('Chạy 10 km (Personal)');
-    expect(w.G.value('Mục tiêu 12 tuần', row, 'Mặt')).toBe('');
+    expect(w.G.value('Mục tiêu 12 tuần', row, 'Mục tiêu trung hạn')).toBe('Chạy 10 km (Personal)');
+    expect(w.G.value('Mục tiêu 12 tuần', row, 'Lĩnh vực')).toBe('');
 
     // Lần sau: yên lặng, không dòng nào bị từ chối, không đổi gì.
     w.tick();
@@ -107,6 +106,71 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     expect(again).toMatchObject({ fromSheet: 0, changedPhone: 0, created: 0, deleted: 0 });
     expect(again.rejected).toEqual([]);
     for (const n of OLD_PAGES) expect(cells(w, n), n).toBe(before[n]);
+  });
+
+  it('Sheet của app v2.0.5: hai trang đổi tên tại chỗ, không mất dòng, cột mới thêm vào cuối, không tính là có sửa', async () => {
+    // Bảng và script như v2.0.5: tên cũ của trang và cột, chưa có các cột mới.
+    const V205 = PLAN_TABLES.map((t) => ({
+      ...t,
+      sheet: t.aka?.[0] ?? t.sheet,
+      cols: t.cols
+        .filter((c) => !(c.optional && !c.virtual && ['longGoals', 'goals'].includes(t.key)))
+        .map((c) =>
+          ['areas', 'longGoals', 'goals'].includes(t.key) && c.aka
+            ? { ...c, header: c.aka[0], aka: undefined }
+            : c,
+        ),
+    }));
+    const stamp = { createdAt: T0, updatedAt: T0 };
+    const w = await makeWorld(
+      { code: asVar(gasFor('plan', V205)), ...NEW, tables: V205 },
+      {
+        areas: [{ id: 'ar-the-chat', name: 'Thể chất', vision: 'Khỏe', order: 1, ...stamp }],
+        milestones: [{ id: 'ms-1-nam', name: '1 năm', years: 1, order: 1, ...stamp }],
+        longGoals: [
+          {
+            id: 'lg1',
+            areaId: 'ar-the-chat',
+            milestoneId: 'ms-1-nam',
+            name: 'Chạy 10 km',
+            why: 'Khỏe',
+            status: 'active',
+            ...stamp,
+          },
+        ],
+      },
+    );
+    expect((await w.run()).rejected).toEqual([]);
+    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(1);
+    w.tick();
+    w.G.run(asVar(planGas()));
+    const local = {
+      areas: w.store.all<Rec>('areas'),
+      milestones: w.store.all<Rec>('milestones'),
+      longGoals: w.store
+        .all<Rec>('longGoals')
+        // Vừa điền ô mới vừa sửa ô cũ trước lần đồng bộ đầu: sửa đổi trên máy phải được giữ.
+        .map((g) => ({ ...g, why: 'Sống lâu', startOn: '2026-12-20', tradeoff: 'Bớt xem phim' })),
+    };
+    const dev = await w.device(local, w.kv, NEW);
+    const r = await dev.run();
+    expect(r.rejected).toEqual([]);
+    expect(r.ignoredSheets).toEqual([]);
+    expect(r).toMatchObject({ fromSheet: 0, created: 0, deleted: 0, overwrittenPhone: 0 });
+    expect(() => w.G.raw('Mặt cuộc sống')).toThrow('không có trang');
+    expect(() => w.G.raw('Kế hoạch dài hạn')).toThrow('không có trang');
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(1);
+    const row = w.G.find('Mục tiêu trung hạn', 'Mã', 'lg1');
+    expect(w.G.value('Mục tiêu trung hạn', row, 'Lý do')).toBe('Sống lâu');
+    expect(w.G.value('Mục tiêu trung hạn', row, 'Thời hạn')).toBe('1 năm');
+    expect(w.G.value('Mục tiêu trung hạn', row, 'Đánh đổi')).toBe('Bớt xem phim');
+    expect(w.G.headers('Mục tiêu trung hạn')).not.toContain('Vì sao');
+    expect(dev.store.get<Rec>('longGoals', 'lg1')).toMatchObject({
+      startOn: '2026-12-20',
+      why: 'Sống lâu',
+    });
+    w.tick();
+    expect(await dev.run()).toMatchObject({ fromSheet: 0, changedPhone: 0, rejected: [] });
   });
 
   it('mốc và Sheet cùng ghi nhãn nhóm cũ, máy ghi nhãn mới: không xung đột, không tính sửa ở Sheet, Sheet ghi lại nhãn mới; ngưỡng đã đặt còn nguyên', async () => {
@@ -152,7 +216,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     expect(w.G.value('Mục tiêu 12 tuần', row, 'Nhóm')).toBe('Personal');
   });
 
-  it('hai máy nâng cấp riêng từ cùng dữ liệu rồi cùng đồng bộ: mặt, kế hoạch, mốc không nhân đôi', async () => {
+  it('hai máy nâng cấp riêng từ cùng dữ liệu rồi cùng đồng bộ: lĩnh vực, kế hoạch, mốc không nhân đôi', async () => {
     const w = await oldSheet();
     w.G.run(NEW_CODE);
     const a = await w.device(upgraded(), await upgradedKv(w.kv), NEW);
@@ -168,8 +232,8 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
       expect(d.store.all('milestones'), 'milestones').toHaveLength(4); // 1, 3, 5 năm + Cả đời
       expect(d.store.all('goals')).toHaveLength(1);
     }
-    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(9);
-    expect(w.G.rows('Kế hoạch dài hạn')).toHaveLength(3);
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(9);
+    expect(w.G.rows('Mục tiêu trung hạn')).toHaveLength(3);
     expect(w.G.rows('Mốc')).toHaveLength(4);
     const ids = (d: typeof a, s: string) =>
       d.store
@@ -179,7 +243,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     for (const s of ['areas', 'longGoals', 'milestones']) expect(ids(a, s)).toEqual(ids(b, s));
   });
 
-  it('máy cài mới nối Sheet đã bỏ mặt "Cá nhân" và có mốc "1 năm" mã khác: không hiện lại mặt, chỉ một mốc "1 năm", không dòng nào bị từ chối', async () => {
+  it('máy cài mới nối Sheet đã bỏ lĩnh vực "Cá nhân" và có mốc "1 năm" mã khác: không hiện lại lĩnh vực, chỉ một mốc "1 năm", không dòng nào bị từ chối', async () => {
     const stamp = { createdAt: T0, updatedAt: T0 };
     const sheetData: Record<string, Rec[]> = {
       areas: DEFAULT_AREAS.filter((a) => a.id !== 'ar-ca-nhan').map((a) => ({
@@ -198,7 +262,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     expect((await w.run()).rejected).toEqual([]);
     w.tick();
 
-    // Máy mới: đúng 7 mặt và 3 mốc mặc định do seedLife thêm.
+    // Máy mới: đúng 7 lĩnh vực và 3 mốc mặc định do seedLife thêm.
     const seeded: Record<string, Rec[]> = {
       areas: DEFAULT_AREAS.map((a) => ({ ...a, vision: '', ...stamp })),
       milestones: [
@@ -228,15 +292,15 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
         .sort(),
     ).toEqual(['ms-cu-1', 'ms-cu-3']);
     expect(fresh.store.all('milestones', { includeTrashed: true })).toHaveLength(2);
-    // Sheet không bị thêm dòng nào và mặt đã xóa không được ghi lại.
-    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(6);
+    // Sheet không bị thêm dòng nào và lĩnh vực đã xóa không được ghi lại.
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(6);
     expect(w.G.rows('Mốc')).toHaveLength(2);
     w.tick();
     expect((await fresh.run()).rejected).toEqual([]);
-    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(6);
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(6);
   });
 
-  it('máy cài mới đã viết mong muốn vào mặt mặc định, hay đã gắn kế hoạch: mặt đó được giữ và lên Sheet', async () => {
+  it('máy cài mới đã viết mong muốn vào lĩnh vực mặc định, hay đã gắn kế hoạch: lĩnh vực đó được giữ và lên Sheet', async () => {
     const stamp = { createdAt: T0, updatedAt: T0 };
     const w = await makeWorld(
       { code: asVar(planGas()), ...NEW },
@@ -276,8 +340,8 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
         .sort(),
     ).toEqual(['ar-tai-chinh', 'ar-the-chat', 'ar-tri-tue']);
     expect(fresh.store.get('milestones', 'ms-5-nam')).toBeDefined();
-    expect(w.G.rows('Mặt cuộc sống')).toHaveLength(3);
-    expect(w.G.rows('Kế hoạch dài hạn')).toHaveLength(1);
+    expect(w.G.rows('Lĩnh vực cuộc sống')).toHaveLength(3);
+    expect(w.G.rows('Mục tiêu trung hạn')).toHaveLength(1);
   });
 
   it('app cũ (bộ bảng bản cũ) đồng bộ với script mới: Chu kỳ và Mục tiêu 12 tuần không mất dòng trên Sheet, máy không mất bản ghi', async () => {

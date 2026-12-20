@@ -981,7 +981,7 @@ describe('untouchedSeed: bản ghi mẫu chưa đụng khi Sheet đã có dữ l
     expect(res.tables['Cha'].rows.map((r) => r[0]).sort()).toEqual(['p_seed', 'p_user']);
   });
 
-  it('bản ghi mẫu có mặt trên Sheet thì giữ; đã có mốc cho bảng thì không áp dụng', () => {
+  it('bản ghi mẫu có lĩnh vực trên Sheet thì giữ; đã có mốc cho bảng thì không áp dụng', () => {
     const onSheet = run([seedRec()], sheetOf(['p_seed', 'Mẫu', 'mẫu']));
     expect(onSheet.ops).toEqual([]);
     const withBase = run([seedRec()], sheetOf(['p_user', 'Khác', '']), {

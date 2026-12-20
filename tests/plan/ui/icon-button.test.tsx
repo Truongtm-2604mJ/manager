@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/preact';
+import { render, screen, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
@@ -112,25 +112,25 @@ test('Việc ngày: dòng không còn ✏️ 🗑, tên mở sửa, xóa nằm t
   expect(add.textContent?.startsWith('＋')).toBe(true);
 });
 
-test('Cuộc sống: nút Sửa mặt/mốc là biểu tượng có aria-pressed, xóa là 🗑, thêm có ＋', async () => {
+test('Cuộc sống: nút Sửa lĩnh vực/mốc là biểu tượng có aria-pressed, xóa là 🗑, thêm có ＋', async () => {
   await open('/plan/life');
-  const areas = await screen.findByRole('region', { name: 'Mặt cuộc sống' });
-  const toggle = within(areas).getByRole('button', { name: 'Sửa Mặt cuộc sống' });
+  const areas = await screen.findByRole('region', { name: 'Lĩnh vực cuộc sống' });
+  const toggle = within(areas).getByRole('button', { name: 'Sửa Lĩnh vực cuộc sống' });
   expect(toggle).toHaveClass('ib');
   expect(toggle).toHaveTextContent(/^✏️$/);
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await userEvent.click(toggle);
-  const done = within(areas).getByRole('button', { name: 'Xong Mặt cuộc sống' });
+  const done = within(areas).getByRole('button', { name: 'Xong Lĩnh vực cuộc sống' });
   expect(done).toHaveAttribute('aria-pressed', 'true');
-  expect(done).toHaveAttribute('title', 'Xong Mặt cuộc sống');
-  const del = within(areas).getAllByRole('button', { name: /^Xóa mặt / })[0];
+  expect(done).toHaveAttribute('title', 'Xong Lĩnh vực cuộc sống');
+  const del = within(areas).getAllByRole('button', { name: /^Xóa lĩnh vực / })[0];
   expect(del).toHaveClass('ib', 'danger');
   expect(del).toHaveTextContent(/^🗑$/);
   await userEvent.click(del);
   expect(within(areas).getByRole('button', { name: 'Xác nhận xóa' })).toHaveTextContent(
     'Xác nhận xóa',
   );
-  const addArea = within(areas).getAllByRole('button', { name: 'Thêm mặt' })[0];
+  const addArea = within(areas).getAllByRole('button', { name: 'Thêm lĩnh vực' })[0];
   expect(addArea.textContent?.startsWith('＋')).toBe(true);
 
   const ms = screen.getByRole('region', { name: 'Mốc' });
@@ -146,26 +146,21 @@ test('Cuộc sống: nút Sửa mặt/mốc là biểu tượng có aria-pressed
   expect(down).toHaveTextContent(/^↓$/);
   expect(down).toHaveAttribute('title', down.getAttribute('aria-label') ?? '');
 
-  expect(
-    screen.getByRole('button', { name: 'Thêm kế hoạch dài hạn cho Thể chất' }),
-  ).toHaveTextContent(/^＋$/);
+  expect(screen.getByRole('button', { name: 'Thêm mục tiêu trung hạn' })).toHaveTextContent(/^＋$/);
 });
 
-test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ 🗑; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
+test('Tuần: thẻ việc tuần đóng chỉ là một hàng, bấm mới có thao tác; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
   await open('/plan/week/demo-cycle/3');
   const b = await screen.findByRole('button', { name: 'Thêm khối' });
   expect(b.textContent?.startsWith('＋')).toBe(true);
-  const steps = (await screen.findAllByRole('button', { name: 'Đổi bước của tuần' }))[0];
-  expect(steps).toHaveClass('ib');
-  expect(steps).toHaveTextContent(/^☑$/);
-  expect(steps).toHaveAttribute('aria-pressed', 'false');
-  const item = steps.closest('li') as HTMLElement;
-  expect(within(item).queryByRole('button', { name: 'Sửa' })).toBeNull();
-  expect(within(item).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  const item = await screen.findByTestId('week-task-demo-wt-w1');
+  const row = within(item).getByRole('button');
+  expect(row).toHaveAttribute('aria-expanded', 'false');
   expect(within(item).queryByText('✏️')).toBeNull();
   expect(within(item).queryByText('🗑')).toBeNull();
-  await userEvent.click(steps);
-  await waitFor(() => expect(steps).toHaveAttribute('aria-pressed', 'true'));
+  await userEvent.click(row);
+  for (const name of ['Sửa', 'Đổi bước của tuần', 'Thêm việc ngày cho Mẫu: Làm việc sâu'])
+    expect(within(item).getByRole('button', { name })).toBeInTheDocument();
 });
 
 test('Tuần: dòng khối có ✏️ 🗑 là nút biểu tượng, xóa vẫn hỏi xác nhận bằng chữ', async () => {

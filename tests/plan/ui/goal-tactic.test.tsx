@@ -27,12 +27,11 @@ async function open(path: string) {
 
 const live = <T extends { deletedAt?: string }>(rows: T[]) => rows.filter((r) => !r.deletedAt);
 
-test('FR-GOAL-01 tạo mục tiêu không cha vẫn lưu, hiện nhãn Chưa gắn; mọi kế hoạch dài hạn đều chọn được', async () => {
+test('FR-GOAL-01 tạo mục tiêu không cha vẫn lưu, hiện nhãn Chưa gắn; mọi mục tiêu trung hạn đều chọn được', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const work = await screen.findByRole('region', { name: 'Work' });
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu Work' }));
-  // liệt kê mọi kế hoạch dài hạn, không phân biệt nhóm
-  const options = within(screen.getByLabelText('Kế hoạch dài hạn'))
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu' }));
+  // liệt kê mọi mục tiêu trung hạn, không phân biệt nhóm
+  const options = within(screen.getByLabelText('Mục tiêu trung hạn'))
     .getAllByRole('option')
     .map((o) => o.textContent);
   expect(options).toContain('Mẫu: Trở thành trưởng nhóm');
@@ -41,31 +40,30 @@ test('FR-GOAL-01 tạo mục tiêu không cha vẫn lưu, hiện nhãn Chưa g�
   await userEvent.type(screen.getByLabelText('Giá trị đầu'), '0');
   await userEvent.type(screen.getByLabelText('Giá trị đích'), '10');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
-  await screen.findByRole('heading', { name: 'Mục tiêu mới', level: 1 });
+  // Lưu xong ở lại trang chu kỳ, thấy ngay hàng mới.
+  await screen.findByRole('button', { name: /^Mục tiêu mới/ });
+  expect(location.hash).toBe('#/plan/cycle/demo-cycle');
   const made = ctx.store.all<Goal>('goals').find((g) => g.name === 'Mục tiêu mới')!;
   expect(made).toMatchObject({ cycleId: 'demo-cycle', group: 'work', start: 0, target: 10 });
   expect(made.longGoalId).toBeUndefined();
-  expect(location.hash).toBe(`#/plan/goal/${made.id}`);
+  navigate(`/plan/goal/${made.id}`);
+  await screen.findByRole('heading', { name: 'Mục tiêu mới', level: 1 });
   expect(screen.getByText('Chưa gắn', { selector: 'strong' })).toBeTruthy();
   expect(screen.getByRole('meter').getAttribute('aria-valuetext')).toBe('—');
 });
 
 test('FR-GOAL-02 nhóm đã có 3 mục tiêu thì nhắc, vẫn tạo được', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const work = await screen.findByRole('region', { name: 'Work' });
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu Work' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu' }));
   expect(screen.queryByRole('note')).toBeNull(); // nhóm Work mới có 2
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Thứ ba');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
-  await screen.findByRole('heading', { name: 'Thứ ba', level: 1 });
-
-  navigate('/plan/cycle/demo-cycle');
-  const again = await screen.findByRole('region', { name: 'Work' });
-  await userEvent.click(within(again).getByRole('button', { name: 'Thêm mục tiêu Work' }));
+  await screen.findByRole('button', { name: /^Thứ ba/ });
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu' }));
   expect((await screen.findByRole('note')).textContent).toMatch(/đã có 3 mục tiêu/);
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Thứ tư');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
-  await screen.findByRole('heading', { name: 'Thứ tư', level: 1 });
+  await screen.findByRole('button', { name: /^Thứ tư/ });
   expect(ctx.store.all<Goal>('goals').filter((g) => g.group === 'work')).toHaveLength(4);
 });
 
@@ -101,10 +99,10 @@ test('FR-GOAL-06 gắn lại cha cả khi chu kỳ đã kết thúc', async () =
   }
   expect(screen.queryByRole('checkbox')).toBeNull();
   await userEvent.selectOptions(
-    screen.getByLabelText('Gắn lại kế hoạch dài hạn'),
+    screen.getByLabelText('Gắn lại mục tiêu trung hạn'),
     'Mẫu: Duy trì thể lực tốt',
   );
-  const relink = screen.getByLabelText('Gắn lại kế hoạch dài hạn');
+  const relink = screen.getByLabelText('Gắn lại mục tiêu trung hạn');
   expect([...relink.querySelectorAll('optgroup')].map((g) => g.label)).toEqual([
     'Thể chất',
     'Sự nghiệp',
@@ -239,7 +237,7 @@ test('FR-TACT-01 xóa giờ bắt đầu và kết thúc của nhiệm vụ', as
   });
 });
 
-test('FR-GOAL-01 đổi nhóm mục tiêu vẫn giữ kế hoạch dài hạn đã gắn', async () => {
+test('FR-GOAL-01 đổi nhóm mục tiêu vẫn giữ mục tiêu trung hạn đã gắn', async () => {
   const { ctx } = await open('/plan/goal/demo-goal-1'); // work, cha demo-lg-work
   await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu' }));
   await userEvent.click(
@@ -248,7 +246,7 @@ test('FR-GOAL-01 đổi nhóm mục tiêu vẫn giữ kế hoạch dài hạn đ
     }),
   );
   expect(screen.queryByRole('note')).toBeNull();
-  expect((screen.getByLabelText('Kế hoạch dài hạn') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText('Mục tiêu trung hạn') as HTMLSelectElement).value).toBe(
     'demo-lg-work',
   );
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -261,7 +259,7 @@ test('FR-GOAL-06 cha đã mất thì hiện Chưa gắn và vẫn lưu được'
   await screen.findByRole('heading', { name: 'Mẫu: Hoàn thành dự án A', level: 1 });
   await ctx.store.remove('longGoals', 'demo-lg-work');
   await userEvent.click(await screen.findByRole('button', { name: 'Sửa mục tiêu' }));
-  expect((screen.getByLabelText('Kế hoạch dài hạn') as HTMLSelectElement).value).toBe('');
+  expect((screen.getByLabelText('Mục tiêu trung hạn') as HTMLSelectElement).value).toBe('');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await screen.findByRole('button', { name: 'Sửa mục tiêu' });
   expect(screen.queryByRole('alert')).toBeNull();
@@ -308,7 +306,7 @@ test('biểu mẫu nhiệm vụ và mục tiêu: nút Lưu có lớp big', async
   expect(screen.getByRole('button', { name: 'Hủy' }).classList.contains('big')).toBe(false);
 });
 
-test('FR-GOAL-01 danh sách kế hoạch chia theo mặt, mốc ngắn trước; ô Mặt chỉ hiện khi chưa chọn kế hoạch', async () => {
+test('FR-GOAL-01 danh sách kế hoạch chia theo lĩnh vực, mốc ngắn trước; ô Lĩnh vực chỉ hiện khi chưa chọn kế hoạch', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   await ctx.store.put<LongGoal>('longGoals', {
     id: 'lg-5',
@@ -318,9 +316,8 @@ test('FR-GOAL-01 danh sách kế hoạch chia theo mặt, mốc ngắn trước;
     why: '',
     status: 'active',
   });
-  const work = await screen.findByRole('region', { name: 'Work' });
-  await userEvent.click(within(work).getByRole('button', { name: 'Thêm mục tiêu Work' }));
-  const parent = screen.getByLabelText('Kế hoạch dài hạn');
+  await userEvent.click(await screen.findByRole('button', { name: 'Thêm mục tiêu' }));
+  const parent = screen.getByLabelText('Mục tiêu trung hạn');
   const groups = within(parent)
     .getAllByRole('group')
     .map((g) => [
@@ -333,8 +330,8 @@ test('FR-GOAL-01 danh sách kế hoạch chia theo mặt, mốc ngắn trước;
     ['Thể chất', ['Mẫu: Duy trì thể lực tốt', 'Chạy marathon']],
     ['Sự nghiệp', ['Mẫu: Trở thành trưởng nhóm']],
   ]);
-  // chưa chọn kế hoạch: có ô Mặt; chọn rồi thì ô Mặt biến mất
-  expect(screen.getByLabelText('Mặt')).toBeTruthy();
+  // chưa chọn kế hoạch: có ô Lĩnh vực; chọn rồi thì ô Lĩnh vực biến mất
+  expect(screen.getByLabelText('Lĩnh vực')).toBeTruthy();
   await userEvent.selectOptions(parent, 'Chạy marathon');
-  expect(screen.queryByLabelText('Mặt')).toBeNull();
+  expect(screen.queryByLabelText('Lĩnh vực')).toBeNull();
 });

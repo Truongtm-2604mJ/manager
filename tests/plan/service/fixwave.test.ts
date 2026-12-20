@@ -267,7 +267,7 @@ describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
     return { ...s, by, parent, child };
   }
 
-  it('bỏ trống parentId/due thì giữ, null thì gỡ; mặt luôn bắt buộc', async () => {
+  it('bỏ trống parentId/due thì giữ, null thì gỡ; lĩnh vực luôn bắt buộc', async () => {
     const { ctx, by, parent, child } = await mk();
     const kept = await saveLongGoal(ctx, {
       id: child.id,
@@ -294,7 +294,7 @@ describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
     expect(cleared.areaId).toBe('ar-the-chat');
   });
 
-  it('đổi mặt khi còn cha và con ở mặt khác vẫn được; đổi mốc làm con không còn ngắn hơn thì bị từ chối', async () => {
+  it('đổi lĩnh vực khi còn cha và con ở lĩnh vực khác vẫn được; đổi mốc làm con không còn ngắn hơn thì bị từ chối', async () => {
     const { ctx, by, parent, child } = await mk();
     const moved = await saveLongGoal(ctx, {
       id: child.id,
@@ -352,7 +352,7 @@ describe('FR-LIFE-03 I4 saveLongGoal giữ giá trị khi bỏ trống', () => {
     expect(goalTree(ctx)[0].goals).toHaveLength(0);
   });
 
-  it('sắp xếp ổn định khi hai kế hoạch cùng mặt và cùng mốc "Cả đời" (vô cực)', async () => {
+  it('sắp xếp ổn định khi hai kế hoạch cùng lĩnh vực và cùng mốc "Cả đời" (vô cực)', async () => {
     const { ctx, by } = await mk();
     await saveLongGoal(ctx, { areaId: 'ar-ca-nhan', milestoneId: by('Cả đời'), name: 'Z' });
     await saveLongGoal(ctx, { areaId: 'ar-ca-nhan', milestoneId: by('Cả đời'), name: 'A' });

@@ -154,6 +154,17 @@ export function runningCycles(ctx: PlanCtx, date: Ymd): Cycle[] {
   return live(ctx).filter((c) => date >= c.start && date <= cycleEnd(c));
 }
 
+/** Chu kỳ đang chạy; không có thì chu kỳ sắp tới gần nhất chưa đóng. */
+export function currentOrNextCycle(ctx: PlanCtx, date: Ymd): Cycle | undefined {
+  return (
+    runningCycles(ctx, date)[0] ??
+    ctx.store
+      .all<Cycle>('cycles')
+      .filter((c) => !c.closedAt && c.start > date)
+      .sort((a, b) => a.start.localeCompare(b.start))[0]
+  );
+}
+
 export function deleteCycle(ctx: PlanCtx, id: string): Promise<Record<string, number>> {
   return trashCascade(ctx, 'cycles', id);
 }

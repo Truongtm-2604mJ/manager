@@ -37,6 +37,7 @@ async function openCalendar(page: Page): Promise<void> {
 }
 
 async function openFirstGoal(page: Page): Promise<void> {
+  await page.locator('.goal-card .expand-row').first().click();
   await page.locator('a[href^="#/plan/goal/"]').first().click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);
   await expect(page.getByRole('heading', { level: 1, name: /^Mẫu: / })).toBeVisible();
@@ -542,11 +543,10 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm mục tiêu Work', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm mục tiêu', exact: true }).click();
   await page.getByLabel('Tên mục tiêu').fill('Mục tiêu thử');
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
-  await expect(page).toHaveURL(/#\/plan\/goal\//);
-  await expect(page.getByRole('heading', { level: 1, name: 'Mục tiêu thử' })).toBeVisible();
+  await page.getByRole('button', { name: /^Mục tiêu thử/ }).click();
   await page.getByRole('button', { name: 'Thêm nhiệm vụ cho Mục tiêu thử', exact: true }).click();
   await page.getByLabel('Tên nhiệm vụ').fill('Nhiệm vụ thử');
   await page.getByRole('button', { name: 'Tạo nhiệm vụ', exact: true }).click();
@@ -576,6 +576,7 @@ test('FR-NAV-01 từ việc ngày đi lên mục tiêu dài hạn', async ({ pag
   await page.locator('button.task-name').first().click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  await page.getByRole('dialog').getByText('Xem cả chuỗi').click();
   await dialog
     .getByRole('navigation', { name: 'Thuộc về' })
     .getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' })
@@ -609,7 +610,7 @@ for (const width of [320, 360]) {
 }
 
 // Kiểm đích danh các điều khiển của mục «Nhắc việc» (kiểm 44 px chung ở trên đo cả trang; đây bảo
-// đảm từng nút/ô của mục này có mặt và đủ cỡ). Đầu trang không cấp quyền: Firefox báo «chưa cho
+// đảm từng nút/ô của mục này có lĩnh vực và đủ cỡ). Đầu trang không cấp quyền: Firefox báo «chưa cho
 // phép» (có nút «Cho phép thông báo»), Chromium headless báo «bị chặn» (không có nút đó).
 test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page, browserName }) => {
   await page.goto('/#/plan/settings');
@@ -736,8 +737,8 @@ test('UI-ROW-01 hàng việc tuần và hàng mục tiêu ở 360 px: nhãn ti�
   await page.setViewportSize({ width: 360, height: 760 });
   await openWithSample(page);
   for (const [route, rowSel] of [
-    ['/#/plan/week', '.task-head'],
-    ['/#/plan/cycle/demo-cycle', '.row-main'],
+    ['/#/plan/week', '.week-task .expand-row'],
+    ['/#/plan/cycle/demo-cycle', '.expand-row'],
   ] as const) {
     await page.goto(route);
     const rows = page.locator(rowSel);
@@ -745,10 +746,8 @@ test('UI-ROW-01 hàng việc tuần và hàng mục tiêu ở 360 px: nhãn ti�
     const n = await rows.count();
     for (let i = 0; i < n; i++) {
       const row = rows.nth(i);
-      const name = (await row.locator('.task-name, a').first().boundingBox())!;
-      const tag = (await row
-        .locator('xpath=following-sibling::p[1]//*[contains(@class,"progress-tag")]')
-        .boundingBox())!;
+      const name = (await row.locator('.expand-name').boundingBox())!;
+      const tag = (await row.locator('.progress-tag').boundingBox())!;
       expect(tag.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -827,6 +826,7 @@ test('NFR-USE-03 360 px: cả năm thẻ nằm gọn trong màn hình, không c�
   await page.goto('/#/plan/week');
   await page.locator('.week-strip button').nth(2).click();
   await expect(page.getByRole('button', { name: 'Thêm việc ngày', exact: true })).toBeVisible();
+  await page.locator('li.week-task .expand-row').first().click();
   await expect(page.getByRole('button', { name: /^Thêm việc ngày cho / }).first()).toBeVisible();
   const over = await page.evaluate(() => ({
     doc: document.documentElement.scrollWidth,
@@ -966,6 +966,7 @@ test('FR-ADD-02 thêm việc tuần bằng ＋ rồi thêm việc ngày từ th�
   await form.getByRole('button', { name: 'Lưu', exact: true }).click();
   const item = page.locator('li.week-task', { hasText: 'Đọc sách ABC' });
   await expect(item).toBeVisible();
+  await item.locator('.expand-row').click();
   await item.getByRole('button', { name: 'Thêm việc ngày cho Đọc sách ABC' }).click();
   await expect(item.getByLabel('Tên riêng (tùy chọn)')).toHaveValue('Đọc sách ABC');
   await item.getByRole('button', { name: 'Lưu', exact: true }).click();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
-// Dữ liệu bịa do app v2.0.4 (kho kiểu 1) tạo ra: lĩnh vực và tầm nhìn theo nhóm, chưa có 7 mặt.
+// Dữ liệu bịa do app v2.0.4 (kho kiểu 1) tạo ra: lĩnh vực và tầm nhìn theo nhóm, chưa có 7 lĩnh vực.
 const OLD = JSON.parse(
   readFileSync(new URL('./fixtures/plan-v1.json', import.meta.url), 'utf8'),
 ) as Record<string, unknown>;
@@ -44,14 +44,13 @@ test('nâng cấp từ dữ liệu kiểu cũ: mong muốn, liên kết và đi�
   await seedV1(page);
   await page.goto('/#/plan/life');
   await expect(page.getByRole('heading', { level: 1, name: 'Cuộc sống' })).toBeVisible();
-  const wish = (name: string) => areaCard(page, name).getByRole('textbox');
+  const wish = (name: string) => page.getByLabel(`Khát vọng: ${name}`, { exact: true });
   await expect(wish('Sự nghiệp')).toHaveValue('Làm việc có ý nghĩa, đúng hạn');
   await expect(wish('Cá nhân')).toHaveValue('Sống khỏe, nhiều thời gian cho gia đình');
-  // Lĩnh vực cũ trùng tên mặt thì nhập vào mặt đó; tên khác thành mặt riêng.
+  // Lĩnh vực cũ trùng tên lĩnh vực thì nhập vào lĩnh vực đó; tên khác thành lĩnh vực riêng.
   await expect(areaCard(page, 'Sự nghiệp').getByRole('link')).toHaveText([
     'Trở thành trưởng nhóm',
-    'Hoàn thành dự án A',
-    'Học kỹ năng mới',
+    /^2 mục tiêu 12 tuần/,
   ]);
   await expect(areaCard(page, 'Sức khỏe').getByRole('link').first()).toHaveText(
     'Duy trì thể lực tốt',
@@ -78,35 +77,67 @@ test('nâng cấp từ dữ liệu kiểu cũ: mong muốn, liên kết và đi�
   expect(errors).toEqual([]);
 });
 
-test('từ mong muốn tới 12 tuần: tạo kế hoạch 1 năm ở Thể chất rồi gắn mục tiêu 12 tuần', async ({
+test('từ khát vọng tới 12 tuần: tạo mục tiêu trung hạn lập mục tiêu 12 tuần ở trang của nó, tab 12 tuần ghi lý do', async ({
   page,
 }) => {
   await seedV1(page);
   await page.goto('/#/plan/life');
-  const body = areaCard(page, 'Thể chất');
-  await body.getByRole('button', { name: /^Thêm kế hoạch/ }).click();
-  await body.getByLabel('Tên kế hoạch dài hạn').fill('Chạy 10 km dưới 60 phút');
-  await body.getByLabel('Mốc').selectOption({ label: '1 năm' });
-  await body.getByRole('button', { name: 'Tạo kế hoạch dài hạn' }).click();
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Chạy 10 km dưới 60 phút' }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Thêm mục tiêu trung hạn' }).click();
+  await page.locator('.goal-form select').first().selectOption({ label: 'Thể chất' });
+  await page.getByLabel('Mục tiêu', { exact: true }).fill('Chạy 10 km dưới 60 phút');
+  await page.getByLabel('Lý do').fill('Đủ sức chơi với con');
+  await page.getByRole('radio', { name: '1 năm' }).click();
+  await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
+  const group = areaCard(page, 'Thể chất');
+  await expect(group.getByRole('link', { name: 'Chạy 10 km dưới 60 phút' })).toBeVisible();
+  await expect(group.getByRole('meter', { name: 'Thời gian' }).first()).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-  await page.goto('/#/plan/goal/cu-goal-4');
+  await group.getByRole('link', { name: 'Chạy 10 km dưới 60 phút' }).click();
   await page
-    .getByLabel('Gắn lại kế hoạch dài hạn')
-    .selectOption({ label: 'Chạy 10 km dưới 60 phút' });
-  await page.getByRole('button', { name: 'Gắn', exact: true }).click();
+    .getByRole('button', { name: 'Lập mục tiêu 12 tuần cho Chạy 10 km dưới 60 phút' })
+    .click();
+  await expect(page.getByLabel('Lý do')).toHaveValue('Đủ sức chơi với con');
+  await page.getByLabel('Tên mục tiêu').fill('Chạy 5 km không nghỉ');
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
+  await page.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).first().waitFor();
+  await page.getByRole('link', { name: '12 tuần', exact: true }).click();
+  const row = page.getByRole('button', { name: /^Chạy 5 km không nghỉ/ });
+  await row.click();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('link', { name: /^Phục vụ: Chạy 10 km dưới 60 phút/ }).click();
+  await expect(page).toHaveURL(/#\/plan\/life\//);
+  await expect(page.locator('.mid-goal[aria-current]')).toBeInViewport();
+  await page.goBack();
+  await row.click();
+  await page.getByRole('link', { name: 'Xem đầy đủ' }).click();
   await expect(
     page
       .getByRole('navigation', { name: 'Thuộc về' })
       .getByRole('link', { name: 'Chạy 10 km dưới 60 phút' }),
   ).toBeVisible();
+});
 
+test('UI-KBD-01 bàn phím mở khi có ảnh nền: ảnh không đổi cỡ, thanh dưới ẩn rồi hiện lại', async ({
+  page,
+}) => {
+  await page.goto('/#/plan/settings');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await page
+    .locator('.wall-field input[type=file]')
+    .setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png });
+  const wall = page.locator('.wall');
+  await expect(wall).toHaveCount(1);
   await page.goto('/#/plan/life');
-  await expect(areaCard(page, 'Thể chất').getByRole('link')).toHaveText([
-    'Chạy 10 km dưới 60 phút',
-    'Đọc nhiều hơn',
-  ]);
-  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  const before = await wall.boundingBox();
+  await page.getByLabel('Khát vọng: Thể chất').click();
+  await page.setViewportSize({ width: 360, height: 430 });
+  await expect(page.locator('.bottom-bar')).toBeHidden();
+  expect(await wall.boundingBox()).toEqual(before);
+  await page.setViewportSize({ width: 360, height: 760 });
+  await expect(page.locator('.bottom-bar')).toBeVisible();
 });

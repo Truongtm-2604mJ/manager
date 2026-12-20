@@ -2,6 +2,7 @@
 // Tính lúc hiển thị, không lưu vào bản ghi. Điểm (score.ts) là chuyện riêng.
 import type { DayTask, Goal, LongGoal, Step, Tactic, WeekTask } from '../model/types';
 import type { PlanCtx } from './context';
+import { goalProgress } from './goal';
 import { stepKey } from './step';
 
 export type ProgressTable = 'dayTasks' | 'weekTasks' | 'tactics' | 'goals' | 'longGoals';
@@ -104,6 +105,17 @@ export function progressIndex(ctx: PlanCtx): ProgressIndex {
     if (!l) return make(0);
     if (l.status === 'achieved') {
       const r = make(100);
+      memo.set(`l:${id}`, r);
+      return r;
+    }
+    // Có đủ chỉ số thì theo chỉ số; không thì trung bình các mục tiêu con và mục tiêu 12 tuần.
+    const byMetric = goalProgress({
+      start: l.metricFrom ?? null,
+      current: l.metricNow ?? null,
+      target: l.metricTo ?? null,
+    });
+    if (byMetric !== null) {
+      const r = make(byMetric * 100);
       memo.set(`l:${id}`, r);
       return r;
     }

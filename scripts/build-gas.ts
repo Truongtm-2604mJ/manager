@@ -23,6 +23,8 @@ export interface GasSpec {
   /** Các trang sửa được, thứ tự cha → con (cũng là thứ tự trang). */
   sheets: {
     name: string;
+    /** Tên cũ của trang: script đổi tên trang tại chỗ. */
+    aka?: string[];
     key: string;
     headers: string[];
     /** `optional`: cột được phép thiếu trên trang (như `readSheetTable`): thiếu cột khác mà có dữ liệu → không ghi đè. */
@@ -56,6 +58,7 @@ export function gasSpec(module: GasModule, tables: TableDef[], version: string):
     tech: TECH,
     sheets: tables.map((t) => ({
       name: t.sheet,
+      ...(t.aka?.length ? { aka: t.aka } : {}),
       key: t.key,
       headers: headersOf(t),
       cols: [

@@ -95,6 +95,13 @@ const SCOPE = (
 
 const DONE_AT: ColumnDef = { header: 'Xong lúc', field: 'doneAt', type: 'text' };
 
+/** Suy xét trước khi theo đuổi; chung cho mục tiêu trung hạn và mục tiêu 12 tuần. */
+const REFLECT: ColumnDef[] = [
+  { header: 'Đánh đổi', field: 'tradeoff', type: 'longtext', optional: true },
+  { header: 'Trở ngại', field: 'obstacle', type: 'longtext', optional: true },
+  { header: 'Giải pháp', field: 'solution', type: 'longtext', optional: true },
+];
+
 // ---- Sắp xếp và kiểm tra dùng chung ----
 
 function cmp(x: unknown, y: unknown): number {
@@ -190,18 +197,26 @@ export const MILESTONES: TableDef = {
 
 export const AREAS: TableDef = {
   key: 'areas',
-  sheet: 'Mặt cuộc sống',
+  sheet: 'Lĩnh vực cuộc sống',
+  aka: ['Mặt cuộc sống'],
   prefix: 'ar',
   nameField: 'name',
   // Trang thay cho `Lĩnh vực` và `Tầm nhìn` (không đọc, không ghi nữa): script cũ không có trang này thì dừng đồng bộ.
   must: true,
   cols: [
-    { header: 'Tên mặt', field: 'name', type: 'text', required: true, maxLength: 80 },
-    { header: 'Mong muốn', field: 'vision', type: 'longtext' },
+    {
+      header: 'Tên lĩnh vực',
+      field: 'name',
+      type: 'text',
+      required: true,
+      maxLength: 80,
+      aka: ['Tên mặt'],
+    },
+    { header: 'Khát vọng dài hạn', field: 'vision', type: 'longtext', aka: ['Mong muốn'] },
     { header: 'STT', field: 'order', type: 'int' },
   ],
   sort: by('order', 'name'),
-  validate: unique('areas', 'name', 'Tên mặt'),
+  validate: unique('areas', 'name', 'Tên lĩnh vực'),
   // Mặt có sẵn của bản cài mới: chưa đổi tên, chưa viết mong muốn, chưa kế hoạch hay mục tiêu 12 tuần nào gắn vào.
   untouchedSeed: (rec, local) => {
     const d = DEFAULT_AREAS.find((a) => a.id === rec.id);
@@ -218,23 +233,31 @@ export const AREAS: TableDef = {
 
 export const LONG_GOALS: TableDef = {
   key: 'longGoals',
-  sheet: 'Kế hoạch dài hạn',
+  sheet: 'Mục tiêu trung hạn',
+  aka: ['Kế hoạch dài hạn'],
   prefix: 'lg',
   nameField: 'name',
   must: true,
   cols: [
-    PARENT('Mặt', 'areaId', 'areas', [], true),
+    PARENT('Lĩnh vực', 'areaId', 'areas', [], true, ['Mặt']),
     {
-      header: 'Mốc',
+      header: 'Thời hạn',
       field: 'milestoneId',
       type: 'text',
       required: true,
       ref: { table: 'milestones', by: 'name' },
+      aka: ['Mốc'],
     },
-    PARENT('Kế hoạch cha', 'parentId', 'longGoals'),
-    { header: 'Tên kế hoạch', field: 'name', type: 'text', required: true },
-    { header: 'Vì sao', field: 'why', type: 'longtext' },
-    { header: 'Hạn', field: 'due', type: 'date' },
+    PARENT('Mục tiêu cha', 'parentId', 'longGoals', [], false, ['Kế hoạch cha']),
+    {
+      header: 'Tên mục tiêu',
+      field: 'name',
+      type: 'text',
+      required: true,
+      aka: ['Tên kế hoạch'],
+    },
+    { header: 'Lý do', field: 'why', type: 'longtext', aka: ['Vì sao'] },
+    { header: 'Ngày kết thúc', field: 'due', type: 'date', aka: ['Hạn'] },
     {
       header: 'Trạng thái',
       field: 'status',
@@ -246,12 +269,20 @@ export const LONG_GOALS: TableDef = {
         { value: 'dropped', label: 'Đã bỏ' },
       ],
     },
+    // Cột thêm sau: luôn đặt cuối (mốc đồng bộ cũ so theo vị trí) và `optional` (Sheet cũ chưa có cột vẫn đọc được).
+    { header: 'Ngày bắt đầu', field: 'startOn', type: 'date', optional: true },
+    { header: 'Tiêu chí hoàn thành', field: 'criteria', type: 'longtext', optional: true },
+    { header: 'Chỉ số ban đầu', field: 'metricFrom', type: 'number', optional: true },
+    { header: 'Chỉ số hiện tại', field: 'metricNow', type: 'number', optional: true },
+    { header: 'Chỉ số đích', field: 'metricTo', type: 'number', optional: true },
+    { header: 'Đơn vị', field: 'unit', type: 'text', optional: true },
+    ...REFLECT,
   ],
   sort: by('areaId', 'name'),
   validate: all(
     (rec) =>
-      rec.parentId && rec.parentId === rec.id ? 'Kế hoạch không làm cha của chính nó' : null,
-    unique('longGoals', 'name', 'Tên kế hoạch'),
+      rec.parentId && rec.parentId === rec.id ? 'Mục tiêu không làm cha của chính nó' : null,
+    unique('longGoals', 'name', 'Tên mục tiêu'),
   ),
 };
 
@@ -294,16 +325,20 @@ export const GOALS: TableDef = {
   cols: [
     CYCLE_REF,
     GROUP,
-    PARENT('Kế hoạch dài hạn', 'longGoalId', 'longGoals', [], false, ['Mục tiêu dài hạn']),
-    PARENT('Mặt', 'areaId', 'areas', [], false, ['Lĩnh vực']),
+    PARENT('Mục tiêu trung hạn', 'longGoalId', 'longGoals', [], false, [
+      'Kế hoạch dài hạn',
+      'Mục tiêu dài hạn',
+    ]),
+    PARENT('Lĩnh vực', 'areaId', 'areas', [], false, ['Mặt']),
     { header: 'Tên mục tiêu', field: 'name', type: 'text', required: true },
-    { header: 'Vì sao', field: 'why', type: 'longtext' },
+    { header: 'Lý do', field: 'why', type: 'longtext', aka: ['Vì sao'] },
     { header: 'Chỉ số', field: 'metric', type: 'text' },
     { header: 'Giá trị đầu', field: 'start', type: 'number' },
     { header: 'Hiện tại', field: 'current', type: 'number' },
     { header: 'Đích', field: 'target', type: 'number' },
     { header: 'Đơn vị', field: 'unit', type: 'text' },
     { header: 'Đã đạt', field: 'achieved', type: 'bool' },
+    ...REFLECT,
   ],
   sort: by('cycleId', 'group', 'name'),
   // Tên mục tiêu được lặp giữa các chu kỳ (Nhiệm vụ 12 tuần chọn theo Chu kỳ + Mục tiêu), không lặp trong một chu kỳ.

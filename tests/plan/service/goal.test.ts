@@ -34,7 +34,7 @@ const code = async (p: Promise<unknown>) => {
 };
 
 describe('goal', () => {
-  it('FR-GOAL-01 mặt gắn trực tiếp: lưu khi chưa gắn kế hoạch, mặt đã mất thì bỏ, không ràng buộc nhóm', async () => {
+  it('FR-GOAL-01 lĩnh vực gắn trực tiếp: lưu khi chưa gắn kế hoạch, lĩnh vực đã mất thì bỏ, không ràng buộc nhóm', async () => {
     const { ctx } = await setup();
     const ok = await saveGoal(ctx, {
       cycleId: 'c1',
@@ -59,7 +59,7 @@ describe('goal', () => {
     expect(gone.goal.areaId).toBeUndefined();
   });
 
-  it('FR-GOAL-01 kế hoạch dài hạn tùy chọn; nhóm work và self cùng gắn được một kế hoạch', async () => {
+  it('FR-GOAL-01 mục tiêu trung hạn tùy chọn; nhóm work và self cùng gắn được một kế hoạch', async () => {
     const { ctx } = await setup();
     const free = await saveGoal(ctx, { cycleId: 'c1', group: 'work', name: 'A' });
     expect(free.goal.longGoalId).toBeUndefined();
@@ -190,7 +190,7 @@ describe('goal', () => {
     expect(store.all<LongGoal>('longGoals')).toHaveLength(2);
   });
 
-  it('FR-GOAL-01 sửa mục tiêu giữ liên kết; null để gỡ; gắn kế hoạch thì bỏ mặt gắn trực tiếp', async () => {
+  it('FR-GOAL-01 sửa mục tiêu giữ liên kết; null để gỡ; gắn kế hoạch thì bỏ lĩnh vực gắn trực tiếp', async () => {
     const { ctx } = await setup();
     const { goal } = await saveGoal(ctx, {
       cycleId: 'c1',
@@ -222,7 +222,7 @@ describe('goal', () => {
     expect('areaId' in cleared.goal).toBe(false);
   });
 
-  it('FR-GOAL-06 gắn lại kế hoạch thì mặt gắn trực tiếp bị bỏ', async () => {
+  it('FR-GOAL-06 gắn lại kế hoạch thì lĩnh vực gắn trực tiếp bị bỏ', async () => {
     const { ctx } = await setup();
     const { goal } = await saveGoal(ctx, {
       cycleId: 'c1',

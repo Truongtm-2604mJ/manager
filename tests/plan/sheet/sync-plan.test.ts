@@ -46,7 +46,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     // Cha chọn theo tên; cột phạm vi ảo do script ghi từ chuỗi cha.
     const goalRow = w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1');
     expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Chu kỳ')).toBe('Chu kỳ 1');
-    expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Kế hoạch dài hạn')).toBe('Chạy 10 km');
+    expect(w.G.value('Mục tiêu 12 tuần', goalRow, 'Mục tiêu trung hạn')).toBe('Chạy 10 km');
     expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Mục tiêu')).toBe('Chạy đều');
     expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Chu kỳ')).toBe('Chu kỳ 1');
     expect(w.G.value('Nhiệm vụ tuần', 2, 'Mục tiêu')).toBe('Chạy đều');
@@ -56,13 +56,17 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.value('Việc ngày', 2, 'Nhiệm vụ tuần')).toBe('Chạy buổi sáng');
     expect(w.G.headers('Mốc')).toContain('STT');
     expect(w.G.value('Nhiệm vụ 12 tuần', 2, 'Ưu tiên')).toBe('Cao');
-    expect(w.G.value('Mặt cuộc sống', w.G.find('Mặt cuộc sống', 'Mã', 'ar1'), 'Mong muốn')).toBe(
-      'Khỏe và bình an',
-    );
-    // Kế hoạch con ở mặt khác với cha: Mặt và Kế hoạch cha ghi theo tên.
-    const lg2 = w.G.find('Kế hoạch dài hạn', 'Mã', 'lg2');
-    expect(w.G.value('Kế hoạch dài hạn', lg2, 'Mặt')).toBe('Thể chất');
-    expect(w.G.value('Kế hoạch dài hạn', lg2, 'Kế hoạch cha')).toBe('Làm việc có trọng tâm');
+    expect(
+      w.G.value(
+        'Lĩnh vực cuộc sống',
+        w.G.find('Lĩnh vực cuộc sống', 'Mã', 'ar1'),
+        'Khát vọng dài hạn',
+      ),
+    ).toBe('Khỏe và bình an');
+    // Kế hoạch con ở lĩnh vực khác với cha: Lĩnh vực và Mục tiêu cha ghi theo tên.
+    const lg2 = w.G.find('Mục tiêu trung hạn', 'Mã', 'lg2');
+    expect(w.G.value('Mục tiêu trung hạn', lg2, 'Lĩnh vực')).toBe('Thể chất');
+    expect(w.G.value('Mục tiêu trung hạn', lg2, 'Mục tiêu cha')).toBe('Làm việc có trọng tâm');
     // DAT-04: ngày là ngày thật, giờ là chữ HH:MM.
     expect(w.G.value('Việc ngày', 2, 'Ngày')).toBeInstanceOf(Date);
     expect(w.G.value('Việc ngày', 2, 'Bắt đầu')).toBe('06:00');
@@ -98,8 +102,8 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     w.tick();
     const edits: [string, string, string, string | number, string, unknown][] = [
       ['Mốc', 'ms2', 'Số năm', 20, 'years', 20],
-      ['Mặt cuộc sống', 'ar2', 'Mong muốn', 'Làm việc vui', 'vision', 'Làm việc vui'],
-      ['Kế hoạch dài hạn', 'lg2', 'Trạng thái', 'Đã đạt', 'status', 'achieved'],
+      ['Lĩnh vực cuộc sống', 'ar2', 'Khát vọng dài hạn', 'Làm việc vui', 'vision', 'Làm việc vui'],
+      ['Mục tiêu trung hạn', 'lg2', 'Trạng thái', 'Đã đạt', 'status', 'achieved'],
       ['Chu kỳ', 'cy1', 'Ngưỡng Personal %', 70, 'thresholdSelf', 70],
       ['Mục tiêu 12 tuần', 'gl1', 'Hiện tại', 7.5, 'current', 7.5],
       ['Nhiệm vụ 12 tuần', 'tc1', 'Các ngày', 't2, cn', 'days', [1, 7]],
@@ -364,7 +368,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.value('Nhiệm vụ 12 tuần', row2, 'Mã')).toBe(tc('Của chu kỳ 2')!.id);
   });
 
-  it('tên cha không có → từ chối kèm lý do; Mặt của mục tiêu 12 tuần chọn theo tên', async () => {
+  it('tên cha không có → từ chối kèm lý do; Lĩnh vực của mục tiêu 12 tuần chọn theo tên', async () => {
     const w = await world();
     await w.run();
     w.tick();
@@ -379,20 +383,20 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
       Nhóm: 'Work',
-      Mặt: 'Sự nghiệp',
+      'Lĩnh vực': 'Sự nghiệp',
       'Tên mục tiêu': 'Mục tiêu mới',
     });
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
       Nhóm: 'Personal',
-      Mặt: 'Thể chất',
+      'Lĩnh vực': 'Thể chất',
       'Tên mục tiêu': 'Mục tiêu khác',
     });
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
       Nhóm: 'Personal',
-      Mặt: 'Mặt không có',
-      'Tên mục tiêu': 'Mục tiêu lạc mặt',
+      'Lĩnh vực': 'Lĩnh vực không có',
+      'Tên mục tiêu': 'Mục tiêu lạc lĩnh vực',
     });
     w.tick();
     const r = await w.run();
@@ -400,7 +404,9 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(r.rejected.find((x) => x.sheet === 'Nhiệm vụ 12 tuần')?.error).toContain(
       'không tìm thấy Mục tiêu 12 tuần "Không có mục tiêu này"',
     );
-    expect(r.rejected.find((x) => x.sheet === 'Mục tiêu 12 tuần')?.error).toContain('Mặt không có');
+    expect(r.rejected.find((x) => x.sheet === 'Mục tiêu 12 tuần')?.error).toContain(
+      'Lĩnh vực không có',
+    );
     const note = w.G.value(
       'Nhiệm vụ 12 tuần',
       w.G.find('Nhiệm vụ 12 tuần', 'Tên nhiệm vụ', 'Mồ côi'),
@@ -410,7 +416,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     const gl = (n: string) => w.store.all<Rec>('goals').find((x) => x.name === n);
     expect(gl('Mục tiêu mới')?.areaId).toBe('ar2');
     expect(gl('Mục tiêu khác')?.areaId).toBe('ar1');
-    expect(gl('Mục tiêu lạc mặt')).toBeUndefined();
+    expect(gl('Mục tiêu lạc lĩnh vực')).toBeUndefined();
   });
 
   it('chép dán dòng: bản chép thành bản ghi mới có Mã mới ghi ngay vào dòng chép, bản gốc giữ Mã', async () => {
@@ -489,10 +495,10 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.validationRule('Việc ngày', 2, 'Nhiệm vụ tuần')).toMatchObject({
       range: 'Nhiệm vụ tuần!F2:F',
     });
-    // Cột tên cha cùng trang (Kế hoạch cha) cũng có danh sách ngay từ lần dựng đầu.
-    const self = w.G.validationRule('Kế hoạch dài hạn', 2, 'Kế hoạch cha');
+    // Cột tên cha cùng trang (Mục tiêu cha) cũng có danh sách ngay từ lần dựng đầu.
+    const self = w.G.validationRule('Mục tiêu trung hạn', 2, 'Mục tiêu cha');
     expect(self).toMatchObject({ allowInvalid: true });
-    expect(self?.range).toMatch(/^Kế hoạch dài hạn!/);
+    expect(self?.range).toMatch(/^Mục tiêu trung hạn!/);
   });
 
   it('FR-DATA-03 Xóa: dòng có Mã vào thùng rác, dòng rơi khỏi Sheet', async () => {

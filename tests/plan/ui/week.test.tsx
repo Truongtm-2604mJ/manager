@@ -62,6 +62,7 @@ test('FR-WEEK-03 «x/y bước» đếm bước thật; tích ở thẻ = tích 
   await waitFor(() => expect(within(li).getByText('2/3 bước')).toBeInTheDocument());
   // Không còn ô thêm/sửa/xóa từng dòng kiểu cũ.
   expect(within(li).queryByRole('textbox', { name: /Bước mới/ })).toBeNull();
+  await user.click(within(li).getByRole('button', { name: /^Mẫu: Làm việc sâu Tiến độ/ }));
   await user.click(within(li).getByRole('button', { name: 'Đổi bước của tuần' }));
   const group = within(li).getByRole('group', { name: 'Bước của tuần này' });
   await user.click(within(group).getByRole('checkbox', { name: 'Ghi lại kết quả' }));
@@ -130,7 +131,8 @@ test('FR-WEEK-02 xóa việc tuần báo số việc ngày và hoàn tác đư�
   const user = userEvent.setup();
   const { ctx } = await open();
   const li = await item('demo-wt-w1');
-  await user.click(within(li).getByRole('button', { name: 'Mẫu: Làm việc sâu' }));
+  await user.click(within(li).getByRole('button', { name: /^Mẫu: Làm việc sâu Tiến độ/ }));
+  await user.click(within(li).getByRole('button', { name: 'Sửa' }));
   await user.click(within(li).getByRole('button', { name: 'Xóa' }));
   await user.click(within(li).getByRole('button', { name: /Xóa cùng \d+ việc ngày/ }));
   const status = await screen.findByText(/Đã xóa «.*» và \d+ việc ngày\./);
@@ -267,7 +269,7 @@ test('FR-WEEK-05 tuần 13: h1 ghi Tuần 13 · Tổng kết, khóa nút Tuần 
   expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeDisabled();
 });
 
-test('Việc tuần theo nhóm: khung Work trước Personal, thẻ gọn, tên mở sửa, bước vẫn đánh dấu được', async () => {
+test('Việc tuần theo nhóm: khung Work trước Personal, thẻ gọn, bấm mở chi tiết, bước vẫn đánh dấu được', async () => {
   const user = userEvent.setup();
   await open('/plan/week/demo-cycle/3');
   const li = await item('demo-wt-w1');
@@ -288,25 +290,21 @@ test('Việc tuần theo nhóm: khung Work trước Personal, thẻ gọn, tên 
   ).toHaveLength(2);
   expect(within(li).queryByRole('button', { name: 'Sửa' })).toBeNull();
   expect(within(li).queryByRole('button', { name: 'Xóa' })).toBeNull();
-  expect(within(li).getAllByRole('button', { name: 'Đổi bước của tuần' })).toHaveLength(1);
+  // Thẻ đóng chỉ có một nút (hàng tóm tắt); thao tác nằm trong chi tiết.
+  expect(within(li).getAllByRole('button')).toHaveLength(1);
   // Bước vẫn hiện và đánh dấu được.
   await user.click(within(li).getByRole('checkbox', { name: 'Xong: Làm không gián đoạn' }));
   await waitFor(() =>
     expect(within(li).getByRole('checkbox', { name: 'Xong: Làm không gián đoạn' })).toBeChecked(),
   );
-  // Tên là nút (bàn phím mở được) → form sửa có Xóa.
-  const name = within(li).getByRole('button', { name: 'Mẫu: Làm việc sâu' });
+  // Hàng là nút (bàn phím mở được) → chi tiết có chuỗi cha, Sửa → form có Xóa.
+  const name = within(li).getByRole('button', { name: /^Mẫu: Làm việc sâu Tiến độ/ });
   name.focus();
   await user.keyboard('{Enter}');
+  expect(name).toHaveAttribute('aria-expanded', 'true');
+  expect(
+    within(li).getByRole('link', { name: /^Phục vụ: Mẫu: Hoàn thành dự án A/ }),
+  ).toHaveAttribute('href', '#/plan/goal/demo-goal-1');
+  await user.click(within(li).getByRole('button', { name: 'Sửa' }));
   expect(within(li).getByRole('button', { name: 'Xóa' })).toBeInTheDocument();
-});
-
-test('Thẻ việc tuần: tên và ☑ cùng một hàng (.task-head), các bước nằm dưới', async () => {
-  await open('/plan/week/demo-cycle/3');
-  const li = await item('demo-wt-w1');
-  const name = within(li).getByRole('button', { name: 'Mẫu: Làm việc sâu' });
-  const steps = within(li).getByRole('button', { name: 'Đổi bước của tuần' });
-  expect(name.closest('.task-head')).not.toBeNull();
-  expect(name.closest('.task-head')).toBe(steps.closest('.task-head'));
-  expect(li.querySelector('.task-head')!.nextElementSibling).not.toBe(steps.parentElement);
 });

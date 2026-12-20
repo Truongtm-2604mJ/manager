@@ -23,8 +23,8 @@ import {
 
 const SHEETS = [
   'Mốc',
-  'Mặt cuộc sống',
-  'Kế hoạch dài hạn',
+  'Lĩnh vực cuộc sống',
+  'Mục tiêu trung hạn',
   'Chu kỳ',
   'Mục tiêu 12 tuần',
   'Nhiệm vụ 12 tuần',
@@ -108,7 +108,7 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(col(GOALS, 'group').values?.map((v) => v.label)).toEqual(['Work', 'Personal']);
   });
 
-  it('mọi ref trỏ tới bảng đứng trước (chỉ Kế hoạch dài hạn được trỏ về chính nó)', () => {
+  it('mọi ref trỏ tới bảng đứng trước (chỉ Mục tiêu trung hạn được trỏ về chính nó)', () => {
     PLAN_TABLES.forEach((t, i) => {
       for (const c of t.cols.filter((x) => x.ref)) {
         const j = PLAN_TABLES.findIndex((p) => p.key === c.ref!.table);
@@ -236,8 +236,8 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(text).toContain('dòng chép trở thành bản ghi mới');
     expect(text).toContain('danh sách thả xuống');
     expect(text).toContain('Mục tiêu: chọn tên ở trang Mục tiêu 12 tuần (thu hẹp theo Chu kỳ)');
-    expect(text).toContain('Kế hoạch cha: chọn tên ở trang Kế hoạch dài hạn');
-    expect(text).toContain('Mặt: chọn tên ở trang Mặt cuộc sống');
+    expect(text).toContain('Mục tiêu cha: chọn tên ở trang Mục tiêu trung hạn');
+    expect(text).toContain('Lĩnh vực: chọn tên ở trang Lĩnh vực cuộc sống');
     expect(text).not.toContain('Tầm nhìn: chọn');
     expect(text).not.toContain('(xem)');
     expect(text).toContain('Nhiệm vụ tuần: chọn tên ở trang Nhiệm vụ tuần');
@@ -265,38 +265,52 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(col(DAY_TASKS, 'steps').header).toBe('Các bước');
   });
 
-  it('trang Mặt cuộc sống và Kế hoạch dài hạn thay ba trang cũ; cả hai là trang bắt buộc', () => {
-    expect(AREAS.cols.map((c) => c.header)).toEqual(['Tên mặt', 'Mong muốn', 'STT']);
+  it('trang Lĩnh vực cuộc sống và Mục tiêu trung hạn thay ba trang cũ; cả hai là trang bắt buộc', () => {
+    expect(AREAS.cols.map((c) => c.header)).toEqual(['Tên lĩnh vực', 'Khát vọng dài hạn', 'STT']);
     expect(LONG_GOALS.cols.map((c) => c.header)).toEqual([
-      'Mặt',
-      'Mốc',
-      'Kế hoạch cha',
-      'Tên kế hoạch',
-      'Vì sao',
-      'Hạn',
+      'Lĩnh vực',
+      'Thời hạn',
+      'Mục tiêu cha',
+      'Tên mục tiêu',
+      'Lý do',
+      'Ngày kết thúc',
       'Trạng thái',
+      // Cột thêm sau nằm cuối và được phép thiếu: Sheet cũ vẫn đọc được, mốc cũ vẫn khớp vị trí.
+      'Ngày bắt đầu',
+      'Tiêu chí hoàn thành',
+      'Chỉ số ban đầu',
+      'Chỉ số hiện tại',
+      'Chỉ số đích',
+      'Đơn vị',
+      'Đánh đổi',
+      'Trở ngại',
+      'Giải pháp',
     ]);
+    expect(LONG_GOALS.cols.slice(7).every((c) => c.optional)).toBe(true);
+    expect(GOALS.cols.slice(-3).every((c) => c.optional)).toBe(true);
+    expect(AREAS.aka).toEqual(['Mặt cuộc sống']);
+    expect(LONG_GOALS.aka).toEqual(['Kế hoạch dài hạn']);
     expect(AREAS.must).toBe(true);
     expect(LONG_GOALS.must).toBe(true);
     expect(col(LONG_GOALS, 'areaId').required).toBe(true);
-    // Không còn phạm vi Nhóm: cha kế hoạch được khác mặt, tên kế hoạch duy nhất toàn bộ.
+    // Không còn phạm vi Nhóm: cha kế hoạch được khác lĩnh vực, tên kế hoạch duy nhất toàn bộ.
     expect(LONG_GOALS.cols.every((c) => !c.ref?.scope)).toBe(true);
     expect(
       PLAN_TABLES.some((t) => ['Tầm nhìn', 'Lĩnh vực', 'Mục tiêu dài hạn'].includes(t.sheet)),
     ).toBe(false);
-    // Thứ tự đồng bộ để tham chiếu có đích: mặt và mốc → kế hoạch dài hạn → mục tiêu 12 tuần.
+    // Thứ tự đồng bộ để tham chiếu có đích: lĩnh vực và mốc → mục tiêu trung hạn → mục tiêu 12 tuần.
     const keys = PLAN_TABLES.map((t) => t.key);
     expect(keys.indexOf('areas')).toBeLessThan(keys.indexOf('longGoals'));
     expect(keys.indexOf('milestones')).toBeLessThan(keys.indexOf('longGoals'));
     expect(keys.indexOf('longGoals')).toBeLessThan(keys.indexOf('goals'));
   });
 
-  it('Mục tiêu 12 tuần: Kế hoạch dài hạn và Mặt nhận tiêu đề cũ, không còn phạm vi Nhóm', () => {
+  it('Mục tiêu 12 tuần: Mục tiêu trung hạn và Lĩnh vực nhận tiêu đề cũ, không còn phạm vi Nhóm', () => {
     expect(col(GOALS, 'longGoalId')).toMatchObject({
-      header: 'Kế hoạch dài hạn',
-      aka: ['Mục tiêu dài hạn'],
+      header: 'Mục tiêu trung hạn',
+      aka: ['Kế hoạch dài hạn', 'Mục tiêu dài hạn'],
     });
-    expect(col(GOALS, 'areaId')).toMatchObject({ header: 'Mặt', aka: ['Lĩnh vực'] });
+    expect(col(GOALS, 'areaId')).toMatchObject({ header: 'Lĩnh vực', aka: ['Mặt'] });
     expect(col(GOALS, 'longGoalId').ref?.scope).toBeUndefined();
     expect(col(GOALS, 'areaId').ref?.scope).toBeUndefined();
     expect(col(GOALS, 'group').header).toBe('Nhóm');
@@ -304,10 +318,10 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(CYCLES.cols.map((c) => c.header)).toContain('Ngưỡng Personal %');
     const spec = gasSpec('plan', PLAN_TABLES, 'x');
     const goals = spec.sheets.find((s) => s.name === 'Mục tiêu 12 tuần')!;
-    expect(goals.cols.find((c) => c.header === 'Mặt')?.aka).toEqual(['Lĩnh vực']);
+    expect(goals.cols.find((c) => c.header === 'Lĩnh vực')?.aka).toEqual(['Mặt']);
   });
 
-  it('untouchedSeed của mặt: chỉ khi còn mã mặc định, tên mặc định, mong muốn trống, và không kế hoạch hay mục tiêu 12 tuần trỏ tới', () => {
+  it('untouchedSeed của lĩnh vực: chỉ khi còn mã mặc định, tên mặc định, mong muốn trống, và không kế hoạch hay mục tiêu 12 tuần trỏ tới', () => {
     const seed = AREAS.untouchedSeed!;
     const rec = { id: 'ar-tai-chinh', name: 'Tài chính', vision: '', order: 5 };
     expect(seed(rec, {})).toBe(true);

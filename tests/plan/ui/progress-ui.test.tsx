@@ -42,7 +42,7 @@ test('FR-PROG-10 thẻ việc tuần có nhãn tiến độ khớp progressIndex
 
 test('FR-PROG-11 hàng mục tiêu (chu kỳ), nhiệm vụ (mục tiêu) và Cây mục tiêu có nhãn tiến độ', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const link = await screen.findByRole('link', { name: 'Mẫu: Hoàn thành dự án A' });
+  const link = await screen.findByRole('button', { name: /^Mẫu: Hoàn thành dự án A/ });
   const goalP = progressIndex(ctx).of('goals', 'demo-goal-1');
   expect(tag(link.closest('li')!)).toHaveAttribute(
     'aria-label',
@@ -59,13 +59,17 @@ test('FR-PROG-11 hàng mục tiêu (chu kỳ), nhiệm vụ (mục tiêu) và C�
 
   navigate('/plan/life');
   const lg = await screen.findByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' });
-  expect(tag(lg.closest('li')!)).toHaveClass('progress-tag');
+  const lp = progressIndex(ctx).of('longGoals', 'demo-lg-work');
+  expect(within(lg.closest('li')!).getAllByRole('meter', { name: 'Tiến độ' })[0]).toHaveAttribute(
+    'aria-valuetext',
+    `${Math.round(lp.value)}%`,
+  );
 });
 
 test('FR-PROG-11 trang nhiệm vụ, mục tiêu và mục tiêu dài hạn có nhãn tiến độ ở đầu trang', async () => {
   const { ctx } = await open('/plan/tactic/demo-tactic-w1');
   const idx = progressIndex(ctx);
-  const head = async (name: RegExp, table: 'tactics' | 'goals' | 'longGoals', id: string) => {
+  const head = async (name: RegExp, table: 'tactics' | 'goals', id: string) => {
     const card = (await screen.findByRole('heading', { level: 1, name })).closest('section')!;
     const first = card.querySelector<HTMLElement>('.card .progress-tag')!;
     expect(first).toHaveAttribute('aria-label', `Tiến độ ${Math.round(idx.of(table, id).value)}%`);
@@ -74,7 +78,11 @@ test('FR-PROG-11 trang nhiệm vụ, mục tiêu và mục tiêu dài hạn có 
   navigate('/plan/goal/demo-goal-1');
   await head(/Mẫu: Hoàn thành dự án A/, 'goals', 'demo-goal-1');
   navigate('/plan/longgoal/demo-lg-work');
-  await head(/Mẫu: Trở thành trưởng nhóm/, 'longGoals', 'demo-lg-work');
+  await screen.findByRole('heading', { level: 1, name: /Mẫu: Trở thành trưởng nhóm/ });
+  expect(screen.getByRole('meter', { name: 'Tiến độ' })).toHaveAttribute(
+    'aria-valuetext',
+    `${Math.round(idx.of('longGoals', 'demo-lg-work').value)}%`,
+  );
 });
 
 test('FR-PROG-12 khi xong chữ là "✓ 100%"', async () => {
