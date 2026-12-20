@@ -95,6 +95,30 @@ function cell_(v, tz) {
   if (typeof v === 'boolean') return v ? 'Có' : '';
   return v == null ? '' : String(v);
 }
+// Cột spec còn mang tiêu đề cũ (`aka`) trên trang: [{ at: vị trí 0-based, header: tên mới }]. Chỉ đổi khi tiêu đề mới
+// chưa có trên trang: có cả hai thì cột cũ là cột người dùng, không đụng tới.
+function renames_(spec, head) {
+  const out = [];
+  if (!spec) return out;
+  const trimmed = head.map(function (h) {
+    return String(h).trim();
+  });
+  spec.cols.forEach(function (c) {
+    if (!c.aka || trimmed.indexOf(c.header) >= 0) return;
+    for (let j = 0; j < trimmed.length; j++) {
+      if (c.aka.indexOf(trimmed[j]) >= 0) {
+        out.push({ at: j, header: c.header });
+        return;
+      }
+    }
+  });
+  return out;
+}
+function specOf_(name) {
+  return SPEC.sheets.filter(function (s) {
+    return s.name === name;
+  })[0];
+}
 // Giữ cả dòng trống ở giữa để chỉ số dòng khớp với Sheet (app tự bỏ dòng trống).
 function readTable_(name) {
   const sh = ss_().getSheetByName(name);
@@ -106,6 +130,10 @@ function readTable_(name) {
   };
   const headers = vals[0].map(function (h) {
     return String(conv(h));
+  });
+  // Tiêu đề cũ trả về bằng tên mới để app và digest_ thấy đúng cột; ô trên Sheet chỉ đổi khi snapshot ghi trang.
+  renames_(specOf_(name), headers).forEach(function (r) {
+    headers[r.at] = r.header;
   });
   const rows = [];
   for (let i = 1; i < vals.length; i++) rows.push(vals[i].map(conv));
@@ -377,6 +405,11 @@ function writeEdit_(spec, t) {
       })
     : [];
   const body = grid.slice(1);
+  // Tiêu đề cũ đổi tại chỗ (chỉ trong bộ nhớ ở đây; ghi ô sau khi chắc chắn được ghi trang).
+  const renames = renames_(spec, curHead);
+  renames.forEach(function (r) {
+    curHead[r.at] = r.header;
+  });
   const hasData = body.some(function (r) {
     return r.some(nonEmpty_);
   });
@@ -393,6 +426,13 @@ function writeEdit_(spec, t) {
     setProp_('L_' + spec.name, layoutSig_(cols) + '@' + headers.map((_h, j) => j).join(','));
     return out.length;
   }
+
+  // 0) Đổi chữ ô tiêu đề cũ sang tên mới, tại chỗ: không chèn cột, dữ liệu dưới cột không bị động tới.
+  renames.forEach(function (r) {
+    sh.getRange(1, r.at + 1)
+      .setNumberFormat('@')
+      .setValue(safe_(r.header));
+  });
 
   // 1) Bố cục: cột spec còn thiếu được chèn bằng thao tác của Sheets, ngay sau cột spec đứng trước nó
   //    (cột dữ liệu mới vì vậy nằm trước các cột kỹ thuật). Cột spec không còn dùng: để nguyên, thành cột người dùng.

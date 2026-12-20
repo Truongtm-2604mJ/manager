@@ -12,12 +12,11 @@ export type BackupFile = {
   data: Record<string, BaseRecord[]>;
 };
 
-/** Serialises every record, trashed ones included. */
-export function exportBackup(
-  store: RecordStore,
+/** Serialises a snapshot (any schema version), trashed records included. */
+export function backupText(
+  snap: Snapshot,
   opts: { format: string; app: string; now?: () => Date },
 ): string {
-  const snap = store.snapshot();
   const file: BackupFile = {
     format: opts.format,
     schemaVersion: snap.schemaVersion,
@@ -26,6 +25,14 @@ export function exportBackup(
     data: snap.stores,
   };
   return JSON.stringify(file, null, 2);
+}
+
+/** Serialises every record, trashed ones included. */
+export function exportBackup(
+  store: RecordStore,
+  opts: { format: string; app: string; now?: () => Date },
+): string {
+  return backupText(store.snapshot(), opts);
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> =>

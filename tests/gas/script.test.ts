@@ -10,10 +10,10 @@ import { FAKE_URL, makeGoogle, midnight, type FakeGoogleOptions } from '../helpe
 const CODE = gasFor('plan', SAMPLE_TABLES);
 const T = Date.parse('2026-12-12T03:00:00.000Z');
 
-function boot(opts: FakeGoogleOptions = {}) {
+function boot(opts: FakeGoogleOptions = {}, code = CODE) {
   const clock = { t: T };
   const G = makeGoogle({ now: () => clock.t, ...opts });
-  G.run(CODE);
+  G.run(code);
   const conn = G.conn();
   const call = (body: Record<string, unknown>) => G.post({ key: conn.key, ...body });
   return { G, conn, call, clock };
@@ -41,6 +41,18 @@ async function snap(
     ...extra,
   });
 }
+
+/** Bảng Cha với cột Tên đổi thành "Họ tên" (tiêu đề cũ "Tên" khai trong `aka`). */
+const RENAMED = SAMPLE_TABLES.map((t) =>
+  t.key === 'parents'
+    ? {
+        ...t,
+        cols: t.cols.map((c) =>
+          c.field === 'name' ? { ...c, header: 'Họ tên', aka: ['Tên'] } : c,
+        ),
+      }
+    : t,
+);
 
 describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
   it('doGet trả dịch vụ và phiên bản', async () => {
@@ -760,5 +772,104 @@ describe('Apps Script v2 (bản dựng thật chạy trong vm)', () => {
     expect(midnight(2026, 12, 1, 'Asia/Ho_Chi_Minh').toISOString()).toBe(
       '2026-11-30T17:00:00.000Z',
     );
+  });
+
+  describe('đổi tiêu đề cột tại chỗ (aka)', () => {
+    const NEW_CODE = gasFor('plan', RENAMED);
+    const PARENTS2 = RENAMED.find((t) => t.key === 'parents')!;
+
+    /** Trang Cha kiểu cũ do người dùng giữ: Mã, Tên, [Phụ tự thêm], Ghi chú, Xóa, Sửa lúc, Ghi chú đồng bộ. */
+    function legacy(head: string[]) {
+      const w = boot({}, NEW_CODE);
+      const { G } = w;
+      G.evaluate("SpreadsheetApp.getActiveSpreadsheet().insertSheet('Cha')");
+      head.forEach((h, j) => G.edit('Cha', 1, j + 1, h));
+      const body = [
+        ['p1', 'A', 'x1', 'n1'],
+        ['p2', 'B', 'x2', 'n2'],
+        ['p3', 'C', 'x3', 'n3'],
+      ];
+      body.forEach((r, i) => r.forEach((v, j) => G.edit('Cha', i + 2, j + 1, v)));
+      return w;
+    }
+    const OLD = ['Mã', 'Tên', 'Phụ', 'Ghi chú', 'Xóa', 'Sửa lúc', 'Ghi chú đồng bộ'];
+
+    it('SPEC mang aka của cột', () => {
+      const { G } = boot({}, NEW_CODE);
+      const spec = G.evaluate('SPEC') as {
+        sheets: { name: string; cols: { header: string; aka?: string[] }[] }[];
+      };
+      const cols = spec.sheets.find((x) => x.name === 'Cha')!.cols;
+      expect(cols.find((c) => c.header === 'Họ tên')?.aka).toEqual(['Tên']);
+      expect(cols.find((c) => c.header === 'Ghi chú')).not.toHaveProperty('aka');
+    });
+
+    it('pull trả tiêu đề mới kèm đủ dữ liệu; snapshot đổi chữ ô tiêu đề, cột tự thêm giữ nguyên chỗ và giá trị', async () => {
+      const { G, call } = legacy(OLD);
+      const p = await call({ action: 'pull' });
+      const pulled = (p.tables as Record<string, Tab>).Cha;
+      expect(pulled.headers).toEqual([
+        'Mã',
+        'Họ tên',
+        'Phụ',
+        'Ghi chú',
+        'Xóa',
+        'Sửa lúc',
+        'Ghi chú đồng bộ',
+      ]);
+      expect(pulled.rows.map((r) => r.slice(0, 4))).toEqual([
+        ['p1', 'A', 'x1', 'n1'],
+        ['p2', 'B', 'x2', 'n2'],
+        ['p3', 'C', 'x3', 'n3'],
+      ]);
+      expect(G.headers('Cha')).toEqual(OLD); // pull không ghi gì
+
+      const r = await call({
+        action: 'snapshot',
+        digest: p.digest,
+        tables: {
+          Cha: tab(PARENTS2, [row('p1', 'A', 'n1'), row('p2', 'B2', 'n2'), row('p3', 'C', 'n3')]),
+        },
+        backup: '{}',
+      });
+      expect(r).toMatchObject({ ok: true });
+      expect(G.headers('Cha')).toEqual([
+        'Mã',
+        'Họ tên',
+        'Phụ',
+        'Ghi chú',
+        'Xóa',
+        'Sửa lúc',
+        'Ghi chú đồng bộ',
+      ]);
+      expect(G.rows('Cha').map((x) => [x[0], x[1], x[2], x[3]])).toEqual([
+        ['p1', 'A', 'x1', 'n1'],
+        ['p2', 'B2', 'x2', 'n2'],
+        ['p3', 'C', 'x3', 'n3'],
+      ]);
+      // digest sau khi ghi khớp lần pull kế tiếp
+      expect((await call({ action: 'pull' })).digest).toBe(r.digest);
+    });
+
+    it('trang có cả tiêu đề cũ lẫn mới: cột cũ là cột người dùng, không bị đổi tên hay ghi đè', async () => {
+      const head = ['Mã', 'Tên', 'Họ tên', 'Ghi chú', 'Xóa', 'Sửa lúc', 'Ghi chú đồng bộ'];
+      const { G, call } = legacy(head);
+      const p = await call({ action: 'pull' });
+      expect((p.tables as Record<string, Tab>).Cha.headers).toEqual(head);
+      await call({
+        action: 'snapshot',
+        digest: p.digest,
+        tables: {
+          Cha: tab(PARENTS2, [row('p1', 'M1', 'n1'), row('p2', 'M2', 'n2'), row('p3', 'M3', 'n3')]),
+        },
+        backup: '{}',
+      });
+      expect(G.headers('Cha')).toEqual(head);
+      expect(G.rows('Cha').map((x) => [x[1], x[2]])).toEqual([
+        ['A', 'M1'],
+        ['B', 'M2'],
+        ['C', 'M3'],
+      ]);
+    });
   });
 });

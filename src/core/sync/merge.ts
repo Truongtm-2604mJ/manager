@@ -204,6 +204,19 @@ export function merge(input: MergeInput): MergeResult {
   /** Dòng Sheet chưa có Mã đã thành bản ghi: mã → số dòng, để script ghi Mã vào đúng dòng ấy. */
   const lineOf = new Map(tables.map((t) => [t.key, new Map<string, number>()]));
 
+  // Bản ghi mẫu chưa đụng mà Sheet (đã có dòng, bảng chưa có mốc) không có: bỏ khỏi máy, không ghi lên Sheet.
+  // Làm trước mọi bước khác để dòng cùng tên khác mã không bị báo trùng.
+  for (const t of tables) {
+    const tab = read.get(t.key)!;
+    if (!t.untouchedSeed || tab.skip || tab.rows.length === 0 || base?.rows[t.key]) continue;
+    const onSheet = new Set(tab.rows.map((r) => r.id));
+    for (const rec of [...live(t.key).values()]) {
+      if (onSheet.has(String(rec.id)) || !t.untouchedSeed(rec, input.local)) continue;
+      ops.push({ store: t.key, remove: String(rec.id) });
+      live(t.key).delete(String(rec.id));
+    }
+  }
+
   // 0) Hai dòng trở lên cùng Mã (chép dán, kể cả dòng có dấu Xóa): một dòng giữ Mã, các dòng khác thành bản ghi mới
   // (dòng có dấu Xóa thì bỏ đi). Dòng giữ Mã: dòng có ô giống bản ghi trong máy (hoặc mốc), không có thì dòng đầu tiên.
   // Bảng `idFrom` không áp dụng: mã suy từ nội dung, dòng trùng bị từ chối ở bước 2.

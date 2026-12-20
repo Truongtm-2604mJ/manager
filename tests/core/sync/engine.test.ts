@@ -6,7 +6,7 @@ import { memoryKv, type KeyValue } from '../../../src/core/storage/kv';
 import { memoryAdapter } from '../../../src/core/storage/memory';
 import { createRecordStore, type RecordStore } from '../../../src/core/storage/record-store';
 import type { BaseRecord, Snapshot } from '../../../src/core/storage/types';
-import { createSync } from '../../../src/core/sync/engine';
+import { SYNC_KEYS, createSync, forgetBaseTables } from '../../../src/core/sync/engine';
 import { guardSync } from '../../../src/core/sync/guard';
 import type { FetchFn } from '../../../src/core/sync/transport';
 import type { PulledTables } from '../../../src/core/sync/types';
@@ -1022,5 +1022,80 @@ describe('createSync', () => {
     expect(rows(w.script, 'Ngày')).toHaveLength(1);
     expect(w.store.get('days', '2026-12-01')?.deletedAt).toBeUndefined();
     expect((await w.sync.status()).lastReport?.missingSheets).toEqual([]);
+  });
+
+  describe('trang must: script cũ không được ghi gì', () => {
+    const must = TABLES.map((t) => (t.key === 'days' ? { ...t, late: true, must: true } : t));
+    const day = () => rec('2026-12-01', { day: '2026-12-01', body: 'x' });
+
+    async function expectOld(w: Awaited<ReturnType<typeof setup>>, before: Snapshot) {
+      expect(await codeOf(w.sync.syncNow(CONN))).toBe('sync.script_old');
+      expect(w.script.count('snapshot')).toBe(0);
+      expect(w.store.snapshot()).toEqual(before);
+    }
+
+    it('names thiếu trang must → sync.script_old, không gửi snapshot, dữ liệu máy không đổi', async () => {
+      const w = await setup({ parents: [A()], days: [day()] }, { tables: must });
+      w.script.known = ['Cha', 'Con'];
+      await expectOld(w, w.store.snapshot());
+      expect((await w.sync.status()).lastError?.code).toBe('sync.script_old');
+    });
+
+    it('script không trả names → cũng là script cũ', async () => {
+      const w = await setup({ parents: [A()] }, { tables: must });
+      w.script.known = undefined;
+      await expectOld(w, w.store.snapshot());
+    });
+
+    it('đường digest (Sheet không đổi, có bản lưu) vẫn kiểm trước khi ghi', async () => {
+      const w = await setup({ parents: [A()], days: [day()] }, { tables: must });
+      w.script.known = ['Cha', 'Con', 'Ngày'];
+      await w.sync.syncNow(CONN);
+      expect(await w.kv.get(SYNC_KEYS.cache)).toBeTruthy();
+      const snaps = w.script.count('snapshot');
+      w.tick();
+      await w.store.put<Parent>('parents', { ...A(), name: 'sửa' });
+      w.script.known = ['Cha', 'Con']; // script bị dán lại bản cũ, Sheet y nguyên
+      const before = w.store.snapshot();
+      expect(await codeOf(w.sync.syncNow(CONN))).toBe('sync.script_old');
+      expect(w.script.count('digest')).toBeGreaterThan(0);
+      expect(w.script.count('snapshot')).toBe(snaps);
+      expect(w.store.snapshot()).toEqual(before);
+    });
+
+    it('digest không trả names dù bản lưu có names → script cũ', async () => {
+      const w = await setup({ parents: [A()], days: [day()] }, { tables: must });
+      w.script.known = ['Cha', 'Con', 'Ngày'];
+      await w.sync.syncNow(CONN);
+      const snaps = w.script.count('snapshot');
+      w.script.known = undefined;
+      w.tick();
+      await w.store.put<Parent>('parents', { ...A(), name: 'sửa' });
+      expect(await codeOf(w.sync.syncNow(CONN))).toBe('sync.script_old');
+      expect(w.script.count('snapshot')).toBe(snaps);
+    });
+
+    it('script báo đủ trang must thì đồng bộ bình thường; trang late không must vẫn bỏ qua như cũ', async () => {
+      const w = await setup({ parents: [A()], days: [day()] }, { tables: must });
+      w.script.known = ['Cha', 'Con', 'Ngày'];
+      await w.sync.syncNow(CONN);
+      expect(rows(w.script, 'Ngày')).toHaveLength(1);
+    });
+  });
+
+  it('forgetBaseTables bỏ bảng khỏi mốc, xóa bản an toàn và bản Sheet đã lưu', async () => {
+    const w = await setup({ parents: [A()], days: [rec('2026-12-01', { day: '2026-12-01' })] });
+    await w.sync.syncNow(CONN);
+    w.tick();
+    setCell(w.script.tables, 'Cha', 'p1', 'Tên', 'B'); // Sheet đổi → máy nhận → có bản an toàn
+    await w.sync.syncNow(CONN);
+    expect(await w.kv.get(SYNC_KEYS.safety)).toBeTruthy();
+    expect(await w.kv.get(SYNC_KEYS.cache)).toBeTruthy();
+    await forgetBaseTables(w.kv, ['days']);
+    const base = (await kv0(w)) as { rows: Record<string, unknown> };
+    expect(Object.keys(base.rows).sort()).toEqual(['children', 'parents']);
+    expect(await w.kv.get(SYNC_KEYS.safety)).toBeUndefined();
+    expect(await w.kv.get(SYNC_KEYS.cache)).toBeUndefined();
+    await forgetBaseTables(memoryKv(), ['days']); // chưa có mốc: không lỗi
   });
 });

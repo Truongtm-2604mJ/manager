@@ -210,8 +210,17 @@ function applyOps(tx: RecordTx, ops: MergeOp[], keep: (op: MergeOp) => boolean):
       tx.put(op.store, rec as unknown as BaseRecord);
     } else if (op.trash) {
       tx.trash(op.store, op.trash);
+    } else if (op.remove) {
+      tx.remove(op.store, op.remove);
     }
   }
+}
+
+/** Bỏ các bảng khỏi mốc đồng bộ, xóa bản an toàn và bản Sheet đã lưu: lần sau các bảng đó như lần đầu. */
+export async function forgetBaseTables(kv: KeyValue, keys: string[]): Promise<void> {
+  const base = await kv.get<Base>(SYNC_KEYS.base);
+  if (base) await kv.set(SYNC_KEYS.base, dropKeys(base, keys));
+  await Promise.all([kv.del(SYNC_KEYS.safety), kv.del(SYNC_KEYS.cache)]);
 }
 
 export function createSync(cfg: SyncConfig): Sync {
@@ -300,6 +309,8 @@ export function createSync(cfg: SyncConfig): Sync {
         digest: string;
         version: string;
         names?: string[];
+        /** Các trang script vừa báo trong chính câu trả lời này (không lấy từ bản đã lưu). */
+        answered?: string[];
       } | null = null;
       if (attempt === 0) {
         const cache = await kv.get<PullCache>(SYNC_KEYS.cache);
@@ -312,6 +323,7 @@ export function createSync(cfg: SyncConfig): Sync {
               digest: cache.digest,
               version: str(dj.version),
               names: strList(dj.names) ?? cache.names,
+              answered: strList(dj.names),
             };
           }
         }
@@ -324,7 +336,12 @@ export function createSync(cfg: SyncConfig): Sync {
           digest: str(pj.digest),
           version: str(pj.version),
           names: strList(pj.names),
+          answered: strList(pj.names),
         };
+      }
+      // Trang bắt buộc mà script không báo (hoặc không báo `names` nào: script cũ): dừng trước khi ghi gì.
+      if (cfg.tables.some((t) => t.must && !pulled!.answered?.includes(t.sheet))) {
+        throw new AppError('sync.script_old');
       }
       const base0 = (await kv.get<Base>(SYNC_KEYS.base)) ?? null;
       // Chờ các ghi đang xếp hàng (kể cả replaceAll) xong để đọc đúng dữ liệu hiện tại.
@@ -477,7 +494,7 @@ export function createSync(cfg: SyncConfig): Sync {
         // Một batch duy nhất; bỏ qua bản ghi người dùng vừa sửa trong lúc chờ.
         await store.batch((tx) => {
           applyOps(tx, res.ops, (op) => {
-            const id = op.put ? String(op.put.id) : String(op.trash);
+            const id = String(op.put ? op.put.id : (op.trash ?? op.remove));
             const cur = store.get(op.store, id, { includeTrashed: true });
             return (cur ? JSON.stringify(cur) : undefined) === seen.get(recKey(op.store, id));
           });

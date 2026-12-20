@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { backupFileName, exportBackup, parseBackup } from '../../../src/core/backup/backup';
+import {
+  backupFileName,
+  backupText,
+  exportBackup,
+  parseBackup,
+} from '../../../src/core/backup/backup';
 import type { Migration } from '../../../src/core/migrate/migrate';
 import { createRecordStore } from '../../../src/core/storage/record-store';
 import { memoryAdapter } from '../../../src/core/storage/memory';
@@ -41,6 +46,13 @@ describe('backup', () => {
     const snap = parseBackup(t, opts);
     expect(snap).toEqual({ schemaVersion: 1, stores: { ...store.snapshot().stores } });
     expect(snap.stores.items.find((r) => r.deletedAt)).toBeTruthy();
+  });
+  it('backupText ghi đúng một Snapshot bất kỳ, exportBackup dùng lại cùng hàm', async () => {
+    const store = await seeded();
+    const o = { format: 'manager-plan', app: 'manager', now: () => FIXED };
+    expect(backupText(store.snapshot(), o)).toBe(exportBackup(store, o));
+    const old = { schemaVersion: 0, stores: { items: [] } };
+    expect(JSON.parse(backupText(old, o))).toMatchObject({ schemaVersion: 0, data: { items: [] } });
   });
   it('DAT-03 file là JSON đọc được, có format/schemaVersion/exportedAt', async () => {
     const t = await text();

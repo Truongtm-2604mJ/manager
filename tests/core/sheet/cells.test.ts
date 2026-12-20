@@ -56,6 +56,20 @@ describe('DAT-04 kiểu ô', () => {
     expect(fromCell(c, 'high', ctx)).toBe('high');
     expect(() => fromCell(c, 'zzz', ctx)).toThrow(/^Cột: /);
   });
+  it('enum đọc cả nhãn cũ (aka) không phân biệt hoa thường, ghi ra nhãn mới', () => {
+    const c = col({
+      type: 'enum',
+      values: [{ value: 'work', label: 'Work', aka: ['Công việc', 'Công ty'] }],
+    });
+    expect(fromCell(c, 'Công việc', ctx)).toBe('work');
+    expect(fromCell(c, 'CÔNG TY', ctx)).toBe('work');
+    expect(fromCell(c, 'work', ctx)).toBe('work');
+    expect(fromCell(c, 'Work', ctx)).toBe('work');
+    expect(toCell(c, 'work', ctx)).toBe('Work');
+    expect(rowVector({ key: 'k', sheet: 'S', prefix: 'k', cols: [c] }, ['công việc'])).toEqual([
+      'Work',
+    ]);
+  });
   it('DAT-04 weekdays T2 T4 CN <-> [1,3,7]', () => {
     const c = col({ type: 'weekdays' });
     expect(toCell(c, [7, 1, 3, 1], ctx)).toBe('T2 T4 CN');

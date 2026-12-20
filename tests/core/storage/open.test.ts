@@ -72,4 +72,55 @@ describe('openRecordStore', () => {
     expect(s.calls).toEqual({ replace: 0, write: 0 });
     expect((await a.load()).schemaVersion).toBe(1);
   });
+
+  it('beforeUpgrade nhận dữ liệu kiểu cũ và chạy xong trước khi thay dữ liệu', async () => {
+    const a = memoryAdapter(['tasks'], { schemaVersion: 1, stores: { tasks: [r('t1')] } });
+    const s = spy(a);
+    const order: string[] = [];
+    let seen: unknown;
+    await openRecordStore(s.adapter, {
+      schemaVersion: 2,
+      migrations: [up2],
+      beforeUpgrade: async (old) => {
+        seen = old;
+        await Promise.resolve();
+        order.push(`before:${s.calls.replace}`);
+      },
+    });
+    order.push(`after:${s.calls.replace}`);
+    expect(order).toEqual(['before:0', 'after:1']);
+    expect(seen).toMatchObject({ schemaVersion: 1, stores: { tasks: [{ id: 't1' }] } });
+    expect((seen as { stores: { tasks: object[] } }).stores.tasks[0]).not.toHaveProperty(
+      'migrated',
+    );
+  });
+
+  it('beforeUpgrade ném lỗi thì không chuyển: dữ liệu và phiên bản cũ còn nguyên', async () => {
+    const a = memoryAdapter(['tasks'], { schemaVersion: 1, stores: { tasks: [r('t1')] } });
+    const s = spy(a);
+    await expect(
+      openRecordStore(s.adapter, {
+        schemaVersion: 2,
+        migrations: [up2],
+        beforeUpgrade: () => Promise.reject(new Error('không lưu được bản sao')),
+      }),
+    ).rejects.toThrow('không lưu được bản sao');
+    expect(s.calls).toEqual({ replace: 0, write: 0 });
+    const snap = await a.load();
+    expect(snap.schemaVersion).toBe(1);
+    expect(snap.stores.tasks[0]).not.toHaveProperty('migrated');
+  });
+
+  it('beforeUpgrade không được gọi khi phiên bản đã đúng', async () => {
+    const a = memoryAdapter(['tasks'], { schemaVersion: 2, stores: { tasks: [r('t1')] } });
+    let called = 0;
+    await openRecordStore(a, {
+      schemaVersion: 2,
+      migrations: [up2],
+      beforeUpgrade: async () => {
+        called++;
+      },
+    });
+    expect(called).toBe(0);
+  });
 });

@@ -162,7 +162,12 @@ export function fromCell(
     case 'enum': {
       if (empty) return '';
       const l = s.toLowerCase();
-      const v = col.values?.find((x) => x.label.toLowerCase() === l || x.value.toLowerCase() === l);
+      const v = col.values?.find(
+        (x) =>
+          x.label.toLowerCase() === l ||
+          x.value.toLowerCase() === l ||
+          (x.aka ?? []).some((a) => a.normalize('NFC').trim().toLowerCase() === l),
+      );
       if (!v)
         bad(col, `"${s}" không hợp lệ (dùng ${(col.values ?? []).map((x) => x.label).join(', ')})`);
       return v.value;

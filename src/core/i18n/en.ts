@@ -741,6 +741,8 @@ export const en: Messages = {
       timeout: 'The Sheet took too long to answer. Try again in a few minutes.',
       script:
         'The Sheet reported an error. Reopen Apps Script, deploy a new version and try again.',
+      script_old:
+        'The Apps Script on your Sheet is outdated. Paste the new script, then sync again. Your data on this device is safe.',
       no_backup: 'The Sheet has no backup to restore. Sync from this device first.',
       no_safety: 'There is no saved copy to undo. You can only undo right after receiving data.',
     },

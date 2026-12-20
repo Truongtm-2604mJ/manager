@@ -31,6 +31,8 @@ export interface GasSpec {
       type: ColType;
       list?: string[];
       optional?: boolean;
+      /** Tiêu đề cũ của cột: script đổi chữ ô tiêu đề sang `header` tại chỗ. */
+      aka?: string[];
       /** Cột chọn cha theo tên: danh sách thả xuống lấy từ cột tên của trang cha. */
       source?: { sheet: string; header: string };
     }[];
@@ -76,6 +78,7 @@ export function gasSpec(module: GasModule, tables: TableDef[], version: string):
               ? { source: { sheet: parent.sheet, header: nameCol.header } }
               : {}),
             ...(c.optional ? { optional: true } : {}),
+            ...(c.aka?.length ? { aka: c.aka } : {}),
           };
         }),
         text(TECH.del, true),

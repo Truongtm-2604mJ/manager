@@ -29,4 +29,10 @@ export type MergeReport = {
   ignoredSheets: string[];
 };
 
-export type MergeOp = { store: string; put?: Record<string, unknown>; trash?: string };
+/** `remove`: bỏ hẳn khỏi máy (bản ghi mẫu chưa đụng), không thành dấu xóa và không ghi gì lên Sheet. */
+export type MergeOp = {
+  store: string;
+  put?: Record<string, unknown>;
+  trash?: string;
+  remove?: string;
+};

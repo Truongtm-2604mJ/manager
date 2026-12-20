@@ -1,3 +1,5 @@
+import type { BaseRecord } from '../storage/types';
+
 export type Cell = string | number | boolean | null;
 
 export type ColType =
@@ -21,7 +23,10 @@ export interface ColumnDef {
   virtual?: { from: string; hops: { table: string; field: string }[] };
   /** Giá trị của dòng mới khi ô để trống (dòng đã có: ô trống vẫn là trống). */
   defaultNew?: unknown;
-  values?: { value: string; label: string }[];
+  /** `aka` của giá trị: nhãn cũ vẫn đọc được (không phân biệt hoa thường); luôn ghi ra `label`. */
+  values?: { value: string; label: string; aka?: string[] }[];
+  /** Tiêu đề cũ của cột: script đổi sang `header` khi ghi trang; cột có cả tiêu đề cũ lẫn mới thì cột cũ là cột người dùng. */
+  aka?: string[];
   min?: number;
   max?: number;
   maxLength?: number;
@@ -61,6 +66,13 @@ export interface TableDef {
   nameField?: string;
   /** Trang thêm sau; script cũ có thể chưa có — xem engine. */
   late?: boolean;
+  /** Trang bắt buộc: script không báo trang này trong `names` thì lượt đồng bộ dừng bằng `sync.script_old`. */
+  must?: boolean;
+  /**
+   * Bản ghi mẫu chưa ai đụng. Khi Sheet đã có dòng mà thiếu bản ghi này (và chưa có mốc cho bảng), máy bỏ
+   * nó đi: không ghi lên Sheet, không thành dấu xóa. `local` là bản ghi còn sống của các bảng sắp gộp.
+   */
+  untouchedSeed?: (rec: Record<string, unknown>, local: Record<string, BaseRecord[]>) => boolean;
   /** Mã suy từ trường, ví dụ ngày. */
   idFrom?: (rec: Record<string, unknown>) => string;
   sort?: (a: Record<string, unknown>, b: Record<string, unknown>) => number;

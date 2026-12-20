@@ -937,3 +937,58 @@ describe('cha trong cùng bảng', () => {
     expect(w.get('parents', 'p_a')).toMatchObject({ name: 'Dự án A mới' });
   });
 });
+
+describe('untouchedSeed: bản ghi mẫu chưa đụng khi Sheet đã có dữ liệu', () => {
+  const SEEDED: TableDef = { ...PARENTS, untouchedSeed: (r) => r.note === 'mẫu' };
+  const tables = [SEEDED, CHILDREN, DAYS];
+  const run = (local: BaseRecord[], parents: PulledTables[string], base: Base | null = null) =>
+    merge({
+      tables,
+      local: { parents: local, children: [], days: [] },
+      trashed: { parents: [], children: [], days: [] },
+      pulled: { Cha: parents, Con: emptySheet(CHILDREN), Ngày: emptySheet(DAYS) },
+      pulledAt: T1,
+      base,
+      now: T1,
+      newId: (p) => `${p}_new`,
+    });
+  const sheetOf = (...rows: string[][]) => ({
+    headers: headersOf(PARENTS),
+    rows: rows.map((r) => [...r, '', '', '']),
+  });
+  const seedRec = () => rec('p_seed', { name: 'Mẫu', note: 'mẫu' });
+
+  it('(a) Sheet có dòng, thiếu bản ghi mẫu: bỏ khỏi máy, không ghi lên Sheet, không đụng tên trùng', () => {
+    // Dòng khác mã nhưng cùng tên với bản ghi mẫu: không được báo trùng tên.
+    const res = run([seedRec()], sheetOf(['p_user', 'Mẫu', '']));
+    expect(res.ops.filter((o) => !o.put)).toEqual([{ store: 'parents', remove: 'p_seed' }]);
+    expect(res.report.rejected).toEqual([]);
+    expect(res.tables['Cha'].rows.map((r) => r[0])).toEqual(['p_user']);
+    expect(res.base.rows.parents).toEqual({ p_user: ['Mẫu', ''] });
+    expect(res.ops.some((o) => o.trash)).toBe(false);
+  });
+
+  it('(b) Sheet trống: bản ghi mẫu được ghi lên', () => {
+    const res = run([seedRec()], sheetOf());
+    expect(res.ops).toEqual([]);
+    expect(res.tables['Cha'].rows.map((r) => r[0])).toEqual(['p_seed']);
+  });
+
+  it('(c) bản ghi mẫu đã có người dùng sửa: giữ và ghi lên', () => {
+    const edited = rec('p_seed', { name: 'Mẫu', note: 'tôi sửa' });
+    const res = run([edited], sheetOf(['p_user', 'Khác', '']));
+    expect(res.ops.filter((o) => !o.put)).toEqual([]);
+    expect(res.tables['Cha'].rows.map((r) => r[0]).sort()).toEqual(['p_seed', 'p_user']);
+  });
+
+  it('bản ghi mẫu có mặt trên Sheet thì giữ; đã có mốc cho bảng thì không áp dụng', () => {
+    const onSheet = run([seedRec()], sheetOf(['p_seed', 'Mẫu', 'mẫu']));
+    expect(onSheet.ops).toEqual([]);
+    const withBase = run([seedRec()], sheetOf(['p_user', 'Khác', '']), {
+      at: T0,
+      rows: { parents: { p_other: ['Z', ''] } },
+    });
+    expect(withBase.ops.filter((o) => !o.put)).toEqual([]);
+    expect(withBase.tables['Cha'].rows.map((r) => r[0]).sort()).toEqual(['p_seed', 'p_user']);
+  });
+});

@@ -736,6 +736,8 @@ export const vi = {
       network: 'Không kết nối được tới Bảng tính. Hãy kiểm tra mạng rồi thử lại.',
       timeout: 'Bảng tính trả lời quá chậm. Hãy thử lại sau ít phút.',
       script: 'Bảng tính báo lỗi. Hãy mở lại Apps Script, triển khai bản mới rồi thử lại.',
+      script_old:
+        'Apps Script trên Sheet là bản cũ. Hãy dán lại script mới rồi đồng bộ lại; dữ liệu trong máy vẫn an toàn.',
       no_backup: 'Bảng tính chưa có bản sao lưu để khôi phục. Hãy đồng bộ từ máy này trước.',
       no_safety:
         'Chưa có bản lưu tạm để hoàn tác. Chỉ hoàn tác được ngay sau một lượt nhận dữ liệu.',
