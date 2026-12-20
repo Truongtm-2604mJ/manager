@@ -46,6 +46,17 @@ function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
   );
 }
 
+/** Ảnh nền cố định phía sau, phủ màu nền hiện tại để chữ dễ đọc. */
+function WallpaperLayer({ wallpaper }: { wallpaper: PlanServices['wallpaper'] }) {
+  const { image, dim } = wallpaper.state.value;
+  if (!image) return null;
+  return (
+    <div class="wall" aria-hidden="true" style={{ backgroundImage: `url("${image}")` }}>
+      <div class="wall-dim" style={{ opacity: dim / 100 }} />
+    </div>
+  );
+}
+
 type TabKey = 'today' | 'week' | 'cycles' | 'life' | 'diary' | 'settings';
 const TABS: { key: Exclude<TabKey, 'settings'>; path: string }[] = [
   { key: 'today', path: '/plan/today' },
@@ -105,7 +116,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
     [services, version],
   );
   const s = settings(services.ctx);
-  useEffect(() => applyTheme(s), [s.theme, s.fontScale]);
+  useEffect(() => applyTheme(s), [s.theme, s.color, s.fontScale]);
   void version.value;
 
   const path = route.value;
@@ -125,6 +136,7 @@ export function PlanApp({ services }: { services: PlanServices }) {
   const tab = tabOf(path);
   return (
     <PlanServicesContext.Provider value={{ ...services, version }}>
+      <WallpaperLayer wallpaper={services.wallpaper} />
       <div class="top" role="banner">
         <div class="top-title">
           <span class="app-title">

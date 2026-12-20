@@ -582,6 +582,7 @@ export const en: Messages = {
         language: 'Language',
         theme: 'Theme',
         fontScale: 'Font size',
+        color: 'Color',
       },
       reminders: {
         title: 'Reminders',
@@ -646,6 +647,24 @@ export const en: Messages = {
         sun: 'Sunday',
       },
       theme: { system: 'System', light: 'Light', dark: 'Dark' },
+      color: {
+        green: 'Green',
+        blue: 'Blue',
+        purple: 'Purple',
+        pink: 'Pink',
+        orange: 'Terracotta',
+        gray: 'Gray',
+      },
+      wallpaper: {
+        title: 'Background photo',
+        pick: 'Choose a photo',
+        change: 'Change photo',
+        remove: 'Remove photo',
+        dim: 'Overlay: {n}%',
+        dimHint: 'More overlay makes text easier to read.',
+        local:
+          'The photo stays on this device only. It is not synced to the Sheet or included in backup files.',
+      },
       sample: {
         title: 'Sample data',
         hint: 'Sample data is for trying the app and never syncs. Clear it before connecting a Sheet.',
@@ -705,6 +724,9 @@ export const en: Messages = {
     },
   },
   errors: {
+    wallpaper: {
+      bad_image: 'This photo could not be read. Please choose another one (JPG, PNG or WebP).',
+    },
     sync: {
       auth: 'The Sheet rejected the connection key. Get a new code from the Manager menu and paste it.',
       busy: 'The Sheet is busy with another sync. Try again in a few minutes.',

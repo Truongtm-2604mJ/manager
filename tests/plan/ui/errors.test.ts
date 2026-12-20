@@ -21,10 +21,11 @@ test('NFR-USE-05 errorText: mã đã biết ra câu dễ hiểu, mã lạ ra câ
 });
 
 test('FR-SET-05 applyTheme đặt data-theme và cỡ chữ', () => {
-  applyTheme({ theme: 'dark', fontScale: 1.25 });
+  applyTheme({ theme: 'dark', color: 'blue', fontScale: 1.25 });
   expect(document.documentElement.dataset.theme).toBe('dark');
+  expect(document.documentElement.dataset.color).toBe('blue');
   expect(document.documentElement.style.fontSize).toBe('125%');
-  applyTheme({ theme: 'system', fontScale: 1 });
+  applyTheme({ theme: 'system', color: 'green', fontScale: 1 });
   expect(document.documentElement.dataset.theme).toBe('system');
   expect(document.documentElement.style.fontSize).toBe('100%');
 });

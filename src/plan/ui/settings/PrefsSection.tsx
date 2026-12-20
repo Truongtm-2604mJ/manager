@@ -3,12 +3,13 @@ import type { FirstDay } from '../../../core/util/date';
 import type { Hm } from '../../../core/util/time';
 import type { DeepPartial } from '../../store';
 import { saveSettings } from '../../store';
-import type { Settings } from '../../model/settings';
+import { COLORS, type Settings } from '../../model/settings';
 import type { Group } from '../../model/types';
 import { settings } from '../../service/context';
 import { Seg } from '../Seg';
 import { usePlan } from '../plan-context';
 import { NoticeView, useRun } from '../common';
+import { WallpaperField } from './WallpaperField';
 
 const GROUPS: Group[] = ['work', 'self'];
 const DAYS = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -200,6 +201,25 @@ export function LookSection() {
           ))}
         </select>
       </label>
+      <fieldset class="swatches">
+        <legend>{t('plan.settings.prefs.color')}</legend>
+        {COLORS.map((c) => (
+          <label key={c} class={`swatch${s.color === c ? ' on' : ''}`} data-color={c}>
+            <input
+              type="radio"
+              name="color"
+              class="sr-only"
+              checked={s.color === c}
+              onChange={() => void save({ color: c })}
+            />
+            <span class="swatch-dot" aria-hidden="true">
+              {s.color === c ? '✓' : ''}
+            </span>
+            {t(`plan.settings.color.${c}`)}
+          </label>
+        ))}
+      </fieldset>
+      <WallpaperField />
       <label class="field">
         {t('plan.settings.prefs.fontScale')}
         <select

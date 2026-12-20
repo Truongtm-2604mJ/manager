@@ -5,6 +5,10 @@ import type { Group } from './types';
 
 export type ReminderAt = { on: boolean; at: Hm };
 
+/** Chủ đề màu (FR-SET-05); bảng màu nằm trong `styles.css`. */
+export const COLORS = ['green', 'blue', 'purple', 'pink', 'orange', 'gray'] as const;
+export type Color = (typeof COLORS)[number];
+
 export interface Settings {
   firstDay: FirstDay;
   workDays: number[];
@@ -15,6 +19,7 @@ export interface Settings {
   thresholds: Record<Group, number>;
   lang: 'vi' | 'en';
   theme: 'system' | 'light' | 'dark';
+  color: Color;
   fontScale: number;
   reminders: {
     leadMinutes: number;
@@ -41,6 +46,7 @@ export const DEFAULT_SETTINGS: Settings = {
   thresholds: { work: 85, self: 85 },
   lang: 'vi',
   theme: 'system',
+  color: 'green',
   fontScale: 1,
   reminders: {
     leadMinutes: 10,

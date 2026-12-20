@@ -66,6 +66,7 @@ async function open(init: Partial<RunnerState> = {}) {
     ctx: base.ctx,
     runner: fake.as,
     reminders: base.reminders,
+    wallpaper: base.wallpaper,
     stop: () => undefined,
   };
   render(<App services={Promise.resolve(services)} />);

@@ -280,7 +280,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | FR-SET-02 | Tên nhóm | Người dùng phải đổi được tên hiển thị hai nhóm | Mặc định "Công việc", "Bản thân" · Đổi tên không ảnh hưởng dữ liệu | S | T | UR-15 |
 | FR-SET-03 | Ngưỡng đạt | Người dùng phải đặt được ngưỡng đạt mặc định cho từng nhóm | Mặc định 85% · Chu kỳ mới lấy mặc định, sửa riêng được | M | T | UR-15 |
 | FR-SET-04 | Ngôn ngữ | Giao diện phải có tiếng Việt (mặc định) và tiếng Anh | Đổi ngôn ngữ không cần khởi động lại | S | D | UR-15 |
-| FR-SET-05 | Giao diện | Người dùng phải chọn được cỡ chữ và chế độ sáng / tối / theo hệ thống | — | S | D | UR-15 |
+| FR-SET-05 | Giao diện | Người dùng phải chọn được cỡ chữ, chế độ sáng / tối / theo hệ thống, chủ đề màu và ảnh nền từ máy | Ảnh nền chỉ lưu trong máy | S | D | UR-15 |
 | FR-SET-06 | Kết nối Bảng tính | Người dùng phải kết nối, kiểm tra, ngắt kết nối Bảng tính bằng mã kết nối | Từ chối mã của Bảng tính khác loại (ví dụ mã Chi tiêu) | M | D | UR-13 |
 
 ---

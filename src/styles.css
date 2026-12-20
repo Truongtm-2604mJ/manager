@@ -72,6 +72,54 @@
   color-scheme: dark;
 }
 
+/* Chủ đề màu (FR-SET-05): ghi đè màu nhấn và màu nền; màu nhóm và màu phần trăm giữ nguyên.
+   WebView chưa hiểu light-dark() thì dùng xanh lá mặc định. */
+@supports (color: light-dark(#000, #fff)) {
+  .swatch[data-color='green'] {
+    --accent: light-dark(#1f6f5c, #5fc2a6);
+  }
+  :root[data-color='blue'],
+  .swatch[data-color='blue'] {
+    --bg: light-dark(#f4f6fa, #11151b);
+    --accent: light-dark(#2559a8, #86b3f0);
+    --accent-bg: light-dark(#e5edf9, #1b2c44);
+    --surface: light-dark(#ffffff, #1a2028);
+    --border: light-dark(#dce2ea, #323a46);
+  }
+  :root[data-color='purple'],
+  .swatch[data-color='purple'] {
+    --bg: light-dark(#f7f5fa, #151219);
+    --accent: light-dark(#6a45a8, #bda1ec);
+    --accent-bg: light-dark(#eee7f8, #2e2442);
+    --surface: light-dark(#ffffff, #1f1b26);
+    --border: light-dark(#e2ddea, #3b3545);
+  }
+  :root[data-color='pink'],
+  .swatch[data-color='pink'] {
+    --bg: light-dark(#fbf5f7, #191214);
+    --accent: light-dark(#a8325f, #f095b5);
+    --accent-bg: light-dark(#f9e4ec, #422331);
+    --surface: light-dark(#ffffff, #241b1f);
+    --border: light-dark(#eadde2, #453439);
+  }
+  :root[data-color='orange'],
+  .swatch[data-color='orange'] {
+    --bg: light-dark(#faf6f1, #181410);
+    --accent: light-dark(#9a4a12, #eda56c);
+    --accent-bg: light-dark(#f8e8da, #40291a);
+    --surface: light-dark(#ffffff, #231d18);
+    --border: light-dark(#e9e0d6, #423830);
+  }
+  :root[data-color='gray'],
+  .swatch[data-color='gray'] {
+    --bg: light-dark(#f5f6f7, #131415);
+    --accent: light-dark(#4a5560, #b4bec8);
+    --accent-bg: light-dark(#e7eaed, #2b3035);
+    --surface: light-dark(#ffffff, #1d1f21);
+    --border: light-dark(#dfe2e5, #383c40);
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -1989,6 +2037,75 @@ button.ib[aria-pressed='true'] {
   color: var(--accent);
 }
 .step-pick-add input {
+  width: 100%;
+  min-height: 44px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.swatch.on {
+  font-weight: 600;
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.swatch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.swatch-dot {
+  flex: 0 0 24px;
+  height: 24px;
+  color: var(--surface);
+  line-height: 24px;
+  text-align: center;
+  background: var(--accent);
+  border-radius: 50%;
+}
+
+/* Ảnh nền: lớp cố định sau mọi nội dung; thẻ gần đục để chữ dễ đọc. */
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+}
+.wall-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+}
+.wall ~ .plan .card {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.wall-preview {
+  width: 100%;
+  height: 120px;
+  margin: 0 0 8px;
+  background-position: center;
+  background-size: cover;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.wall-field input[type='range'] {
+  accent-color: var(--accent);
   width: 100%;
   min-height: 44px;
 }
