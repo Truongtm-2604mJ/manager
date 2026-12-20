@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+
+// Dữ liệu bịa do app v2.0.4 (kho kiểu 1) tạo ra: lĩnh vực và tầm nhìn theo nhóm, chưa có 7 mặt.
+const OLD = JSON.parse(
+  readFileSync(new URL('./fixtures/plan-v1.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
+
+test.use({ viewport: { width: 360, height: 760 } });
+
+/** Ghi kho kiểu 1 vào IndexedDB khi app chưa chạy (đứng ở một tệp tĩnh cùng địa chỉ). */
+async function seedV1(page: Page): Promise<void> {
+  await page.clock.setFixedTime(new Date('2026-12-16T08:00:00'));
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(
+    (data) =>
+      new Promise<void>((ok, fail) => {
+        const req = indexedDB.open('manager-plan', 1);
+        req.onupgradeneeded = () => {
+          for (const [name, rows] of Object.entries(data)) {
+            if (name === '_v') continue;
+            const os = req.result.createObjectStore(name, { keyPath: 'id' });
+            for (const r of rows as object[]) os.put(r);
+          }
+          req.result.createObjectStore('_meta').put(1, 'schemaVersion');
+        };
+        req.onerror = () => fail(req.error);
+        req.onsuccess = () => {
+          req.result.close();
+          ok();
+        };
+      }),
+    OLD,
+  );
+}
+
+const areaCard = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test('nâng cấp từ dữ liệu kiểu cũ: mong muốn, liên kết và điểm số còn nguyên', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await seedV1(page);
+  await page.goto('/#/plan/life');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cuộc sống' })).toBeVisible();
+  const wish = (name: string) => areaCard(page, name).getByRole('textbox');
+  await expect(wish('Sự nghiệp')).toHaveValue('Làm việc có ý nghĩa, đúng hạn');
+  await expect(wish('Cá nhân')).toHaveValue('Sống khỏe, nhiều thời gian cho gia đình');
+  // Lĩnh vực cũ trùng tên mặt thì nhập vào mặt đó; tên khác thành mặt riêng.
+  await expect(areaCard(page, 'Sự nghiệp').getByRole('link')).toHaveText([
+    'Trở thành trưởng nhóm',
+    'Hoàn thành dự án A',
+    'Học kỹ năng mới',
+  ]);
+  await expect(areaCard(page, 'Sức khỏe').getByRole('link').first()).toHaveText(
+    'Duy trì thể lực tốt',
+  );
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+
+  // Các con số dưới đây đọc từ app v2.0.4 với đúng dữ liệu này.
+  await page.goto('/#/plan/week');
+  const chips = page.locator('.score-chips').first();
+  await expect(chips).toContainText('1/2 · 50% (ngưỡng 85%)');
+  await expect(chips).toContainText('0/2 · 0% (ngưỡng 85%)');
+  await page.goto('/#/plan/cycle/cu-cycle');
+  await expect(page.locator('[aria-label^="Tuần 3, 14/12: Work 50%; Personal 0%"]')).toBeVisible();
+
+  // Mở lại: không chuyển lần nữa, bản sao trước nâng cấp tải được.
+  await page.goto('/#/plan/settings');
+  await page.reload();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tải bản sao trước nâng cấp' }).click();
+  const copy = JSON.parse(readFileSync(await (await download).path(), 'utf8')) as {
+    schemaVersion: number;
+  };
+  expect(copy.schemaVersion).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('từ mong muốn tới 12 tuần: tạo kế hoạch 1 năm ở Thể chất rồi gắn mục tiêu 12 tuần', async ({
+  page,
+}) => {
+  await seedV1(page);
+  await page.goto('/#/plan/life');
+  const body = areaCard(page, 'Thể chất');
+  await body.getByRole('button', { name: /^Thêm kế hoạch/ }).click();
+  await body.getByLabel('Tên kế hoạch dài hạn').fill('Chạy 10 km dưới 60 phút');
+  await body.getByLabel('Mốc').selectOption({ label: '1 năm' });
+  await body.getByRole('button', { name: 'Tạo kế hoạch dài hạn' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Chạy 10 km dưới 60 phút' }),
+  ).toBeVisible();
+
+  await page.goto('/#/plan/goal/cu-goal-4');
+  await page
+    .getByLabel('Gắn lại kế hoạch dài hạn')
+    .selectOption({ label: 'Chạy 10 km dưới 60 phút' });
+  await page.getByRole('button', { name: 'Gắn', exact: true }).click();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Thuộc về' })
+      .getByRole('link', { name: 'Chạy 10 km dưới 60 phút' }),
+  ).toBeVisible();
+
+  await page.goto('/#/plan/life');
+  await expect(areaCard(page, 'Thể chất').getByRole('link')).toHaveText([
+    'Chạy 10 km dưới 60 phút',
+    'Đọc nhiều hơn',
+  ]);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

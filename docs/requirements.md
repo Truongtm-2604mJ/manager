@@ -2,8 +2,8 @@
 
 | Mục | Giá trị |
 |---|---|
-| Phiên bản tài liệu | 1.3 (19/12/2026) |
-| Ngày | 19/12/2026 |
+| Phiên bản tài liệu | 1.4 (20/12/2026) |
+| Ngày | 20/12/2026 |
 | Phạm vi lần này | Yêu cầu chung của ứng dụng + phân hệ **Kế hoạch** |
 | Ngoài phạm vi lần này | Phân hệ **Chi tiêu** (sẽ có đặc tả riêng; tạm thời giữ nguyên như hiện có) |
 | Người duyệt | Chủ sở hữu ứng dụng (người dùng duy nhất) |
@@ -62,14 +62,14 @@ Mỗi yêu cầu mức dưới ghi rõ nó phục vụ yêu cầu mức trên n�
 
 | Thuật ngữ | Nghĩa |
 |---|---|
-| Nhóm | Hai nhóm mục tiêu chính: **Công việc** và **Bản thân**. Mọi mục tiêu, nhiệm vụ, việc đều thuộc đúng một nhóm |
-| Lĩnh vực | Nhãn phân loại tùy chọn trong một nhóm (Sức khỏe, Tài chính, Gia đình…) do người dùng tự tạo |
-| Mốc | Khoảng thời gian của mục tiêu dài hạn (ví dụ 1 năm, 3 năm, 5 năm, cả đời) do người dùng tự định nghĩa |
-| Tầm nhìn | Đoạn mô tả cuộc sống mong muốn, viết cho từng nhóm |
-| Mục tiêu dài hạn | Mục tiêu gắn với một mốc |
+| Nhóm | Hai nhóm mục tiêu chính: **Work** (công việc) và **Personal** (cá nhân). Mọi mục tiêu, nhiệm vụ, việc đều thuộc đúng một nhóm |
+| Mặt (cuộc sống) | Một khía cạnh của đời sống: Thể chất, Tinh thần, Trí tuệ, Mối quan hệ, Tài chính, Sự nghiệp, Cá nhân; người dùng thêm, đổi tên, sắp xếp được |
+| Mốc | Khoảng thời gian của kế hoạch dài hạn (1 năm, 3 năm, 5 năm, hoặc mốc người dùng tự định nghĩa) |
+| Mong muốn | Đoạn mô tả cuộc sống mong muốn, viết cho từng mặt (trước 1.4 gọi là Tầm nhìn, viết theo nhóm) |
+| Kế hoạch dài hạn | Kế hoạch thuộc một mặt và một mốc, không thuộc nhóm (trước 1.4 gọi là Mục tiêu dài hạn) |
 | Chu kỳ | Khoảng 13 tuần liên tiếp: 12 tuần thực hiện kế hoạch và tuần 13 tổng kết. Tuần 13 kết thúc chu kỳ |
 | Tuần tổng kết | Tuần 13 của chu kỳ: dành để nhìn lại và tổng kết chu kỳ; vẫn thêm được việc tuần và việc ngày để dọn nốt, nhưng các việc này không tính vào điểm chu kỳ |
-| Mục tiêu 12 tuần | Mục tiêu đạt được trong một chu kỳ, thường kế thừa từ một mục tiêu dài hạn (gắn sau cũng được) |
+| Mục tiêu 12 tuần | Mục tiêu đạt được trong một chu kỳ, thường kế thừa từ một kế hoạch dài hạn (gắn sau cũng được) |
 | Chỉ số kết quả | Con số cho biết mục tiêu đã đạt tới đâu (ví dụ: số kg, số tiền) — *lag indicator* |
 | Chỉ số hành động | Con số cho biết đã làm bao nhiêu việc dẫn tới kết quả (ví dụ: số buổi tập) — *lead indicator* |
 | Nhiệm vụ 12 tuần | Hành động cụ thể (chiến thuật) để đạt một mục tiêu 12 tuần, có tuần thực hiện |
@@ -101,7 +101,7 @@ Một người dùng duy nhất, đồng thời là chủ sở hữu dữ liệu
 | Buổi tối | Tổng kết ngày, viết nhật ký |
 | Cuối tuần | Tổng kết tuần, lên kế hoạch tuần sau |
 | Cuối tuần 12 | Tổng kết chu kỳ, tạo chu kỳ mới |
-| Khi có ý tưởng lớn | Cập nhật tầm nhìn, mục tiêu dài hạn |
+| Khi có ý tưởng lớn | Cập nhật mong muốn, kế hoạch dài hạn |
 
 ### 2.4 Giả định
 
@@ -115,7 +115,7 @@ Một người dùng duy nhất, đồng thời là chủ sở hữu dữ liệu
 
 | Mã | Yêu cầu | Đo thành công |
 |---|---|---|
-| BR-01 | Giúp người dùng biến mục tiêu cuộc sống thành hành động hằng ngày theo phương pháp 12 Week Year | Mỗi việc ngày truy ngược được tới mục tiêu 12 tuần; mục tiêu 12 tuần đã gắn cha thì tới mục tiêu dài hạn |
+| BR-01 | Giúp người dùng biến mục tiêu cuộc sống thành hành động hằng ngày theo phương pháp 12 Week Year | Mỗi việc ngày truy ngược được tới mục tiêu 12 tuần; mục tiêu 12 tuần đã gắn cha thì tới kế hoạch dài hạn |
 | BR-02 | Giúp người dùng duy trì nhịp lập kế hoạch – thực hiện – tổng kết theo ngày, tuần, chu kỳ | Người dùng tổng kết được ≥ 80% số ngày và 100% số tuần trong một chu kỳ |
 | BR-03 | Cho người dùng thấy rõ mình đang thực hiện tốt đến đâu | Điểm thực hiện tuần luôn hiện sẵn, không cần tính tay |
 | BR-04 | Giữ dữ liệu an toàn và lâu dài, thuộc quyền người dùng | Không có sự cố mất dữ liệu; dữ liệu xem được ngoài ứng dụng |
@@ -128,9 +128,9 @@ Một người dùng duy nhất, đồng thời là chủ sở hữu dữ liệu
 
 | Mã | Là người dùng, tôi muốn… | Để… | Nguồn |
 |---|---|---|---|
-| UR-01 | ghi tầm nhìn cuộc sống và các mục tiêu dài hạn theo mốc tôi tự đặt | có định hướng cho mọi kế hoạch | BR-01 |
+| UR-01 | ghi mong muốn cho từng mặt cuộc sống và các kế hoạch dài hạn theo mốc tôi tự đặt | có định hướng cho mọi kế hoạch | BR-01 |
 | UR-02 | tạo, sửa, xóa chu kỳ 12 tuần với ngày bắt đầu tôi chọn | chủ động thời gian của mình | BR-01, BR-02 |
-| UR-03 | đặt mục tiêu 12 tuần từ mục tiêu dài hạn, và nhiệm vụ để đạt chúng | kế hoạch ngắn hạn phục vụ mục tiêu dài hạn | BR-01 |
+| UR-03 | đặt mục tiêu 12 tuần từ kế hoạch dài hạn, và nhiệm vụ để đạt chúng | kế hoạch ngắn hạn phục vụ kế hoạch dài hạn | BR-01 |
 | UR-04 | lên kế hoạch tuần từ các nhiệm vụ 12 tuần | biết tuần này cần làm gì | BR-01, BR-02 |
 | UR-05 | lên kế hoạch ngày (tối hôm trước hoặc sáng sớm) từ kế hoạch tuần | biết hôm nay làm gì, lúc nào | BR-01, BR-02 |
 | UR-06 | được nhắc khi sắp đến giờ làm việc và đến giờ lập kế hoạch, tổng kết | không quên việc | BR-02 |
@@ -143,7 +143,7 @@ Một người dùng duy nhất, đồng thời là chủ sở hữu dữ liệu
 | UR-13 | xem và sửa dữ liệu trên máy tính qua Bảng tính | làm việc thoải mái với màn hình lớn | BR-04 |
 | UR-14 | sao lưu và khôi phục toàn bộ dữ liệu | phòng khi đổi điện thoại hoặc gặp sự cố | BR-04 |
 | UR-15 | chỉnh cài đặt (ngày giờ làm việc, ngưỡng đạt, ngôn ngữ, giao diện) | ứng dụng hợp với cách sống của tôi | BR-05 |
-| UR-16 | đi từ một việc ngày lên tới mục tiêu dài hạn của nó và ngược lại | luôn thấy việc nhỏ phục vụ điều gì | BR-01, BR-05 |
+| UR-16 | đi từ một việc ngày lên tới kế hoạch dài hạn của nó và ngược lại | luôn thấy việc nhỏ phục vụ điều gì | BR-01, BR-05 |
 
 ---
 
@@ -151,15 +151,15 @@ Một người dùng duy nhất, đồng thời là chủ sở hữu dữ liệu
 
 Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên** theo mục 1.4, **Kiểm chứng** theo mục 1.5, **Nguồn** là yêu cầu người dùng ở mục 4. Yêu cầu *Đã bỏ* giữ lại mã, không dùng lại.
 
-### 5.1 Tầm nhìn và mục tiêu dài hạn (`FR-LIFE`)
+### 5.1 Mặt cuộc sống và kế hoạch dài hạn (`FR-LIFE`)
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-LIFE-01 | Tầm nhìn theo nhóm | Hệ thống phải cho viết, sửa một tầm nhìn cho mỗi nhóm (Công việc, Bản thân) | Tầm nhìn còn nguyên sau khi đóng và mở lại ứng dụng | M | T, D | UR-01 |
-| FR-LIFE-02 | Mốc tự định nghĩa | Hệ thống phải cho thêm, đổi tên, sắp xếp, xóa các mốc của mục tiêu dài hạn; mỗi mốc có tên và độ dài (số năm hoặc "cả đời") | Có danh sách gợi ý khi chưa có mốc nào (xem Q-01), sửa được toàn bộ · Không xóa được mốc đang có mục tiêu gắn vào; hệ thống nói rõ lý do và số mục tiêu đang gắn | M | T, D | UR-01 |
-| FR-LIFE-03 | Lĩnh vực | Hệ thống phải cho thêm, đổi tên, xóa lĩnh vực trong từng nhóm | Xóa lĩnh vực không xóa mục tiêu; mục tiêu chỉ mất nhãn lĩnh vực | S | T | UR-01 |
-| FR-LIFE-04 | Mục tiêu dài hạn | Hệ thống phải cho tạo, sửa, xóa mục tiêu dài hạn gồm: tên, nhóm (bắt buộc), mốc (bắt buộc), lĩnh vực, mô tả / lý do, hạn, trạng thái (Đang theo đuổi / Đã đạt / Đã bỏ) | Gắn được một mục tiêu dài hạn cha ở mốc dài hơn · Xóa mục tiêu đang có mục tiêu con: hỏi xác nhận, nói rõ các mục tiêu con được giữ lại nhưng mất liên kết | M | T, D | UR-01 |
-| FR-LIFE-05 | Cây mục tiêu | Hệ thống phải hiển thị mục tiêu dài hạn theo nhóm và mốc; mỗi mục tiêu cho thấy các mục tiêu 12 tuần (qua mọi chu kỳ) kế thừa từ nó cùng kết quả | Có mục riêng "Chưa gắn mục tiêu dài hạn" liệt kê các mục tiêu 12 tuần chưa có cha | S | D | UR-01, UR-16 |
+| FR-LIFE-01 | Mong muốn theo mặt | Hệ thống phải cho viết, sửa mong muốn cho từng mặt cuộc sống | Mong muốn còn nguyên sau khi đóng và mở lại ứng dụng | M | T, D | UR-01 |
+| FR-LIFE-02 | Mốc tự định nghĩa | Hệ thống phải cho thêm, đổi tên, sắp xếp, xóa các mốc của kế hoạch dài hạn; mỗi mốc có tên và độ dài (số năm hoặc "cả đời") | Bản cài mới có sẵn 1 năm, 3 năm, 5 năm (Q-01), sửa được toàn bộ · Không xóa được mốc đang có kế hoạch gắn vào; hệ thống nói rõ lý do và số kế hoạch đang gắn | M | T, D | UR-01 |
+| FR-LIFE-03 | Mặt cuộc sống | Hệ thống phải cho thêm, đổi tên, sắp xếp, xóa mặt; tên không trùng nhau | Bản cài mới có sẵn 7 mặt: Thể chất, Tinh thần, Trí tuệ, Mối quan hệ, Tài chính, Sự nghiệp, Cá nhân · Không xóa được mặt còn kế hoạch dài hạn; hệ thống nói rõ số kế hoạch · Xóa mặt thì mục tiêu 12 tuần gắn trực tiếp chỉ mất nhãn mặt | M | T, D | UR-01 |
+| FR-LIFE-04 | Kế hoạch dài hạn | Hệ thống phải cho tạo, sửa, xóa kế hoạch dài hạn gồm: tên (duy nhất), mặt (bắt buộc), mốc (bắt buộc), lý do, hạn, trạng thái (Đang theo đuổi / Đã đạt / Đã bỏ) | Gắn được một kế hoạch cha ở mốc dài hơn, cùng hoặc khác mặt · Xóa kế hoạch đang có kế hoạch con: hỏi xác nhận, nói rõ các kế hoạch con được giữ lại nhưng mất liên kết | M | T, D | UR-01 |
+| FR-LIFE-05 | Cây kế hoạch | Hệ thống phải hiển thị kế hoạch dài hạn theo mặt và mốc; mỗi kế hoạch cho thấy các mục tiêu 12 tuần (qua mọi chu kỳ) kế thừa từ nó cùng kết quả | Có mục riêng "Chưa gắn kế hoạch dài hạn" liệt kê các mục tiêu 12 tuần chưa có cha · Kế hoạch có mặt không còn tồn tại vẫn hiện, ở mục "Chưa chọn mặt" | S | T, D | UR-01, UR-16 |
 
 ### 5.2 Chu kỳ (`FR-CYC`)
 
@@ -176,12 +176,12 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-GOAL-01 | Tạo mục tiêu 12 tuần | Hệ thống phải cho tạo mục tiêu 12 tuần trong một chu kỳ với: tên, nhóm, mục tiêu dài hạn cha (**tùy chọn**), lý do, chỉ số kết quả (tên, giá trị đầu, giá trị đích, đơn vị) | Để trống cha vẫn lưu được; mục tiêu hiện nhãn "Chưa gắn mục tiêu dài hạn" · Có cha thì nhóm phải trùng nhóm của cha | M | T, D | UR-03 |
+| FR-GOAL-01 | Tạo mục tiêu 12 tuần | Hệ thống phải cho tạo mục tiêu 12 tuần trong một chu kỳ với: tên, nhóm, kế hoạch dài hạn cha (**tùy chọn**), lý do, chỉ số kết quả (tên, giá trị đầu, giá trị đích, đơn vị) | Để trống cha vẫn lưu được; mục tiêu hiện nhãn "Chưa gắn kế hoạch dài hạn" và chọn được mặt trực tiếp · Nhóm nào cũng gắn được mọi kế hoạch; đã gắn thì mặt theo kế hoạch | M | T, D | UR-03 |
 | FR-GOAL-02 | Giới hạn khuyến nghị | Khi một nhóm trong chu kỳ đã có 3 mục tiêu, hệ thống phải nhắc phương pháp khuyên 1–3 mục tiêu | Vẫn tạo thêm được | S | T | UR-03 |
 | FR-GOAL-03 | Cập nhật kết quả | Hệ thống phải cho cập nhật giá trị hiện tại của chỉ số kết quả và đánh dấu đã đạt | Tiến độ = (hiện tại − đầu) ÷ (đích − đầu), giới hạn 0–100% | M | T | UR-03, UR-10 |
 | FR-GOAL-04 | Chỉ số hành động | Hệ thống nên cho gắn tối đa 2 chỉ số hành động cho mỗi mục tiêu, đếm tự động từ việc ngày đã hoàn thành của các nhiệm vụ được chọn | Số đếm khớp số việc ngày 100% của các nhiệm vụ đã chọn | C | T | UR-03, UR-10 |
 | FR-GOAL-05 | Sửa, xóa | Hệ thống phải cho sửa mọi trường và xóa mục tiêu 12 tuần | Xóa kéo theo nhiệm vụ và việc ngày con; có xác nhận và thùng rác như FR-CYC-04 | M | T | UR-03 |
-| FR-GOAL-06 | Gắn lại mục tiêu cha | Hệ thống phải cho gắn, đổi hoặc gỡ mục tiêu dài hạn cha của mục tiêu 12 tuần bất cứ lúc nào, kể cả với chu kỳ đã kết thúc | Sau khi gắn, mục tiêu hiện trong cây của cha mới (FR-LIFE-05) và mất khỏi danh sách "Chưa gắn" | M | T, D | UR-03, UR-16 |
+| FR-GOAL-06 | Gắn lại mục tiêu cha | Hệ thống phải cho gắn, đổi hoặc gỡ kế hoạch dài hạn cha của mục tiêu 12 tuần bất cứ lúc nào, kể cả với chu kỳ đã kết thúc | Sau khi gắn, mục tiêu hiện trong cây của cha mới (FR-LIFE-05) và mất khỏi danh sách "Chưa gắn" | M | T, D | UR-03, UR-16 |
 
 ### 5.4 Nhiệm vụ 12 tuần (`FR-TACT`)
 
@@ -205,8 +205,8 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-DAY-01 | Lên kế hoạch ngày | Hệ thống phải cho lên kế hoạch hôm nay hoặc ngày mai: thêm việc ngày từ nhiệm vụ tuần (bắt buộc có cha), giờ bắt đầu – kết thúc, ưu tiên, mô tả | Giờ kết thúc phải sau giờ bắt đầu · Việc Công việc xếp vào ngày không làm việc: cảnh báo, người dùng quyết định | M | T, D | UR-05 |
-| FR-DAY-02 | Tự đề xuất | Hệ thống phải đề xuất việc ngày từ nhiệm vụ tuần còn thiếu buổi, xếp vào chỗ trống phù hợp (giờ làm việc cho Công việc, giờ rảnh cho Bản thân, tránh trùng giờ) | Người dùng duyệt trước khi lưu | S | T | UR-05 |
+| FR-DAY-01 | Lên kế hoạch ngày | Hệ thống phải cho lên kế hoạch hôm nay hoặc ngày mai: thêm việc ngày từ nhiệm vụ tuần (bắt buộc có cha), giờ bắt đầu – kết thúc, ưu tiên, mô tả | Giờ kết thúc phải sau giờ bắt đầu · Việc Work xếp vào ngày không làm việc: cảnh báo, người dùng quyết định | M | T, D | UR-05 |
+| FR-DAY-02 | Tự đề xuất | Hệ thống phải đề xuất việc ngày từ nhiệm vụ tuần còn thiếu buổi, xếp vào chỗ trống phù hợp (giờ làm việc cho Work, giờ rảnh cho Personal, tránh trùng giờ) | Người dùng duyệt trước khi lưu | S | T | UR-05 |
 | FR-DAY-03 | Dời việc | Hệ thống phải cho dời việc chưa hoàn thành sang ngày khác bằng một thao tác | Việc dời giữ nguyên liên kết cha | S | T | UR-05, UR-07 |
 | FR-DAY-04 | Trùng giờ | Hai việc ngày trùng giờ thì hệ thống phải cảnh báo | Cảnh báo hiện trên cả hai việc | S | T | UR-05 |
 | FR-DAY-05 | Màn hình Hôm nay | Màn hình mở đầu phải là hôm nay: việc theo giờ, việc đang đến giờ được làm nổi bật, điểm ngày theo nhóm | Có lối vào nhanh tới "Lên kế hoạch ngày mai" và "Tổng kết ngày" | M | D | UR-05, UR-07 |
@@ -225,9 +225,9 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
 | FR-STAT-01 | Điểm thực hiện | Điểm = số việc ngày hoàn thành ÷ số việc ngày đã lên kế hoạch, theo từng nhóm, cho ngày, tuần, chu kỳ | Điểm chu kỳ (trung bình, số tuần đạt, lưới điểm) chỉ tính tuần 1–12; việc ngày của tuần 13 vẫn có điểm ngày và điểm tuần 13 nhưng không vào điểm chu kỳ · Không có việc nào thì điểm là "không có", không phải 0% · Tuần đạt khi điểm ≥ ngưỡng của nhóm | M | T | UR-10 |
-| FR-STAT-02 | Lưới điểm các tuần | Hệ thống phải hiển thị lưới 12 ô tuần của chu kỳ (thêm ô tuần 13 không tính điểm), mỗi ô: điểm từng nhóm, đạt / chưa đạt | Mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam từ 50% đến dưới ngưỡng, đỏ dưới 50%; có vạch ngưỡng; kỳ chưa xong tô màu trung tính; chữ Đạt / Chưa đạt kèm theo, không chỉ dựa vào màu | M | D | UR-10 |
+| FR-STAT-02 | Lưới điểm các tuần | Hệ thống phải hiển thị lưới 12 ô tuần của chu kỳ (thêm ô tuần 13 không tính điểm), mỗi ô: điểm từng nhóm, đạt / chưa đạt | Mỗi ô chia hai nửa (Work trên, Personal dưới), tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam từ 50% đến dưới ngưỡng, đỏ dưới 50%; có vạch ngưỡng; kỳ chưa xong tô màu trung tính; chữ Đạt / Chưa đạt kèm theo, không chỉ dựa vào màu | M | D | UR-10 |
 | FR-STAT-03 | So sánh chu kỳ | *Đã bỏ (phiên bản 0.2): người dùng không cần so sánh giữa các chu kỳ* | — | W | — | — |
-| FR-STAT-04 | Thống kê giờ | Thống kê số giờ đã lên kế hoạch và đã hoàn thành theo nhóm, lĩnh vực | — | W | — | UR-10 |
+| FR-STAT-04 | Thống kê giờ | Thống kê số giờ đã lên kế hoạch và đã hoàn thành theo nhóm, mặt | — | W | — | UR-10 |
 | FR-STAT-05 | Chuỗi ngày | Hiển thị chuỗi ngày liên tiếp có tổng kết và có viết nhật ký | — | W | — | UR-10, UR-11 |
 
 ### 5.9 Nhật ký (`FR-DIARY`)
@@ -255,7 +255,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
-| FR-NAV-01 | Chuỗi kế thừa | Từ việc ngày, nhiệm vụ tuần, nhiệm vụ 12 tuần, mục tiêu 12 tuần, hệ thống phải cho đi lên từng cấp tới mục tiêu dài hạn và đi xuống các mục con | Mỗi cấp đi lên / xuống bằng một thao tác chạm | M | D | UR-16 |
+| FR-NAV-01 | Chuỗi kế thừa | Từ việc ngày, nhiệm vụ tuần, nhiệm vụ 12 tuần, mục tiêu 12 tuần, hệ thống phải cho đi lên từng cấp tới kế hoạch dài hạn và đi xuống các mục con | Mỗi cấp đi lên / xuống bằng một thao tác chạm | M | D | UR-16 |
 | FR-NAV-02 | Chuyển phân hệ | Hệ thống phải cho chuyển giữa Kế hoạch và Chi tiêu | Một thao tác chạm | M | D | BR-06 |
 
 ### 5.12 Dữ liệu, đồng bộ, sao lưu (`FR-DATA`)
@@ -277,7 +277,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | Mã | Tên | Yêu cầu | Tiêu chí nghiệm thu | Ưu tiên | Kiểm chứng | Nguồn |
 |---|---|---|---|---|---|---|
 | FR-SET-01 | Lịch làm việc | Người dùng phải đặt được: ngày làm việc, các khoảng giờ làm việc, giờ bắt đầu rảnh buổi tối, ngày bắt đầu tuần, độ dài một vòng thời gian | Mặc định vòng 30 phút | M | T | UR-15 |
-| FR-SET-02 | Tên nhóm | Người dùng phải đổi được tên hiển thị hai nhóm | Mặc định "Công việc", "Bản thân" · Đổi tên không ảnh hưởng dữ liệu | S | T | UR-15 |
+| FR-SET-02 | Tên nhóm | Người dùng phải đổi được tên hiển thị hai nhóm | Mặc định "Work", "Personal" · Đổi tên không ảnh hưởng dữ liệu | S | T | UR-15 |
 | FR-SET-03 | Ngưỡng đạt | Người dùng phải đặt được ngưỡng đạt mặc định cho từng nhóm | Mặc định 85% · Chu kỳ mới lấy mặc định, sửa riêng được | M | T | UR-15 |
 | FR-SET-04 | Ngôn ngữ | Giao diện phải có tiếng Việt (mặc định) và tiếng Anh | Đổi ngôn ngữ không cần khởi động lại | S | D | UR-15 |
 | FR-SET-05 | Giao diện | Người dùng phải chọn được cỡ chữ, chế độ sáng / tối / theo hệ thống, chủ đề màu và ảnh nền từ máy | Ảnh nền chỉ lưu trong máy | S | D | UR-15 |
@@ -337,7 +337,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | DAT-03 | Dữ liệu xuất được ở định dạng mở, đọc được không cần ứng dụng (JSON cho file sao lưu; bảng có tiêu đề cột cho Bảng tính) | M |
 | DAT-04 | Trên Bảng tính, mỗi loại dữ liệu là một trang, mỗi bản ghi là một dòng, cột có tên tiếng Việt dễ hiểu; ngày dạng ngày thật, giờ dạng HH:MM | M |
 | DAT-05 | File sao lưu có số phiên bản định dạng; bản ứng dụng mới đọc được file của mọi bản cũ hơn | M |
-| DAT-06 | Thực thể chính: Tầm nhìn, Mốc, Lĩnh vực, Mục tiêu dài hạn, Chu kỳ, Mục tiêu 12 tuần, Nhiệm vụ 12 tuần, Nhiệm vụ tuần, Việc ngày, Khối thời gian, Tổng kết ngày, Tổng kết tuần, Tổng kết chu kỳ, Nhật ký, Cài đặt | M |
+| DAT-06 | Thực thể chính: Mặt cuộc sống, Mốc, Kế hoạch dài hạn, Chu kỳ, Mục tiêu 12 tuần, Nhiệm vụ 12 tuần, Nhiệm vụ tuần, Việc ngày, Khối thời gian, Tổng kết ngày, Tổng kết tuần, Tổng kết chu kỳ, Nhật ký, Cài đặt | M |
 
 ---
 
@@ -345,11 +345,11 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 
 | Mã | Câu hỏi | Trạng thái | Giả định tạm / kết luận |
 |---|---|---|---|
-| Q-01 | Danh sách mốc gợi ý ban đầu gồm những mốc nào? | Mở | Tạm dùng 1 năm, 3 năm, 5 năm, 10 năm, Cả đời; người dùng sửa được (FR-LIFE-02) |
+| Q-01 | Danh sách mốc gợi ý ban đầu gồm những mốc nào? | Đã chốt (1.4) | 1 năm, 3 năm, 5 năm; người dùng sửa được (FR-LIFE-02) |
 | Q-02 | Có cho hai chu kỳ trùng ngày không? | Đã chốt (0.2) | Có, do người dùng quyết định (FR-CYC-05) |
 | Q-03 | Cần những thống kê nào? | Đã chốt (0.2) | Chỉ lưới điểm các tuần, có thanh phần trăm (FR-STAT-02); không so sánh chu kỳ |
 | Q-04 | Mặc định báo trước bao lâu, và giờ mặc định của các nhắc theo nhịp? | Mở một phần | Báo trước đặt được (FR-NOTI-02), tạm mặc định 10 phút; lên kế hoạch 21:00; tổng kết ngày 21:30; tổng kết tuần Chủ nhật 20:00 |
-| Q-05 | Mục tiêu 12 tuần có bắt buộc có mục tiêu dài hạn cha không? | Đã chốt (0.2) | Không bắt buộc; gắn hoặc đổi cha được bất cứ lúc nào (FR-GOAL-01, FR-GOAL-06) |
+| Q-05 | Mục tiêu 12 tuần có bắt buộc có kế hoạch dài hạn cha không? | Đã chốt (0.2) | Không bắt buộc; gắn hoặc đổi cha được bất cứ lúc nào (FR-GOAL-01, FR-GOAL-06) |
 
 ## 10. Truy vết
 
@@ -365,3 +365,4 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 1.1 | 17/12/2026 | Thêm tuần 13 là tuần tổng kết: sửa FR-CYC-01, FR-CYC-06, FR-REV-03, FR-REV-04, FR-STAT-01; thêm thuật ngữ "Tuần tổng kết" |
 | 1.2 | 19/12/2026 | FR-STAT-02 đổi từ bảng 12 dòng sang lưới ô tuần |
 | 1.3 | 19/12/2026 | FR-STAT-02: ô lưới chia hai nửa, tô màu theo phần trăm (xanh / cam / đỏ) |
+| 1.4 | 20/12/2026 | Tầng dài hạn chia theo 7 mặt cuộc sống thay cho nhóm; "Mục tiêu dài hạn" gọi là "Kế hoạch dài hạn"; nhóm tên Work / Personal: sửa FR-LIFE-01..05, FR-GOAL-01, FR-GOAL-06, FR-SET-02; chốt Q-01 |

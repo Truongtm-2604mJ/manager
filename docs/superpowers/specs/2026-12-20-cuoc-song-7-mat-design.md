@@ -1,6 +1,6 @@
 # Cuộc sống theo 7 mặt, kế hoạch dài hạn 1-3-5 năm, nhóm Work / Personal
 
-Ngày: 2026-12-20. Trạng thái: **chờ người dùng duyệt**.
+Ngày: 2026-12-20. Trạng thái: **đã duyệt** (2026-12-20).
 
 Các điểm ghi *(tôi quyết)* là chỗ người viết tự chọn, người dùng chưa xác nhận.
 

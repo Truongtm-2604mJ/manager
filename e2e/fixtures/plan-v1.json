@@ -1,0 +1,444 @@
+{
+  "_v": 1,
+  "areas": [
+    {
+      "id": "cu-area-self",
+      "group": "self",
+      "name": "Sức khỏe",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-area-work",
+      "group": "work",
+      "name": "Sự nghiệp",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "cu-block-1",
+      "cycleId": "cu-cycle",
+      "week": 3,
+      "name": "Strategic",
+      "color": "purple",
+      "days": [1, 3],
+      "start": "14:00",
+      "end": "16:00",
+      "note": "",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-block-2",
+      "cycleId": "cu-cycle",
+      "week": 3,
+      "name": "Buffer",
+      "color": "gray",
+      "days": [5],
+      "start": "16:00",
+      "end": "17:00",
+      "note": "",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "cycleReviews": [],
+  "cycles": [
+    {
+      "id": "cu-cycle",
+      "name": "Chu kỳ 12 tuần",
+      "start": "2026-11-30",
+      "vision": "Dữ liệu mẫu để làm quen với ứng dụng",
+      "thresholdWork": null,
+      "thresholdSelf": null,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "dayReviews": [],
+  "dayTasks": [
+    {
+      "id": "cu-dt-1",
+      "weekTaskId": "cu-wt-w1",
+      "date": "2026-12-16",
+      "start": "09:00",
+      "end": "10:30",
+      "name": "",
+      "desc": "",
+      "priority": "high",
+      "percent": null,
+      "feedback": "",
+      "steps": ["Làm không gián đoạn"],
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-dt-2",
+      "weekTaskId": "cu-wt-s1",
+      "date": "2026-12-16",
+      "start": "19:00",
+      "end": "19:30",
+      "name": "",
+      "desc": "",
+      "priority": "medium",
+      "percent": null,
+      "feedback": "",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-dt-3",
+      "weekTaskId": "cu-wt-w1",
+      "date": "2026-12-15",
+      "start": "09:00",
+      "end": "10:30",
+      "name": "",
+      "desc": "",
+      "priority": "high",
+      "percent": 100,
+      "feedback": "Xong sớm",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-dt-4",
+      "weekTaskId": "cu-wt-s1",
+      "date": "2026-12-15",
+      "start": "19:00",
+      "end": "19:30",
+      "name": "",
+      "desc": "",
+      "priority": "medium",
+      "percent": 50,
+      "feedback": "Mới được một nửa",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "diary": [
+    {
+      "id": "2026-12-13",
+      "date": "2026-12-13",
+      "title": "Ghi chú ngắn",
+      "body": "Nhớ nghỉ ngơi đủ giấc.",
+      "demo": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "2026-12-15",
+      "date": "2026-12-15",
+      "title": "Một ngày tốt",
+      "body": "Làm xong phần việc chính sớm hơn dự kiến.",
+      "demo": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "goals": [
+    {
+      "id": "cu-goal-1",
+      "cycleId": "cu-cycle",
+      "group": "work",
+      "name": "Hoàn thành dự án A",
+      "why": "Giao đúng hạn",
+      "metric": "Hạng mục xong",
+      "start": 0,
+      "current": 0,
+      "target": 12,
+      "unit": "",
+      "achieved": false,
+      "longGoalId": "cu-lg-work",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-goal-2",
+      "cycleId": "cu-cycle",
+      "group": "work",
+      "name": "Học kỹ năng mới",
+      "why": "Mở rộng cơ hội",
+      "metric": "Bài đã học",
+      "start": 0,
+      "current": 0,
+      "target": 12,
+      "unit": "",
+      "achieved": false,
+      "longGoalId": "cu-lg-work",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-goal-3",
+      "cycleId": "cu-cycle",
+      "group": "self",
+      "name": "Khỏe hơn",
+      "why": "Đủ năng lượng",
+      "metric": "Buổi tập",
+      "start": 0,
+      "current": 0,
+      "target": 12,
+      "unit": "",
+      "achieved": false,
+      "longGoalId": "cu-lg-self",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-goal-4",
+      "cycleId": "cu-cycle",
+      "group": "self",
+      "name": "Đọc nhiều hơn",
+      "why": "Mở mang",
+      "metric": "Cuốn sách",
+      "start": 0,
+      "current": 0,
+      "target": 12,
+      "unit": "",
+      "achieved": false,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "longGoals": [
+    {
+      "id": "cu-lg-self",
+      "group": "self",
+      "milestoneId": "cu-ms-1",
+      "areaId": "cu-area-self",
+      "name": "Duy trì thể lực tốt",
+      "why": "Đủ sức cho mọi việc khác",
+      "status": "active",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-lg-work",
+      "group": "work",
+      "milestoneId": "cu-ms-2",
+      "areaId": "cu-area-work",
+      "name": "Trở thành trưởng nhóm",
+      "why": "Dẫn dắt dự án lớn hơn",
+      "status": "active",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "cu-ms-1",
+      "name": "1 năm",
+      "years": 1,
+      "order": 1,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-ms-2",
+      "name": "3 năm",
+      "years": 3,
+      "order": 2,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-ms-3",
+      "name": "5 năm",
+      "years": 5,
+      "order": 3,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-ms-4",
+      "name": "10 năm",
+      "years": 10,
+      "order": 4,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-ms-5",
+      "name": "Cả đời",
+      "years": null,
+      "order": 5,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "settings": [],
+  "steps": [
+    {
+      "id": "cu-st-1",
+      "tacticId": "cu-tactic-w1",
+      "name": "Chọn việc quan trọng nhất",
+      "order": 1,
+      "done": true,
+      "doneOn": "2026-12-15",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-st-2",
+      "tacticId": "cu-tactic-w1",
+      "name": "Làm không gián đoạn",
+      "order": 2,
+      "done": false,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-st-3",
+      "tacticId": "cu-tactic-w1",
+      "name": "Ghi lại kết quả",
+      "order": 3,
+      "done": false,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "tactics": [
+    {
+      "id": "cu-tactic-s1",
+      "goalId": "cu-goal-3",
+      "kind": "habit",
+      "name": "Tập thể dục",
+      "desc": "",
+      "priority": "medium",
+      "fromWeek": 1,
+      "toWeek": 12,
+      "days": [1, 2, 3, 4, 5, 6, 7],
+      "sessions": null,
+      "active": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-tactic-s2",
+      "goalId": "cu-goal-4",
+      "kind": "weekly",
+      "name": "Đọc sách",
+      "desc": "",
+      "priority": "medium",
+      "fromWeek": 1,
+      "toWeek": 12,
+      "days": [1, 2, 3, 4, 5, 6, 7],
+      "sessions": null,
+      "active": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-tactic-w1",
+      "goalId": "cu-goal-1",
+      "kind": "habit",
+      "name": "Làm việc sâu",
+      "desc": "",
+      "priority": "high",
+      "fromWeek": 1,
+      "toWeek": 12,
+      "days": [1, 2, 3, 4, 5],
+      "sessions": null,
+      "active": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-tactic-w2",
+      "goalId": "cu-goal-2",
+      "kind": "weekly",
+      "name": "Học một bài",
+      "desc": "",
+      "priority": "high",
+      "fromWeek": 1,
+      "toWeek": 12,
+      "days": [2, 4],
+      "sessions": null,
+      "active": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "visions": [
+    {
+      "id": "cu-vision-self",
+      "group": "self",
+      "text": "Sống khỏe, nhiều thời gian cho gia đình",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-vision-work",
+      "group": "work",
+      "text": "Làm việc có ý nghĩa, đúng hạn",
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "weekReviews": [
+    {
+      "id": "cu-cycle:2",
+      "cycleId": "cu-cycle",
+      "week": 2,
+      "good": "Giữ được nhịp làm việc sâu",
+      "obstacles": "Họp nhiều giữa tuần",
+      "adjust": "Chặn giờ làm việc sâu trong lịch",
+      "commit": "Tập thể dục ít nhất 4 buổi",
+      "demo": true,
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ],
+  "weekTasks": [
+    {
+      "id": "cu-wt-s1",
+      "tacticId": "cu-tactic-s1",
+      "week": 3,
+      "name": "Tập thể dục",
+      "desc": "",
+      "priority": "medium",
+      "steps": [],
+      "days": [1, 2, 3, 4, 5, 6, 7],
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-wt-s2",
+      "tacticId": "cu-tactic-s2",
+      "week": 3,
+      "name": "Đọc sách",
+      "desc": "",
+      "priority": "medium",
+      "steps": [],
+      "days": [1, 2, 3, 4, 5, 6, 7],
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-wt-w1",
+      "tacticId": "cu-tactic-w1",
+      "week": 3,
+      "name": "Làm việc sâu",
+      "desc": "",
+      "priority": "high",
+      "steps": ["Chọn việc quan trọng nhất", "Làm không gián đoạn", "Ghi lại kết quả"],
+      "days": [1, 2, 3, 4, 5],
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    },
+    {
+      "id": "cu-wt-w2",
+      "tacticId": "cu-tactic-w2",
+      "week": 3,
+      "name": "Học một bài",
+      "desc": "",
+      "priority": "high",
+      "steps": [],
+      "days": [2, 4],
+      "createdAt": "2026-12-16T01:00:00.000Z",
+      "updatedAt": "2026-12-16T01:00:00.000Z"
+    }
+  ]
+}

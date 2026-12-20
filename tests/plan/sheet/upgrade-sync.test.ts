@@ -292,9 +292,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     const r1 = await w.run();
     expect(r1.ignoredSheets).toEqual(['Chu kỳ', 'Mục tiêu 12 tuần']);
     expect(r1.rejected).toEqual([]);
-    for (const n of pages.filter((p) => p === 'Nhiệm vụ 12 tuần'))
-      expect(rows(n), n).toBe(before[n]);
-    expect(w.G.rows('Mục tiêu 12 tuần')).toHaveLength(1);
+    for (const n of pages) expect(rows(n), n).toBe(before[n]);
 
     // Máy cũ sửa mục tiêu 12 tuần rồi đồng bộ lại: sửa nằm lại trong máy, Sheet không mất dòng, không bản ghi nào mất.
     const gl = w.store.get<Rec>('goals', 'gl1')!;
@@ -302,7 +300,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     w.tick();
     const r2 = await w.run();
     expect(r2.rejected).toEqual([]);
-    expect(w.G.rows('Mục tiêu 12 tuần')).toHaveLength(1);
+    for (const n of pages) expect(rows(n), n).toBe(before[n]);
     expect(w.store.get<Rec>('goals', 'gl1')?.current).toBe(9);
     for (const s of LEGACY_STORES) expect(w.store.all(s).length, `máy ${s}`).toBe(local[s]);
     for (const n of OLD_PAGES) expect(w.G.rows(n).length, n).toBeGreaterThan(0);
