@@ -262,8 +262,8 @@ test('FR-LIFE-08 sửa ngay ở tab Cuộc sống bằng ✏️; trang xem khôn
   expect((screen.getByLabelText('Mục tiêu') as HTMLInputElement).value).toBe('Làm trưởng nhóm');
 });
 
-test('FR-LIFE-06 Lập mục tiêu 12 tuần: gắn sẵn mục tiêu và lý do, lưu xong hiện ngay dưới mục tiêu trung hạn', async () => {
-  const { ctx } = await open('/plan/life');
+test('FR-LIFE-06 Lập mục tiêu 12 tuần: gắn sẵn mục tiêu và lý do, làm ở trang mục tiêu trung hạn, lưu xong hiện ngay ở đó', async () => {
+  const { ctx } = await open('/plan/longgoal/demo-lg-work');
   const lg = ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')!;
   await ctx.store.put<LongGoal>('longGoals', { ...lg, why: 'Dẫn dắt người khác' });
   await userEvent.click(
@@ -275,11 +275,27 @@ test('FR-LIFE-06 Lập mục tiêu 12 tuần: gắn sẵn mục tiêu và lý do
   expect(screen.getByRole('radio', { name: 'Work' })).toHaveAttribute('aria-checked', 'true');
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Dẫn một cuộc họp tuần');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
-  const group = await screen.findByRole('region', { name: 'Sự nghiệp' });
-  expect(await within(group).findByRole('link', { name: 'Dẫn một cuộc họp tuần' })).toBeTruthy();
+  expect(
+    (await screen.findAllByRole('link', { name: 'Dẫn một cuộc họp tuần' })).length,
+  ).toBeGreaterThan(0);
   expect(
     ctx.store.all<Goal>('goals').find((g) => g.name === 'Dẫn một cuộc họp tuần'),
   ).toMatchObject({ longGoalId: 'demo-lg-work', cycleId: 'demo-cycle', group: 'work' });
+});
+
+test('FR-GOAL-07 tab 12 tuần: mỗi mục tiêu có một dòng ghi nó phục vụ gì và vì sao; chưa gắn thì nói rõ', async () => {
+  const { ctx } = await open('/plan/cycles');
+  const g = ctx.store.get<Goal>('goals', 'demo-goal-1')!;
+  await ctx.store.put<Goal>('goals', { ...g, why: 'Dẫn dắt người khác' });
+  const row = async (name: string) =>
+    (await screen.findByRole('link', { name })).closest('li')!.querySelector('.rationale')!;
+  await vi.waitFor(async () =>
+    expect((await row('Mẫu: Hoàn thành dự án A')).textContent).toBe(
+      'Phục vụ: Mẫu: Trở thành trưởng nhóm · Dẫn dắt người khác',
+    ),
+  );
+  expect((await row('Mẫu: Đọc nhiều hơn')).textContent).toContain('Chưa gắn mục tiêu trung hạn');
+  expect((await row('Mẫu: Hoàn thành dự án A')).querySelector('a')).toBeNull();
 });
 
 test('FR-LIFE-06 chưa có chu kỳ nào: chỉ đường sang tab 12 tuần', async () => {
@@ -292,6 +308,7 @@ test('FR-LIFE-06 chưa có chu kỳ nào: chỉ đường sang tab 12 tuần', a
     why: '',
     status: 'active',
   });
+  await userEvent.click(await screen.findByRole('link', { name: 'Học đàn' }));
   await userEvent.click(
     await screen.findByRole('button', { name: 'Lập mục tiêu 12 tuần cho Học đàn' }),
   );
@@ -475,7 +492,7 @@ test('FR-LIFE-04 tạo mục tiêu trung hạn có cha ở mốc dài hơn; xóa
   expect(kid.parentId).toBeUndefined();
 });
 
-test('FR-LIFE-05 cây theo lĩnh vực và mốc có mục tiêu 12 tuần qua các chu kỳ; mục Chưa gắn', async () => {
+test('FR-LIFE-05 cây theo lĩnh vực và mốc chỉ ghi số mục tiêu 12 tuần, không bày chúng ra', async () => {
   const { ctx } = await open('/plan/life');
   const other = await createCycle(ctx, { name: 'Chu kỳ cũ', start: '2026-01-05' });
   await saveGoal(ctx, {
@@ -491,16 +508,12 @@ test('FR-LIFE-05 cây theo lĩnh vực và mốc có mục tiêu 12 tuần qua c
   const lgLink = within(tree).getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' });
   expect(lgLink.getAttribute('href')).toBe('#/plan/longgoal/demo-lg-work');
   expect(within(tree).getByText(/3 năm/)).toBeTruthy();
-  const old = within(tree).getByRole('link', { name: 'Mục tiêu chu kỳ cũ' });
-  expect(old.getAttribute('href')).toMatch(/^#\/plan\/goal\//);
-  expect(old.parentElement!.textContent).toContain('Chu kỳ Chu kỳ cũ');
-  expect(old.parentElement!.textContent).not.toContain('50%');
-  expect(
-    within(tree).getByRole('link', { name: 'Mẫu: Hoàn thành dự án A' }).getAttribute('href'),
-  ).toBe('#/plan/goal/demo-goal-1');
-  const unlinked = screen.getByRole('region', { name: /^Chưa gắn mục tiêu trung hạn \(\d+\)$/ });
-  expect(within(unlinked).getByRole('link', { name: 'Mẫu: Đọc nhiều hơn' })).toBeTruthy();
-  expect(within(unlinked).queryByRole('link', { name: 'Mẫu: Khỏe hơn' })).toBeNull();
+  expect(within(tree).getByRole('link', { name: '3 mục tiêu 12 tuần' }).getAttribute('href')).toBe(
+    '#/plan/longgoal/demo-lg-work',
+  );
+  for (const name of ['Mục tiêu chu kỳ cũ', 'Mẫu: Hoàn thành dự án A', 'Mẫu: Đọc nhiều hơn'])
+    expect(screen.queryByRole('link', { name })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Lập mục tiêu 12 tuần/ })).toBeNull();
   // lĩnh vực chưa có mục tiêu thì không hiện nhóm
   expect(
     within(screen.getByRole('region', { name: 'Thể chất' })).getByRole('link', {
@@ -571,15 +584,13 @@ test('FR-LIFE-02 đang lưu thứ tự thì chạm hàng khác bị bỏ qua', a
   spy.mockRestore();
 });
 
-test('UI-LIFE-02 một nút ＋ ở hàng tiêu đề Mục tiêu trung hạn; mục tiêu 12 tuần có dòng phụ meta', async () => {
+test('UI-LIFE-02 một nút ＋ ở hàng tiêu đề Mục tiêu trung hạn; mục tiêu có dòng phụ meta', async () => {
   await open('/plan/life');
   const add = await screen.findByRole('button', { name: 'Thêm mục tiêu trung hạn' });
   expect(add).toHaveTextContent(/^＋$/);
   const head = add.closest('.screen-head') as HTMLElement;
   expect(within(head).getByRole('heading', { level: 2, name: 'Mục tiêu trung hạn' })).toBeTruthy();
   const tree = screen.getByRole('region', { name: 'Sự nghiệp' });
-  const li = within(tree).getByRole('link', { name: 'Mẫu: Hoàn thành dự án A' }).closest('li')!;
-  expect((li.querySelector(':scope > .meta') as HTMLElement).textContent).toContain('Chu kỳ');
   const lg = within(tree).getByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' }).closest('li')!;
   expect((lg.querySelector(':scope > .meta') as HTMLElement).textContent).toContain('3 năm');
 });

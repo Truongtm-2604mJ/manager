@@ -441,9 +441,3 @@ export function plansByArea(ctx: PlanCtx): { area: Area | null; plans: LongGoal[
     (g) => g.plans.length > 0,
   );
 }
-
-/** Mục tiêu 12 tuần chưa gắn mục tiêu dài hạn nào còn sống (mục "Chưa gắn"). */
-export function unlinkedGoals(ctx: PlanCtx): Goal[] {
-  const live = new Set(ctx.store.all<LongGoal>('longGoals').map((g) => g.id));
-  return ctx.store.all<Goal>('goals').filter((g) => !g.longGoalId || !live.has(g.longGoalId));
-}

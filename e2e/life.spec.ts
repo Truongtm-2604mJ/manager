@@ -50,8 +50,7 @@ test('nâng cấp từ dữ liệu kiểu cũ: mong muốn, liên kết và đi�
   // Lĩnh vực cũ trùng tên lĩnh vực thì nhập vào lĩnh vực đó; tên khác thành lĩnh vực riêng.
   await expect(areaCard(page, 'Sự nghiệp').getByRole('link')).toHaveText([
     'Trở thành trưởng nhóm',
-    'Hoàn thành dự án A',
-    'Học kỹ năng mới',
+    /^2 mục tiêu 12 tuần/,
   ]);
   await expect(areaCard(page, 'Sức khỏe').getByRole('link').first()).toHaveText(
     'Duy trì thể lực tốt',
@@ -78,7 +77,7 @@ test('nâng cấp từ dữ liệu kiểu cũ: mong muốn, liên kết và đi�
   expect(errors).toEqual([]);
 });
 
-test('từ khát vọng tới 12 tuần: tạo mục tiêu trung hạn rồi lập mục tiêu 12 tuần ngay tại chỗ', async ({
+test('từ khát vọng tới 12 tuần: tạo mục tiêu trung hạn lập mục tiêu 12 tuần ở trang của nó, tab 12 tuần ghi lý do', async ({
   page,
 }) => {
   await seedV1(page);
@@ -94,14 +93,21 @@ test('từ khát vọng tới 12 tuần: tạo mục tiêu trung hạn rồi l�
   await expect(group.getByRole('meter', { name: 'Thời gian' }).first()).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 
-  await group
+  await group.getByRole('link', { name: 'Chạy 10 km dưới 60 phút' }).click();
+  await page
     .getByRole('button', { name: 'Lập mục tiêu 12 tuần cho Chạy 10 km dưới 60 phút' })
     .click();
-  await expect(group.getByLabel('Lý do')).toHaveValue('Đủ sức chơi với con');
-  await group.getByLabel('Tên mục tiêu').fill('Chạy 5 km không nghỉ');
+  await expect(page.getByLabel('Lý do')).toHaveValue('Đủ sức chơi với con');
+  await page.getByLabel('Tên mục tiêu').fill('Chạy 5 km không nghỉ');
   expect(await overflow(page)).toBeLessThanOrEqual(0);
-  await group.getByRole('button', { name: 'Tạo mục tiêu' }).click();
-  await group.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).click();
+  await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
+  await page.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).first().waitFor();
+  await page.getByRole('link', { name: '12 tuần', exact: true }).click();
+  await expect(
+    page.getByText('Phục vụ: Chạy 10 km dưới 60 phút · Đủ sức chơi với con'),
+  ).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).click();
   await expect(
     page
       .getByRole('navigation', { name: 'Thuộc về' })

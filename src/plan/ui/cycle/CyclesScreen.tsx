@@ -6,6 +6,7 @@ import { cycleEnd, cycleStatus, type CycleStatus } from '../../service/cycle';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { IconButton } from '../common';
+import { CycleGoals } from './CycleGoals';
 import { CycleForm } from './CycleForm';
 import { CycleMeters } from './CycleMeters';
 import { CycleScoreGrid } from './CycleScoreGrid';
@@ -72,6 +73,7 @@ export function CyclesScreen() {
                         <CycleLink c={c} />
                       </h3>
                       <CycleMeters cycle={c} today={today} />
+                      <CycleGoals cycle={c} />
                       <CycleScoreGrid cycle={c} />
                       <WeekList cycle={c} />
                     </section>

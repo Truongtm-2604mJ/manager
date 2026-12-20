@@ -25,6 +25,7 @@ import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
 import { GoalForm } from './GoalForm';
+import { GoalRationale } from './GoalRationale';
 import { TacticForm } from './TacticForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
@@ -347,6 +348,7 @@ export function CycleScreen({ id }: { id: string }) {
                       <p class="meta row-meta">
                         <ProgressTag progress={prog.of('goals', x.id)} />
                       </p>
+                      <GoalRationale goal={x} />
                       {!canAdd || addingTactic !== x.id ? null : (
                         <TacticForm
                           defaultGoalId={x.id}

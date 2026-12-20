@@ -2352,3 +2352,31 @@ button.ib[aria-pressed='true'] {
 .area-card h2 {
   overflow-wrap: anywhere;
 }
+
+/* Mục tiêu 12 tuần phục vụ điều gì: dòng nhỏ tối đa 2 hàng, không phải liên kết để khỏi lẫn với tên mục tiêu. */
+.rationale {
+  display: -webkit-box;
+  margin: 2px 0 10px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.cycle-goals h4 {
+  margin: 12px 0 4px;
+}
+.goal-count {
+  margin: 4px 0;
+}
+.cycle-goals .meta {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.goal-count .quick-link {
+  gap: 6px;
+  padding: 0;
+  font-size: 0.875rem;
+  background: transparent;
+  border: 0;
+}

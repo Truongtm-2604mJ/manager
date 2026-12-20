@@ -20,7 +20,6 @@ import {
   saveLongGoal,
   seedLife,
   sortedAreas,
-  unlinkedGoals,
 } from '../../../src/plan/service/life';
 import { openPlanStore, PLAN_DB_STORES } from '../../../src/plan/store';
 
@@ -336,11 +335,6 @@ describe('life', () => {
     const all = goalTree(ctx);
     expect(all.map((n) => n.longGoal.id)).toEqual([top.id]);
     expect(all[0].children.map((c) => c.longGoal.id).sort()).toEqual([kid.id, other.id].sort());
-    expect(
-      unlinkedGoals(ctx)
-        .map((x) => x.id)
-        .sort(),
-    ).toEqual(['g3', 'g4']);
   });
 
   it('FR-LIFE-05 areaOfGoal: theo kế hoạch đã gắn, không thì theo lĩnh vực gắn trực tiếp', async () => {

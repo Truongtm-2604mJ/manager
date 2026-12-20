@@ -1,38 +1,21 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
-import type { Area, Cycle, Goal, LongGoal } from '../../model/types';
+import type { Area, LongGoal } from '../../model/types';
 import { longGoalTime } from '../../service/time-spent';
 import type { GoalTreeNode } from '../../service/life';
 import type { ProgressIndex } from '../../service/progress';
 import { Link } from '../common';
-import { ProgressTag } from '../ProgressTag';
 import { EditButton } from '../GoalView';
 import { Meter } from '../Meter';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
 import { LongGoalForm } from './LongGoalForm';
-import { PlanCycleGoal } from './PlanCycleGoal';
 
 const STATUS_KEY = {
   active: 'plan.longgoal.statusActive',
   achieved: 'plan.longgoal.statusAchieved',
   dropped: 'plan.longgoal.statusDropped',
 } as const;
-
-/** Một mục tiêu 12 tuần: liên kết, chu kỳ chứa nó (kể cả chu kỳ đã đóng) và nhãn tiến độ. */
-export function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
-  const { ctx } = usePlan();
-  const cycle = ctx.store.get<Cycle>('cycles', goal.cycleId);
-  return (
-    <li class="flat-row">
-      <Link to={`/plan/goal/${goal.id}`}>{goal.name}</Link>
-      <small class="meta">
-        <ProgressTag progress={prog.of('goals', goal.id)} />{' '}
-        {cycle ? t('plan.life.cycleOf', { name: cycle.name }) : '—'}
-      </small>
-    </li>
-  );
-}
 
 /** Thời gian đã qua đặt trên tiến độ để thấy ngay đang nhanh hay chậm; "cả đời" không có thanh thời gian. */
 export function LongGoalMeters({ longGoal, prog }: { longGoal: LongGoal; prog: ProgressIndex }) {
@@ -93,22 +76,26 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
         </p>
       ) : null}
       <LongGoalMeters longGoal={longGoal} prog={prog} />
-      {node.goals.length > 0 || node.children.length > 0 ? (
+      <p class="goal-count">
+        <Link to={`/plan/longgoal/${longGoal.id}`}>
+          {node.goals.length > 0
+            ? t('plan.life.goalCount', { n: node.goals.length })
+            : t('plan.life.goalCountNone')}
+          <span aria-hidden="true">›</span>
+        </Link>
+      </p>
+      {node.children.length > 0 ? (
         <ul class="plain tree">
-          {node.goals.map((g) => (
-            <GoalItem key={g.id} goal={g} prog={prog} />
-          ))}
           {node.children.map((c) => (
             <Node key={c.longGoal.id} node={c} prog={prog} root={false} />
           ))}
         </ul>
       ) : null}
-      {longGoal.status === 'active' ? <PlanCycleGoal longGoal={longGoal} /> : null}
     </li>
   );
 }
 
-/** Cây kế hoạch của một mặt, mốc dài nhất trước; mỗi kế hoạch kèm mục tiêu 12 tuần qua mọi chu kỳ (FR-LIFE-05). */
+/** Cây kế hoạch của một mặt, mốc dài nhất trước; mỗi mục tiêu chỉ ghi số mục tiêu 12 tuần, danh sách ở trang của nó (FR-LIFE-05). */
 export function PlanTree({ nodes, prog }: { nodes: GoalTreeNode[]; prog: ProgressIndex }) {
   return (
     <ul class="plain tree goal-tree">

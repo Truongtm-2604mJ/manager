@@ -1,12 +1,12 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
-import { goalTree, orphanTree, sortedAreas, unlinkedGoals } from '../../service/life';
+import { goalTree, orphanTree, sortedAreas } from '../../service/life';
 import { progressIndex } from '../../service/progress';
 import { IconButton } from '../common';
 import { usePlan } from '../plan-context';
 import { Areas } from './Areas';
 import { Aspirations } from './Aspirations';
-import { GoalItem, PlanTree } from './GoalTree';
+import { PlanTree } from './GoalTree';
 import { LongGoalForm } from './LongGoalForm';
 import { Milestones } from './Milestones';
 
@@ -19,7 +19,6 @@ export function LifeScreen() {
     ...sortedAreas(ctx).map((a) => ({ key: a.id, name: a.name, nodes: goalTree(ctx, a.id) })),
     { key: '', name: t('plan.life.areaMissing'), nodes: orphanTree(ctx) },
   ].filter((g) => g.nodes.length > 0);
-  const unlinked = unlinkedGoals(ctx);
   return (
     <section class="life">
       <h1>{t('plan.life.title')}</h1>
@@ -48,17 +47,6 @@ export function LifeScreen() {
           </section>
         ))}
       </section>
-
-      {unlinked.length > 0 ? (
-        <section class="card" aria-labelledby="life-unlinked">
-          <h2 id="life-unlinked">{t('plan.life.unlinked', { n: unlinked.length })}</h2>
-          <ul class="plain tree goal-tree">
-            {unlinked.map((g) => (
-              <GoalItem key={g.id} goal={g} prog={prog} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
 
       <details class="manage-fold">
         <summary>{t('plan.life.manage')}</summary>
