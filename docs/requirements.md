@@ -162,6 +162,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | FR-LIFE-05 | Cây kế hoạch | Hệ thống phải hiển thị mục tiêu trung hạn theo lĩnh vực và mốc; mỗi kế hoạch cho thấy các mục tiêu 12 tuần (qua mọi chu kỳ) kế thừa từ nó cùng kết quả | Có mục riêng "Chưa gắn mục tiêu trung hạn" liệt kê các mục tiêu 12 tuần chưa có cha · Kế hoạch có lĩnh vực không còn tồn tại vẫn hiện, ở mục "Chưa chọn lĩnh vực" | S | T, D | UR-01, UR-16 |
 | FR-LIFE-06 | Lập mục tiêu 12 tuần | Từ mỗi mục tiêu trung hạn đang theo đuổi, hệ thống phải cho lập mục tiêu 12 tuần ngay tại chỗ, gắn sẵn mục tiêu trung hạn và lý do | Dùng chu kỳ đang chạy, không có thì chu kỳ sắp tới · Chưa có chu kỳ thì dẫn sang tab 12 tuần | M | T, D | UR-03, UR-16 |
 | FR-LIFE-07 | Chi tiết mục tiêu | Mục tiêu trung hạn có thêm (tùy chọn): ngày bắt đầu, tiêu chí hoàn thành, chỉ số (ban đầu, hiện tại, đích, đơn vị), đánh đổi, trở ngại, giải pháp; mục tiêu 12 tuần có đánh đổi, trở ngại, giải pháp | Khi tạo chỉ tên là bắt buộc người dùng nhập; thời hạn chọn sẵn 3 năm · Thiếu mốc không làm khóa nút tạo | M | T, D | UR-01, UR-03 |
+| FR-LIFE-08 | Xem và sửa mục tiêu | Trang xem mục tiêu trình bày để đọc, khác biểu mẫu; nút sửa nằm cạnh tên, ở cả tab Cuộc sống và trang mục tiêu | Phần chưa điền thì không hiện · Biểu mẫu chỉ hiện khi tạo hoặc sửa | M | T, D | UR-01 |
 
 ### 5.2 Chu kỳ (`FR-CYC`)
 
@@ -369,4 +370,4 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 1.2 | 19/12/2026 | FR-STAT-02 đổi từ bảng 12 dòng sang lưới ô tuần |
 | 1.3 | 19/12/2026 | FR-STAT-02: ô lưới chia hai nửa, tô màu theo phần trăm (xanh / cam / đỏ) |
 | 1.4 | 20/12/2026 | Tầng dài hạn chia theo 7 mặt cuộc sống thay cho nhóm; "Mục tiêu dài hạn" gọi là "Kế hoạch dài hạn"; nhóm tên Work / Personal: sửa FR-LIFE-01..05, FR-GOAL-01, FR-GOAL-06, FR-SET-02; chốt Q-01 |
-| 1.5 | 20/12/2026 | Tách khát vọng dài hạn và mục tiêu trung hạn theo 12 Week Year; "Mặt" gọi là "Lĩnh vực", "Kế hoạch dài hạn" gọi là "Mục tiêu trung hạn"; thêm FR-LIFE-06, FR-LIFE-07, FR-STAT-06 |
+| 1.5 | 20/12/2026 | Tách khát vọng dài hạn và mục tiêu trung hạn theo 12 Week Year; "Mặt" gọi là "Lĩnh vực", "Kế hoạch dài hạn" gọi là "Mục tiêu trung hạn"; thêm FR-LIFE-06, FR-LIFE-07, FR-LIFE-08, FR-STAT-06 |

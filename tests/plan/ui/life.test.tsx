@@ -238,6 +238,30 @@ test('FR-LIFE-04 Chi tiết: tiêu chí, chỉ số, đánh đổi, trở ngại
   expect(ctx.store.all<LongGoal>('longGoals')[0]).toMatchObject({ metricFrom: 5, metricNow: 13 });
 });
 
+test('FR-LIFE-08 sửa ngay ở tab Cuộc sống bằng ✏️; trang xem không có ô nhập nào để ngỏ, ✏️ mới mở biểu mẫu', async () => {
+  const { ctx } = await open('/plan/life');
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Sửa Mẫu: Trở thành trưởng nhóm' }),
+  );
+  const name = screen.getByLabelText('Mục tiêu') as HTMLInputElement;
+  expect(name.value).toBe('Mẫu: Trở thành trưởng nhóm');
+  await userEvent.clear(name);
+  await userEvent.type(name, 'Làm trưởng nhóm');
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+  await userEvent.click(await screen.findByRole('link', { name: 'Làm trưởng nhóm' }));
+  expect(ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')?.name).toBe('Làm trưởng nhóm');
+  await screen.findByRole('heading', { level: 1, name: 'Làm trưởng nhóm' });
+  expect(document.querySelector('.goal-view')).toBeTruthy();
+  expect(document.querySelector('form')).toBeNull();
+  const open2 = [...document.querySelectorAll('input, textarea, select')].filter(
+    (el) => !el.closest('details:not([open])'),
+  );
+  expect(open2).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: 'Sửa mục tiêu trung hạn' }));
+  expect(document.querySelector('.goal-view')).toBeNull();
+  expect((screen.getByLabelText('Mục tiêu') as HTMLInputElement).value).toBe('Làm trưởng nhóm');
+});
+
 test('FR-LIFE-06 Lập mục tiêu 12 tuần: gắn sẵn mục tiêu và lý do, lưu xong hiện ngay dưới mục tiêu trung hạn', async () => {
   const { ctx } = await open('/plan/life');
   const lg = ctx.store.get<LongGoal>('longGoals', 'demo-lg-work')!;

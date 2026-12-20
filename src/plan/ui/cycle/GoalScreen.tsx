@@ -18,7 +18,7 @@ import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
 import { PlanOptions } from '../PlanOptions';
 import { ProgressTag } from '../ProgressTag';
-import { Facts, reflectRows } from '../Reflect';
+import { Chips, EditButton, GoalNotes, MetricHero, Why } from '../GoalView';
 import { parseNum, showNum } from '../parse-num';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
@@ -199,29 +199,22 @@ export function GoalScreen({ id }: { id: string }) {
   const tactics = ctx.store.all<Tactic>('tactics').filter((x) => x.goalId === id);
   const prog = progressIndex(ctx);
   const { start, current, target, unit } = goal;
-  const dash = (n: number | null): string => (n === null ? '—' : String(n));
 
   return (
     <section class="goal">
-      <BackBar title={goal.name} parent={`/plan/cycle/${goal.cycleId}`} />
-      <section class="card">
-        <p class="task-time">
-          {names[goal.group]}
-          {cycle ? ' · ' : ''}
-          {cycle ? <Link to={`/plan/cycle/${cycle.id}`}>{cycle.name}</Link> : null}
-        </p>
-        <p>
-          {t('plan.goal.parent')}:{' '}
-          {parent ? (
-            <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
-          ) : (
-            <strong>{t('plan.goal.parentNone')}</strong>
-          )}
-        </p>
-        {readOnly ? <p role="status">{t('plan.goal.readOnly')}</p> : null}
-        <NoticeView notice={notice} />
-
-        {editing && !readOnly ? (
+      <BackBar title={goal.name} parent={`/plan/cycle/${goal.cycleId}`}>
+        {readOnly ? null : (
+          <EditButton
+            label={t('plan.goal.edit')}
+            expanded={editing}
+            onClick={() => setEditing((v) => !v)}
+          />
+        )}
+      </BackBar>
+      <NoticeView notice={notice} />
+      {editing && !readOnly ? (
+        <section class="card">
+          <h2>{t('plan.goal.edit')}</h2>
           <GoalForm
             key={`${goal.updatedAt}`}
             cycleId={goal.cycleId}
@@ -233,39 +226,46 @@ export function GoalScreen({ id }: { id: string }) {
             }}
             onCancel={() => setEditing(false)}
           />
-        ) : (
-          <div>
-            {goal.why ? <p>{goal.why}</p> : null}
-            {goal.metric ? <p>{goal.metric}</p> : null}
-            <p class="task-time">
-              {t('plan.goal.values', {
-                start: dash(start),
-                current: dash(current),
-                target: dash(target),
-                unit,
-              })}
-            </p>
-            <p>
-              <ProgressTag progress={prog.of('goals', id)} />
-            </p>
-            <ProgressBar goal={goal} />
-            <Facts rows={reflectRows(goal)} />
-            {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
-          </div>
-        )}
-
-        {readOnly ? null : (
-          <>
-            {editing ? null : (
-              <button type="button" onClick={() => setEditing(true)}>
-                {t('plan.goal.edit')}
-              </button>
+        </section>
+      ) : (
+        <section class="card goal-view">
+          <Chips>
+            <span class="chip area">{names[goal.group]}</span>
+            {cycle ? <Link to={`/plan/cycle/${cycle.id}`}>{cycle.name}</Link> : null}
+            <ProgressTag progress={prog.of('goals', id)} />
+          </Chips>
+          {readOnly ? <p role="status">{t('plan.goal.readOnly')}</p> : null}
+          <Why text={goal.why} />
+          <p>
+            {t('plan.goal.parent')}:{' '}
+            {parent ? (
+              <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+            ) : (
+              <strong>{t('plan.goal.parentNone')}</strong>
             )}
-            <CurrentUpdate
-              key={`${goal.current}`}
-              current={goal.current}
-              onSave={(v) => setGoalCurrent(ctx, id, v)}
-            />
+          </p>
+          <MetricHero
+            name={goal.metric || t('plan.goal.progress')}
+            from={start}
+            now={current}
+            to={target}
+            unit={unit}
+          >
+            {readOnly ? null : (
+              <CurrentUpdate
+                key={`${goal.current}`}
+                current={goal.current}
+                onSave={(v) => setGoalCurrent(ctx, id, v)}
+              />
+            )}
+          </MetricHero>
+          <ProgressBar goal={goal} />
+          <GoalNotes goal={goal} />
+          {readOnly ? (
+            goal.achieved ? (
+              <p role="status">{t('plan.goal.achieved')}</p>
+            ) : null
+          ) : (
             <label class="check-row">
               <input
                 type="checkbox"
@@ -280,10 +280,13 @@ export function GoalScreen({ id }: { id: string }) {
               />
               {t('plan.goal.achieved')}
             </label>
-          </>
-        )}
-        <Relink key={goal.longGoalId ?? ''} goal={goal} />
-      </section>
+          )}
+          <details class="more-fields">
+            <summary>{t('plan.goalView.relink')}</summary>
+            <Relink key={goal.longGoalId ?? ''} goal={goal} />
+          </details>
+        </section>
+      )}
 
       <section class="card">
         <h2>{t('plan.goal.tactics')}</h2>

@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
+import { diffDays } from '../../../core/util/date';
 import type { Area, Cycle, Goal, LongGoal, Milestone } from '../../model/types';
+import { today } from '../../service/context';
 import { deleteLongGoal, setLongGoalNow } from '../../service/life';
 import { endOf, startOf } from '../../service/time-spent';
 import { ChainNav } from '../ChainNav';
@@ -8,7 +10,7 @@ import { navigate } from '../../../core/ui/router';
 import { IconButton, Link, NoticeView, useRun } from '../common';
 import { progressIndex } from '../../service/progress';
 import { ProgressTag } from '../ProgressTag';
-import { Facts, reflectRows } from '../Reflect';
+import { Chips, EditButton, GoalNotes, MetricHero, Why } from '../GoalView';
 import { CurrentUpdate, ProgressBar } from '../cycle/GoalScreen';
 import { fmtDate, SHORT } from '../cycle/cycle-util';
 import { LongGoalForm } from './LongGoalForm';
@@ -98,25 +100,31 @@ export function LongGoalScreen({ id }: { id: string }) {
   const goals = ctx.store.all<Goal>('goals').filter((g) => g.longGoalId === id);
   const prog = progressIndex(ctx);
   const end = endOf(ctx, lg);
-  const metric =
-    lg.metricTo == null
-      ? null
-      : t('plan.longgoal.metricLine', {
-          from: lg.metricFrom ?? '—',
-          now: lg.metricNow ?? '—',
-          to: lg.metricTo,
-          unit: lg.unit ?? '',
-        });
+  const left = end ? diffDays(today(ctx), end) : null;
+  const dates = [
+    end ? `${fmtDate(startOf(lg), SHORT)} – ${fmtDate(end, SHORT)}` : fmtDate(startOf(lg), SHORT),
+    left === null || lg.status !== 'active'
+      ? ''
+      : left >= 0
+        ? t('plan.goalView.daysLeft', { n: left })
+        : t('plan.goalView.overdue', { n: -left }),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <section class="longgoal">
-      <BackBar title={lg.name} parent="/plan/life" />
-      <section class="card">
-        <p class="task-time">
-          {[area?.name, ms?.name, t(STATUS_KEY[lg.status])].filter(Boolean).join(' · ')}
-        </p>
-        <NoticeView notice={notice} />
-        {editing ? (
+      <BackBar title={lg.name} parent="/plan/life">
+        <EditButton
+          label={t('plan.longgoal.edit')}
+          expanded={editing}
+          onClick={() => setEditing((v) => !v)}
+        />
+      </BackBar>
+      <NoticeView notice={notice} />
+      {editing ? (
+        <section class="card">
+          <h2>{t('plan.longgoal.edit')}</h2>
           <LongGoalForm
             key={lg.updatedAt}
             longGoal={lg}
@@ -126,38 +134,41 @@ export function LongGoalScreen({ id }: { id: string }) {
             }}
             onCancel={() => setEditing(false)}
           />
-        ) : (
-          <div>
-            <LongGoalMeters longGoal={lg} prog={prog} />
-            <Facts
-              rows={[
-                [t('plan.longgoal.why'), lg.why],
-                [t('plan.longgoal.startOn'), fmtDate(startOf(lg), SHORT)],
-                [t('plan.longgoal.due'), end ? fmtDate(end, SHORT) : null],
-                [t('plan.longgoal.criteria'), lg.criteria],
-                [t('plan.longgoal.metric'), metric],
-                ...reflectRows(lg),
-              ]}
-            />
-            {lg.metricTo == null ? null : (
+        </section>
+      ) : (
+        <section class="card goal-view">
+          <Chips>
+            {area ? <span class="chip area">{area.name}</span> : null}
+            {ms ? <span class="chip">{ms.name}</span> : null}
+            <span class={`chip ${lg.status}`}>{t(STATUS_KEY[lg.status])}</span>
+          </Chips>
+          <Why text={lg.why} />
+          <LongGoalMeters longGoal={lg} prog={prog} />
+          <p class="goal-dates">{dates}</p>
+          {lg.metricTo == null ? null : (
+            <MetricHero
+              name={t('plan.longgoal.metric')}
+              from={lg.metricFrom}
+              now={lg.metricNow}
+              to={lg.metricTo}
+              unit={lg.unit}
+            >
               <CurrentUpdate
                 key={`${lg.metricNow}`}
                 current={lg.metricNow ?? null}
                 onSave={(v) => setLongGoalNow(ctx, id, v)}
               />
-            )}
-            {parent ? (
-              <p>
-                {t('plan.longgoal.parent')}:{' '}
-                <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
-              </p>
-            ) : null}
-            <button type="button" onClick={() => setEditing(true)}>
-              {t('plan.longgoal.edit')}
-            </button>
-          </div>
-        )}
-      </section>
+            </MetricHero>
+          )}
+          <GoalNotes goal={lg} />
+          {parent ? (
+            <p>
+              {t('plan.longgoal.parent')}:{' '}
+              <Link to={`/plan/longgoal/${parent.id}`}>{parent.name}</Link>
+            </p>
+          ) : null}
+        </section>
+      )}
 
       <section class="card">
         <div class="screen-head">

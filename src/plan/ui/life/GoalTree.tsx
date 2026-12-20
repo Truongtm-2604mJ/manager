@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import type { Area, Cycle, Goal, LongGoal } from '../../model/types';
 import { longGoalTime } from '../../service/time-spent';
@@ -5,9 +6,11 @@ import type { GoalTreeNode } from '../../service/life';
 import type { ProgressIndex } from '../../service/progress';
 import { Link } from '../common';
 import { ProgressTag } from '../ProgressTag';
+import { EditButton } from '../GoalView';
 import { Meter } from '../Meter';
 import { usePlan } from '../plan-context';
 import { useToday } from '../use-today';
+import { LongGoalForm } from './LongGoalForm';
 import { PlanCycleGoal } from './PlanCycleGoal';
 
 const STATUS_KEY = {
@@ -45,6 +48,7 @@ export function LongGoalMeters({ longGoal, prog }: { longGoal: LongGoal; prog: P
 
 function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; root: boolean }) {
   const { ctx } = usePlan();
+  const [editing, setEditing] = useState(false);
   const { longGoal } = node;
   // Gốc của cây trong mặt mình nhưng có cha: cha ở mặt khác (hoặc mặt đã mất), ghi rõ để biết nó phục vụ gì.
   const parent =
@@ -52,7 +56,24 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
   const parentArea = parent ? ctx.store.get<Area>('areas', parent.areaId) : undefined;
   return (
     <li class="flat-row mid-goal">
-      <Link to={`/plan/longgoal/${longGoal.id}`}>{longGoal.name}</Link>
+      <div class="mid-goal-head">
+        <Link to={`/plan/longgoal/${longGoal.id}`}>{longGoal.name}</Link>
+        <EditButton
+          label={t('plan.life.editGoal', { name: longGoal.name })}
+          expanded={editing}
+          onClick={() => setEditing((v) => !v)}
+        />
+      </div>
+      {editing ? (
+        <div class="nested-form">
+          <LongGoalForm
+            key={longGoal.updatedAt}
+            longGoal={longGoal}
+            onSaved={() => setEditing(false)}
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      ) : null}
       <small class="meta">
         {[
           node.milestone?.name ?? '',
