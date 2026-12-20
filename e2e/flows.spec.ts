@@ -542,7 +542,7 @@ test('FR-CYC-01 tạo chu kỳ, một mục tiêu, một nhiệm vụ', async ({
   await page.getByRole('button', { name: 'Lùi về đầu tuần', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/cycle\//);
   await expect(page.getByRole('heading', { level: 1, name: 'Chu kỳ thử' })).toBeVisible();
-  await page.getByRole('button', { name: 'Thêm mục tiêu Công ty', exact: true }).click();
+  await page.getByRole('button', { name: 'Thêm mục tiêu Work', exact: true }).click();
   await page.getByLabel('Tên mục tiêu').fill('Mục tiêu thử');
   await page.getByRole('button', { name: 'Tạo mục tiêu', exact: true }).click();
   await expect(page).toHaveURL(/#\/plan\/goal\//);
@@ -618,7 +618,7 @@ test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page
   const targets = [
     section.getByLabel('Báo trước'),
     section.getByLabel('Ngày nhắc tổng kết tuần'),
-    section.getByRole('switch', { name: 'Nhắc việc nhóm Công ty' }),
+    section.getByRole('switch', { name: 'Nhắc việc nhóm Work' }),
     section.getByRole('switch', { name: 'Tổng kết ngày' }),
     section.getByRole('switch', { name: 'Sáng màn hình' }),
     section.getByLabel('Giờ nhắc: Tổng kết ngày'),

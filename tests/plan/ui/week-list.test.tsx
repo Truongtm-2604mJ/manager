@@ -52,11 +52,11 @@ test('FR-CYC-01 hàng tuần 3: ngày, nhãn điểm, việc tuần theo nhóm, 
   expect(row.textContent).toMatch(/15\/6.*21\/6/);
   const chips = [...row.querySelectorAll<HTMLElement>('.score-chips > li')];
   expect(chips).toHaveLength(2);
-  expect(chipShort(chips[0]!)).toMatch(/^Công ty /);
-  expect(chipDetail(chips[0]!)).toMatch(/Công ty/);
-  const work = within(row).getByRole('region', { name: 'Công ty' });
+  expect(chipShort(chips[0]!)).toMatch(/^Work /);
+  expect(chipDetail(chips[0]!)).toMatch(/Work/);
+  const work = within(row).getByRole('region', { name: 'Work' });
   expect(within(work).getByText('Mẫu: Làm việc sâu')).toBeInTheDocument();
-  expect(within(row).getByRole('region', { name: 'Cá nhân' })).toBeInTheDocument();
+  expect(within(row).getByRole('region', { name: 'Personal' })).toBeInTheDocument();
   expect(within(row).getByRole('link', { name: /Mở tuần/ })).toHaveAttribute(
     'href',
     '#/plan/week/demo-cycle/3',
@@ -188,7 +188,7 @@ test('FR-CYC-01 tuần có việc tuần mà chưa có điểm: có việc, khô
 test('FR-WEEK-03 việc tuần có bước: chỉ «xong» khi mọi bước xong, dù các việc ngày đã 100%', async () => {
   const rowText = () => {
     const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[2]!;
-    const work = within(row).getByRole('region', { name: 'Công ty' });
+    const work = within(row).getByRole('region', { name: 'Work' });
     return within(work).getByText('Mẫu: Làm việc sâu').closest('li')!.textContent ?? '';
   };
   await open(async (ctx) => {
@@ -206,7 +206,7 @@ test('FR-WEEK-03 việc tuần có bước: mọi bước xong thì «xong»', a
       await ctx.store.put<Step>('steps', { ...st, done: true });
   });
   const row = rowsOf(card('Mẫu: Chu kỳ 12 tuần'))[2]!;
-  const work = within(row).getByRole('region', { name: 'Công ty' });
+  const work = within(row).getByRole('region', { name: 'Work' });
   const li = within(work).getByText('Mẫu: Làm việc sâu').closest('li')!;
   expect(li.textContent).toMatch(/xong/);
   expect(li.textContent).not.toMatch(/chưa xong/);

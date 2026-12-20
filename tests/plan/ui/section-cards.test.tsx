@@ -42,7 +42,7 @@ test('Hôm nay: bốn thẻ (đầu ngày, sơ đồ, việc, liên kết nhanh)
   expect(
     within(list[1]).getByRole('heading', { level: 2, name: 'Sơ đồ ngày' }),
   ).toBeInTheDocument();
-  expect(within(list[2]).getAllByRole('region')).toHaveLength(2); // khung Công ty, Cá nhân
+  expect(within(list[2]).getAllByRole('region')).toHaveLength(2); // khung Work, Personal
   expect(root.querySelectorAll('.card .card')).toHaveLength(0);
   expect(root.querySelectorAll('.paper')).toHaveLength(0);
 });

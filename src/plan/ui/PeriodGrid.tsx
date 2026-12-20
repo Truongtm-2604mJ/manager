@@ -44,7 +44,7 @@ export function periodState(groups: PeriodGroup[], finished: boolean): 'ok' | 'n
   return groups.some((g) => g.value !== null) ? 'ok' : 'none';
 }
 
-/** Tên truy cập đầy đủ của một ô: "Tuần 3, 14/12: Công ty 50%, Chưa đạt; ...". */
+/** Tên truy cập đầy đủ của một ô: "Tuần 3, 14/12: Work 50%, Chưa đạt; ...". */
 export function periodLabel(
   title: string,
   sub: string,
@@ -191,7 +191,7 @@ export function GridLegend({ work, self }: { work: string; self: string }) {
   );
 }
 
-/** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô chia hai nửa (Công ty trên, Cá nhân dưới), tô màu theo phần trăm và có vạch ngưỡng. */
+/** Lưới ô dùng chung cho tuần (4 cột) và ngày (7 cột): mỗi ô chia hai nửa (Work trên, Personal dưới), tô màu theo phần trăm và có vạch ngưỡng. */
 export function PeriodGrid(p: {
   cells: PeriodCell[];
   columns: 4 | 7;

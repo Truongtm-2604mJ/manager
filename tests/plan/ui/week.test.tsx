@@ -267,7 +267,7 @@ test('FR-WEEK-05 tuần 13: h1 ghi Tuần 13 · Tổng kết, khóa nút Tuần 
   expect(screen.getByRole('button', { name: 'Tuần sau' })).toBeDisabled();
 });
 
-test('Việc tuần theo nhóm: khung Công ty trước Cá nhân, thẻ gọn, tên mở sửa, bước vẫn đánh dấu được', async () => {
+test('Việc tuần theo nhóm: khung Work trước Personal, thẻ gọn, tên mở sửa, bước vẫn đánh dấu được', async () => {
   const user = userEvent.setup();
   await open('/plan/week/demo-cycle/3');
   const li = await item('demo-wt-w1');

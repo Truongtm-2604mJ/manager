@@ -5,12 +5,11 @@
 // chuỗi cha, app chỉ đọc để thu hẹp việc tìm, không lưu. Chỗ nào cần tên duy nhất trong phạm vi thì `validate` kiểm.
 import type { ColumnDef, RefLookup, TableDef } from '../../core/sheet/types';
 import { DEFAULT_AREAS, DEFAULT_MILESTONES } from '../model/life-defaults';
+import { GROUP_LABELS } from '../model/settings';
 import { PLAN_WEEKS, REVIEW_WEEK } from '../model/weeks';
 
 type Rec = Record<string, unknown>;
 type Check = (rec: Rec, ctx: RefLookup) => string | null;
-
-export const GROUP_LABELS = { work: 'Công việc', self: 'Bản thân' } as const;
 
 const GROUP: ColumnDef = {
   header: 'Nhóm',
@@ -18,8 +17,8 @@ const GROUP: ColumnDef = {
   type: 'enum',
   required: true,
   values: [
-    { value: 'work', label: GROUP_LABELS.work },
-    { value: 'self', label: GROUP_LABELS.self },
+    { value: 'work', label: GROUP_LABELS.work, aka: ['Công việc', 'Công ty'] },
+    { value: 'self', label: GROUP_LABELS.self, aka: ['Bản thân', 'Cá nhân'] },
   ],
 };
 
@@ -268,6 +267,7 @@ export const CYCLES: TableDef = {
     {
       header: `Ngưỡng ${GROUP_LABELS.work} %`,
       field: 'thresholdWork',
+      aka: ['Ngưỡng Công việc %'],
       type: 'int',
       min: 0,
       max: 100,
@@ -275,6 +275,7 @@ export const CYCLES: TableDef = {
     {
       header: `Ngưỡng ${GROUP_LABELS.self} %`,
       field: 'thresholdSelf',
+      aka: ['Ngưỡng Bản thân %'],
       type: 'int',
       min: 0,
       max: 100,

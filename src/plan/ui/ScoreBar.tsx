@@ -8,7 +8,7 @@ import type { Score, WeekScore } from '../service/score';
 
 const GROUPS: Group[] = ['work', 'self'];
 
-/** Điểm theo nhóm dạng nhãn («Công ty 50% ✗»); câu đầy đủ nằm trong tên truy cập của nhãn và sau ⓘ. Nhóm không có việc hiện —. */
+/** Điểm theo nhóm dạng nhãn («Work 50% ✗»); câu đầy đủ nằm trong tên truy cập của nhãn và sau ⓘ. Nhóm không có việc hiện —. */
 export function ScoreBar({
   score,
   names,

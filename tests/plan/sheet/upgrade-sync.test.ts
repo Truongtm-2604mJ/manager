@@ -109,6 +109,49 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     for (const n of OLD_PAGES) expect(cells(w, n), n).toBe(before[n]);
   });
 
+  it('mốc và Sheet cùng ghi nhãn nhóm cũ, máy ghi nhãn mới: không xung đột, không tính sửa ở Sheet, Sheet ghi lại nhãn mới; ngưỡng đã đặt còn nguyên', async () => {
+    const w = await oldSheet();
+    const row = w.G.find('Mục tiêu 12 tuần', 'Mã', 'gl1');
+    expect(w.G.value('Mục tiêu 12 tuần', row, 'Nhóm')).toBe('Bản thân');
+    const cyc = w.G.find('Chu kỳ', 'Mã', 'cy1');
+    const threshold = w.G.value('Chu kỳ', cyc, 'Ngưỡng Công việc %');
+    expect(threshold).toBe(80);
+    w.G.run(NEW_CODE);
+    const dev = await w.device(upgraded(), await upgradedKv(w.kv), NEW);
+    expect(dev.store.get<Rec>('goals', 'gl1')?.group).toBe('self');
+    const r = await dev.run();
+    expect(r.rejected).toEqual([]);
+    expect(r).toMatchObject({ fromSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0 });
+    expect(w.G.value('Mục tiêu 12 tuần', row, 'Nhóm')).toBe('Personal');
+    // Tiêu đề ngưỡng đổi tại chỗ, giá trị 70 còn nguyên.
+    expect(w.G.headers('Chu kỳ')).toContain('Ngưỡng Work %');
+    expect(w.G.headers('Chu kỳ')).not.toContain('Ngưỡng Công việc %');
+    expect(w.G.value('Chu kỳ', cyc, 'Ngưỡng Work %')).toBe(threshold);
+    expect(dev.store.get<Rec>('cycles', 'cy1')?.thresholdWork).toBe(threshold);
+    w.tick();
+    expect(await dev.run()).toMatchObject({ fromSheet: 0, changedPhone: 0, rejected: [] });
+  });
+
+  it('người dùng gõ "Bản thân" vào một dòng sau khi đổi script: dòng vẫn được nhận thành Personal', async () => {
+    const w = await oldSheet();
+    w.G.run(NEW_CODE);
+    const dev = await w.device(upgraded(), await upgradedKv(w.kv), NEW);
+    expect((await dev.run()).rejected).toEqual([]);
+    w.tick();
+    w.G.addRow('Mục tiêu 12 tuần', {
+      'Chu kỳ': 'Chu kỳ 1',
+      Nhóm: 'Bản thân',
+      'Tên mục tiêu': 'Ngủ sớm',
+    });
+    w.tick();
+    const r = await dev.run();
+    expect(r.rejected).toEqual([]);
+    expect(r.created).toBe(1);
+    expect(dev.store.all<Rec>('goals').find((g) => g.name === 'Ngủ sớm')?.group).toBe('self');
+    const row = w.G.find('Mục tiêu 12 tuần', 'Tên mục tiêu', 'Ngủ sớm');
+    expect(w.G.value('Mục tiêu 12 tuần', row, 'Nhóm')).toBe('Personal');
+  });
+
   it('hai máy nâng cấp riêng từ cùng dữ liệu rồi cùng đồng bộ: mặt, kế hoạch, mốc không nhân đôi', async () => {
     const w = await oldSheet();
     w.G.run(NEW_CODE);
@@ -245,11 +288,11 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     const local = Object.fromEntries(LEGACY_STORES.map((s) => [s, w.store.all<Rec>(s).length]));
     w.G.run(NEW_CODE);
 
-    // Script mới trả tiêu đề mới của Mục tiêu 12 tuần: app cũ không thấy cột của mình thì để nguyên trang, không ghi đè.
+    // Script mới đổi tiêu đề của Chu kỳ (ngưỡng) và Mục tiêu 12 tuần: app cũ không thấy cột của mình thì để nguyên trang, không ghi đè.
     const r1 = await w.run();
-    expect(r1.ignoredSheets).toEqual(['Mục tiêu 12 tuần']);
+    expect(r1.ignoredSheets).toEqual(['Chu kỳ', 'Mục tiêu 12 tuần']);
     expect(r1.rejected).toEqual([]);
-    for (const n of pages.filter((p) => p !== 'Mục tiêu 12 tuần'))
+    for (const n of pages.filter((p) => p === 'Nhiệm vụ 12 tuần'))
       expect(rows(n), n).toBe(before[n]);
     expect(w.G.rows('Mục tiêu 12 tuần')).toHaveLength(1);
 

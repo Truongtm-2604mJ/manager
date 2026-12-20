@@ -132,15 +132,15 @@ test('FR-CYC-01 tuần 13 vẫn có dải ngày hoạt động', async () => {
   );
 });
 
-test('FR-WEEK-05 tên truy cập ô ngày có điểm nhóm; ngày không làm việc làm mờ dòng Công ty', async () => {
+test('FR-WEEK-05 tên truy cập ô ngày có điểm nhóm; ngày không làm việc làm mờ dòng Work', async () => {
   const { ctx } = await open();
   const base = ctx.store.get<DayTask>('dayTasks', 'demo-dt-1')!;
   await ctx.store.put<DayTask>('dayTasks', { ...base, id: 'sat-dt', date: '2026-06-20' });
   const t3 = cell(/^Thứ Ba/);
-  expect(t3.getAttribute('aria-label')).toMatch(/^Thứ Ba, 16\/6: Công ty 100%, Đạt/);
+  expect(t3.getAttribute('aria-label')).toMatch(/^Thứ Ba, 16\/6: Work 100%, Đạt/);
   expect(cell(/^Thứ Tư/).getAttribute('aria-label')).not.toMatch(/Đạt|Chưa đạt/);
   expect(t3.querySelector('.pg-band.g-work')).not.toHaveClass('pg-muted');
-  const sat = await screen.findByRole('button', { name: /^Thứ Bảy, 20\/6: Công ty/ });
+  const sat = await screen.findByRole('button', { name: /^Thứ Bảy, 20\/6: Work/ });
   expect(sat.querySelector('.pg-band.g-work')).toHaveClass('pg-muted');
 });
 

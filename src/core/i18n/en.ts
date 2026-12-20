@@ -682,7 +682,7 @@ export const en: Messages = {
       },
       cycleScore: {
         title: '12-week score',
-        text: "One cell per week. Each cell has two halves: Company on top, Personal below. Each half fills from the left by its percentage: green when it reaches the pass mark, orange when it misses it but is at 50% or more, red when it misses it and is under 50%; the unfilled part has a pale tint of the same colour. A week that isn't finished is grey.\n\nWeek 13 is the review week and isn't scored.",
+        text: "One cell per week. Each cell has two halves: Work on top, Personal below. Each half fills from the left by its percentage: green when it reaches the pass mark, orange when it misses it but is at 50% or more, red when it misses it and is under 50%; the unfilled part has a pale tint of the same colour. A week that isn't finished is grey.\n\nWeek 13 is the review week and isn't scored.",
       },
       cycleStart: {
         title: '12-week cycle',

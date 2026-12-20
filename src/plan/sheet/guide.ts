@@ -57,7 +57,7 @@ export function planGuideRows(): Cell[][] {
       'Các bước',
       'Bước nằm ở sheet "Bước" (mỗi bước một dòng: Nhiệm vụ 12 tuần, Tên bước, STT, Xong, Xong ngày). Cột "Các bước" ở "Nhiệm vụ tuần" và "Việc ngày" ghi tên các bước của tuần/ngày đó, mỗi tên một dòng trong ô; tên chưa có thì tạo bước mới',
     ],
-    ['Nhóm', 'Công việc hoặc Bản thân'],
+    ['Nhóm', 'Work hoặc Personal (vẫn đọc được Công việc, Bản thân, Công ty, Cá nhân)'],
     [],
     ['Chọn dòng cha'],
     ['Chọn tên cha trong danh sách thả xuống của ô (gõ tay hoặc dán cũng được). Không cần nhớ Mã.'],

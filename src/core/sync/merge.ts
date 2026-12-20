@@ -1,4 +1,4 @@
-import { headersOf, norm, recordToRow, rowVector } from '../sheet/cells';
+import { baseVector, headersOf, norm, recordToRow, rowVector } from '../sheet/cells';
 import { nameFieldOf, readSheetTable, refScope, rowToRecord } from '../sheet/table';
 import type { Cell, ColumnDef, RefLookup, SheetRow, TableDef } from '../sheet/types';
 import { TECH } from '../sheet/types';
@@ -89,6 +89,12 @@ export function merge(input: MergeInput): MergeResult {
     for (const r of input.local[k] ?? [])
       startName.set(`${k}\u0000${r.id}`, key((r as unknown as Rec)[f]));
   }
+
+  /** Mốc của một bảng với nhãn enum cũ đã đổi sang nhãn hiện hành. */
+  const baseOf = (t: TableDef): Record<string, string[]> =>
+    Object.fromEntries(
+      Object.entries(base?.rows[t.key] ?? {}).map(([id, v]) => [id, baseVector(t, v)]),
+    );
 
   const ctx: RefLookup = {
     exists: (table, id) => live(table).has(id),
@@ -223,7 +229,7 @@ export function merge(input: MergeInput): MergeResult {
   for (const t of tables) {
     const tab = read.get(t.key)!;
     if (tab.skip || t.idFrom) continue;
-    const baseRows = base?.rows[t.key] ?? {};
+    const baseRows = baseOf(t);
     const groups = new Map<string, SheetRow[]>();
     for (const r of tab.rows) if (r.id) groups.set(r.id, [...(groups.get(r.id) ?? []), r]);
     const missing = new Set(tab.missing);
@@ -278,7 +284,7 @@ export function merge(input: MergeInput): MergeResult {
   for (const t of tables) {
     const tab = read.get(t.key)!;
     if (tab.skip) continue;
-    const baseRows = base?.rows[t.key] ?? {};
+    const baseRows = baseOf(t);
     const seen = new Set<string>();
     // Mã ghi tường minh trên trang: dòng mã trống suy ra trùng mã này luôn thua, bất kể thứ tự.
     const explicit = new Set(tab.rows.filter((r) => r.id).map((r) => r.id));

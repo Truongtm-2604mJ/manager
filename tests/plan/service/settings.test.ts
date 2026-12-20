@@ -22,7 +22,7 @@ describe('settings', () => {
     ]);
     expect(s.freeFrom).toBe('19:00');
     expect(s.slotMinutes).toBe(30);
-    expect(s.groupNames).toEqual({ work: 'Công ty', self: 'Cá nhân' });
+    expect(s.groupNames).toEqual({ work: 'Work', self: 'Personal' });
     expect(s.thresholds).toEqual({ work: 85, self: 85 });
     expect([s.lang, s.theme, s.fontScale]).toEqual(['vi', 'system', 1]);
     expect(s.reminders).toEqual({
@@ -37,13 +37,21 @@ describe('settings', () => {
     expect(s).toEqual(DEFAULT_SETTINGS);
   });
 
-  it('FR-SET-02 mặc định Công ty / Cá nhân, tên đã đặt giữ nguyên', async () => {
+  it('FR-SET-02 mặc định Work / Personal, tên đã đặt giữ nguyên', async () => {
     const store = await open();
-    expect(getSettings(store).groupNames).toEqual({ work: 'Công ty', self: 'Cá nhân' });
+    expect(getSettings(store).groupNames).toEqual({ work: 'Work', self: 'Personal' });
     await saveSettings(store, { groupNames: { work: 'Việc nhà nước', self: 'Riêng' } });
     expect(getSettings(store).groupNames).toEqual({ work: 'Việc nhà nước', self: 'Riêng' });
     await saveSettings(store, { thresholds: { work: 70 } });
     expect(getSettings(store).groupNames).toEqual({ work: 'Việc nhà nước', self: 'Riêng' });
+  });
+
+  it('FR-SET-02 tên nhóm mặc định là Work / Personal ở cả tiếng Việt và tiếng Anh', async () => {
+    for (const lang of ['vi', 'en'] as const) {
+      const store = await open();
+      await saveSettings(store, { lang });
+      expect(getSettings(store).groupNames, lang).toEqual({ work: 'Work', self: 'Personal' });
+    }
   });
 
   it('FR-SET-03 sửa một phần giữ phần còn lại', async () => {

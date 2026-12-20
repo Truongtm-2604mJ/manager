@@ -52,7 +52,7 @@ test('FR-CYC-01 tạo chu kỳ với ngày gợi ý, sửa được', async () =
   await userEvent.clear(name);
   await userEvent.type(name, 'Quý 4 mới');
   await userEvent.type(screen.getByLabelText('Tầm nhìn'), 'Khỏe hơn');
-  await userEvent.type(screen.getByLabelText(/Ngưỡng đạt .*Công ty.*/), '80');
+  await userEvent.type(screen.getByLabelText(/Ngưỡng đạt .*Work.*/), '80');
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', made!.id)).toMatchObject({
@@ -221,7 +221,7 @@ test('FR-CYC-02 đổi ngày bắt đầu: giữ ngày giữa tuần được; h
 test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc định', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   await openEdit();
-  const field = await screen.findByLabelText(/Ngưỡng đạt .*Công ty/);
+  const field = await screen.findByLabelText(/Ngưỡng đạt .*Work/);
   for (const bad of ['abc', '150', '0x10', '1e1', '-5']) {
     await userEvent.clear(field);
     await userEvent.type(field, bad);
@@ -236,7 +236,7 @@ test('FR-CYC-01 ngưỡng sai không lưu; trống đặt lại về mặc đị
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBe(75.5),
   );
   await openEdit();
-  await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Công ty/));
+  await userEvent.clear(screen.getByLabelText(/Ngưỡng đạt .*Work/));
   await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
   await waitFor(() =>
     expect(ctx.store.get<Cycle>('cycles', 'demo-cycle')?.thresholdWork).toBeNull(),
@@ -297,12 +297,12 @@ test('trang chu kỳ gọn: ✏️ cùng hàng tên, ＋ theo nhóm mở form đ
   const head = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
   expect(within(head).getByRole('button', { name: 'Sửa chu kỳ' })).toBe(edit);
   expect(screen.queryByRole('button', { name: 'Thêm mục tiêu' })).toBeNull();
-  const self = screen.getByRole('region', { name: 'Cá nhân' });
-  const add = within(self).getByRole('button', { name: 'Thêm mục tiêu Cá nhân' });
+  const self = screen.getByRole('region', { name: 'Personal' });
+  const add = within(self).getByRole('button', { name: 'Thêm mục tiêu Personal' });
   expect(add.textContent).toBe('＋');
   expect(
-    within(screen.getByRole('region', { name: 'Công ty' })).getByRole('button', {
-      name: 'Thêm mục tiêu Công ty',
+    within(screen.getByRole('region', { name: 'Work' })).getByRole('button', {
+      name: 'Thêm mục tiêu Work',
     }),
   ).toBeTruthy();
   await userEvent.click(add);

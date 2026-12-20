@@ -17,7 +17,7 @@ const MON = '2026-01-05';
 const SAT = '2026-01-10';
 
 describe('day', () => {
-  it('FR-DAY-01 giờ kết thúc sau giờ bắt đầu; việc Công việc ngày nghỉ có cảnh báo', async () => {
+  it('FR-DAY-01 giờ kết thúc sau giờ bắt đầu; việc Work ngày nghỉ có cảnh báo', async () => {
     const { ctx } = await setup();
     const w = await addWeekTask(ctx, (await addTactic(ctx, 'work')).id);
     const s = await addWeekTask(ctx, (await addTactic(ctx, 'self')).id);
@@ -119,7 +119,7 @@ describe('day', () => {
     for (let i = 1; i < all.length; i++) expect(all[i - 1].end <= all[i].start).toBe(true);
     // xác định: cùng đầu vào cùng kết quả
     expect(suggestDay(ctx, MON)).toEqual(got);
-    // ngày nghỉ: việc Công việc không được xếp, việc Bản thân vẫn từ freeFrom
+    // ngày nghỉ: việc Work không được xếp, việc Personal vẫn từ freeFrom
     const wk = await addWeekTask(ctx, (await addTactic(ctx, 'work')).id, { name: 'W', days: [6] });
     const sf = await addWeekTask(ctx, (await addTactic(ctx, 'self')).id, { name: 'S', days: [6] });
     const sat = suggestDay(ctx, SAT);

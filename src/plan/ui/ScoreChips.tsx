@@ -11,7 +11,7 @@ export interface ScoreChip {
   detail: string;
 }
 
-/** Điểm từng nhóm dạng nhãn nhỏ: «Công ty 50% ✗»; nhóm không có việc hiện «Công ty —». Đạt / chưa đạt luôn kèm ✓ / ✗, không chỉ bằng màu. */
+/** Điểm từng nhóm dạng nhãn nhỏ: «Work 50% ✗»; nhóm không có việc hiện «Work —». Đạt / chưa đạt luôn kèm ✓ / ✗, không chỉ bằng màu. */
 export function ScoreChips({ items }: { items: ScoreChip[] }) {
   return (
     <ul class="score-chips plain">

@@ -100,7 +100,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
       ['Mốc', 'ms2', 'Số năm', 20, 'years', 20],
       ['Mặt cuộc sống', 'ar2', 'Mong muốn', 'Làm việc vui', 'vision', 'Làm việc vui'],
       ['Kế hoạch dài hạn', 'lg2', 'Trạng thái', 'Đã đạt', 'status', 'achieved'],
-      ['Chu kỳ', 'cy1', 'Ngưỡng Bản thân %', 70, 'thresholdSelf', 70],
+      ['Chu kỳ', 'cy1', 'Ngưỡng Personal %', 70, 'thresholdSelf', 70],
       ['Mục tiêu 12 tuần', 'gl1', 'Hiện tại', 7.5, 'current', 7.5],
       ['Nhiệm vụ 12 tuần', 'tc1', 'Các ngày', 't2, cn', 'days', [1, 7]],
       [
@@ -378,19 +378,19 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     });
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
-      Nhóm: 'Công việc',
+      Nhóm: 'Work',
       Mặt: 'Sự nghiệp',
       'Tên mục tiêu': 'Mục tiêu mới',
     });
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
-      Nhóm: 'Bản thân',
+      Nhóm: 'Personal',
       Mặt: 'Thể chất',
       'Tên mục tiêu': 'Mục tiêu khác',
     });
     w.G.addRow('Mục tiêu 12 tuần', {
       'Chu kỳ': 'Chu kỳ 1',
-      Nhóm: 'Bản thân',
+      Nhóm: 'Personal',
       Mặt: 'Mặt không có',
       'Tên mục tiêu': 'Mục tiêu lạc mặt',
     });
@@ -485,7 +485,7 @@ describe('đồng bộ Kế hoạch với Plan.gs (giả lập)', () => {
     expect(w.G.headers('Mục tiêu 12 tuần')[5]).toBe('Tên mục tiêu');
     // Cột ảo không có danh sách; cột thường (chọn Nhóm) vẫn là danh sách cố định.
     expect(w.G.validationRule('Nhiệm vụ 12 tuần', 2, 'Chu kỳ')).toBeNull();
-    expect(w.G.validation('Mục tiêu 12 tuần', 2, 'Nhóm')).toEqual(['Công việc', 'Bản thân']);
+    expect(w.G.validation('Mục tiêu 12 tuần', 2, 'Nhóm')).toEqual(['Work', 'Personal']);
     expect(w.G.validationRule('Việc ngày', 2, 'Nhiệm vụ tuần')).toMatchObject({
       range: 'Nhiệm vụ tuần!F2:F',
     });

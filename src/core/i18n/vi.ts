@@ -678,7 +678,7 @@ export const vi = {
       },
       cycleScore: {
         title: 'Điểm 12 tuần',
-        text: 'Mỗi tuần một ô. Mỗi ô chia hai nửa: Công ty ở trên, Cá nhân ở dưới. Mỗi nửa tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam khi chưa đạt nhưng từ 50%, đỏ khi chưa đạt và dưới 50%; phần chưa tô có nền nhạt cùng màu. Tuần chưa xong tô màu xám.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
+        text: 'Mỗi tuần một ô. Mỗi ô chia hai nửa: Work ở trên, Personal ở dưới. Mỗi nửa tô màu từ trái sang theo phần trăm: xanh lá khi đạt ngưỡng, cam khi chưa đạt nhưng từ 50%, đỏ khi chưa đạt và dưới 50%; phần chưa tô có nền nhạt cùng màu. Tuần chưa xong tô màu xám.\n\nTuần 13 là tuần tổng kết, không tính điểm.',
       },
       cycleStart: {
         title: 'Chu kỳ 12 tuần',

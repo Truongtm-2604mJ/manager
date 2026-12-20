@@ -992,3 +992,61 @@ describe('untouchedSeed: bản ghi mẫu chưa đụng khi Sheet đã có dữ l
     expect(withBase.tables['Cha'].rows.map((r) => r[0]).sort()).toEqual(['p_seed', 'p_user']);
   });
 });
+
+describe('nhãn enum đổi tên (aka) trong mốc', () => {
+  const KIND: TableDef = {
+    key: 'items',
+    sheet: 'Việc',
+    prefix: 'it',
+    nameField: 'name',
+    cols: [
+      { header: 'Tên', field: 'name', type: 'text', required: true },
+      {
+        header: 'Loại',
+        field: 'kind',
+        type: 'enum',
+        required: true,
+        values: [{ value: 'work', label: 'Work', aka: ['Công việc'] }],
+      },
+    ],
+  };
+  const run = (kind: string, sheetKind: string, baseKind: string) =>
+    merge({
+      tables: [KIND],
+      local: { items: [rec('it1', { name: 'A', kind, updatedAt: T1 })] },
+      trashed: { items: [] },
+      pulled: {
+        Việc: {
+          headers: headersOf(KIND),
+          rows: [['it1', 'A', sheetKind, '', '', '']],
+        },
+      },
+      pulledAt: T2,
+      base: { at: T0, rows: { items: { it1: ['A', baseKind] } } },
+      now: T2,
+    });
+
+  it('mốc và Sheet còn nhãn cũ, máy không đổi: không xung đột, không tính sửa ở Sheet, Sheet ghi nhãn mới', () => {
+    const r = run('work', 'Công việc', 'Công việc');
+    expect(r.report).toMatchObject({ fromSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0 });
+    expect(r.report.rejected).toEqual([]);
+    expect(r.tables.Việc.rows[0][2]).toBe('Work');
+    expect(r.base.rows.items.it1).toEqual(['A', 'Work']);
+  });
+
+  it('Sheet sửa ô khác, máy không đổi, mốc còn nhãn cũ: nhận đúng một sửa, không xung đột', () => {
+    const r = merge({
+      tables: [KIND],
+      local: { items: [rec('it1', { name: 'A', kind: 'work', updatedAt: T3 })] },
+      trashed: { items: [] },
+      pulled: {
+        Việc: { headers: headersOf(KIND), rows: [['it1', 'B', 'Công việc', '', '', '']] },
+      },
+      pulledAt: T2,
+      base: { at: T0, rows: { items: { it1: ['A', 'Công việc'] } } },
+      now: T4,
+    });
+    expect(r.report).toMatchObject({ fromSheet: 1, overwrittenPhone: 0, overwrittenSheet: 0 });
+    expect(r.ops[0].put).toMatchObject({ name: 'B', kind: 'work' });
+  });
+});

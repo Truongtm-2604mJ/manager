@@ -33,6 +33,9 @@ export interface Settings {
   };
 }
 
+/** Nhãn nhóm: tên mặc định trong app và nhãn ghi lên Sheet (nhãn cũ vẫn đọc được qua `aka` của cột). */
+export const GROUP_LABELS = { work: 'Work', self: 'Personal' } as const;
+
 export const DEFAULT_SETTINGS: Settings = {
   firstDay: 1,
   workDays: [1, 2, 3, 4, 5],
@@ -42,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   freeFrom: '19:00',
   slotMinutes: 30,
-  groupNames: { work: 'Công ty', self: 'Cá nhân' },
+  groupNames: { work: GROUP_LABELS.work, self: GROUP_LABELS.self },
   thresholds: { work: 85, self: 85 },
   lang: 'vi',
   theme: 'system',

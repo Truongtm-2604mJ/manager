@@ -104,8 +104,8 @@ describe('các trang Sheet của Kế hoạch', () => {
       for (const f of ['start', 'end', 'freeFrom'])
         if (t !== CYCLES && t !== GOALS && t.cols.some((c) => c.field === f))
           expect(col(t, f).type, `${t.key}.${f}`).toBe('time');
-    // Nhóm hiển thị tên tiếng Việt (nhãn nhóm đổi ở Task 5).
-    expect(col(GOALS, 'group').values?.map((v) => v.label)).toEqual(['Công việc', 'Bản thân']);
+    // Nhóm ghi Work / Personal trên Sheet.
+    expect(col(GOALS, 'group').values?.map((v) => v.label)).toEqual(['Work', 'Personal']);
   });
 
   it('mọi ref trỏ tới bảng đứng trước (chỉ Kế hoạch dài hạn được trỏ về chính nó)', () => {
@@ -299,9 +299,9 @@ describe('các trang Sheet của Kế hoạch', () => {
     expect(col(GOALS, 'areaId')).toMatchObject({ header: 'Mặt', aka: ['Lĩnh vực'] });
     expect(col(GOALS, 'longGoalId').ref?.scope).toBeUndefined();
     expect(col(GOALS, 'areaId').ref?.scope).toBeUndefined();
-    // Nhãn nhóm và tiêu đề ngưỡng của Chu kỳ chưa đổi ở Task 3.
     expect(col(GOALS, 'group').header).toBe('Nhóm');
-    expect(CYCLES.cols.map((c) => c.header)).toContain('Ngưỡng Công việc %');
+    expect(CYCLES.cols.map((c) => c.header)).toContain('Ngưỡng Work %');
+    expect(CYCLES.cols.map((c) => c.header)).toContain('Ngưỡng Personal %');
     const spec = gasSpec('plan', PLAN_TABLES, 'x');
     const goals = spec.sheets.find((s) => s.name === 'Mục tiêu 12 tuần')!;
     expect(goals.cols.find((c) => c.header === 'Mặt')?.aka).toEqual(['Lĩnh vực']);
@@ -332,5 +332,29 @@ describe('các trang Sheet của Kế hoạch', () => {
     const plan = (milestoneId: string) => ({ id: 'x', milestoneId, createdAt: '', updatedAt: '' });
     expect(seed(rec, { longGoals: [plan('ms-3-nam')] })).toBe(false);
     expect(seed(rec, { longGoals: [plan('ms-1-nam')] })).toBe(true);
+  });
+
+  it('Nhóm: đọc được bốn nhãn cũ, ghi Work / Personal; ngưỡng đổi tên có tiêu đề cũ làm aka', () => {
+    const group = col(GOALS, 'group');
+    const ctx = {} as RefLookup;
+    for (const [text, v] of [
+      ['Công việc', 'work'],
+      ['Công ty', 'work'],
+      ['công việc', 'work'],
+      ['Bản thân', 'self'],
+      ['Cá nhân', 'self'],
+      ['Work', 'work'],
+      ['personal', 'self'],
+    ] as const)
+      expect(fromCell(group, text, ctx), text).toBe(v);
+    expect(group.values?.map((x) => x.label)).toEqual(['Work', 'Personal']);
+    expect(col(CYCLES, 'thresholdWork')).toMatchObject({
+      header: 'Ngưỡng Work %',
+      aka: ['Ngưỡng Công việc %'],
+    });
+    expect(col(CYCLES, 'thresholdSelf')).toMatchObject({
+      header: 'Ngưỡng Personal %',
+      aka: ['Ngưỡng Bản thân %'],
+    });
   });
 });

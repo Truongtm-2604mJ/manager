@@ -105,7 +105,7 @@ test('FR-DAY-01 thêm tay bắt buộc chọn nhiệm vụ tuần; giờ kết t
   expect(dayTasks(ctx, TOMORROW)).toHaveLength(0);
 });
 
-test('FR-DAY-01 việc Công việc vào ngày không làm việc hoặc ngoài tuần thì hỏi xác nhận, đồng ý thì lưu', async () => {
+test('FR-DAY-01 việc Work vào ngày không làm việc hoặc ngoài tuần thì hỏi xác nhận, đồng ý thì lưu', async () => {
   // 2026-06-20 là thứ Bảy: ngày không làm việc.
   const { ctx } = await open('/plan/day/2026-06-20/plan');
   await fillForm({ weekTask: 'demo-wt-w1' });

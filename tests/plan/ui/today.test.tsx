@@ -53,16 +53,16 @@ test('FR-DAY-05 Hôm nay liệt kê việc theo giờ, làm nổi bật việc �
   expect(screen.getByText(/Tuần 3/)).toBeInTheDocument();
 });
 
-test('FR-DAY-05 việc xếp trong một khung mỗi nhóm, Công ty trước Cá nhân, mỗi khung theo giờ', async () => {
+test('FR-DAY-05 việc xếp trong một khung mỗi nhóm, Work trước Personal, mỗi khung theo giờ', async () => {
   const services = await memoryServices(at(9, 30));
   await loadSampleData(services.ctx);
   render(<App services={Promise.resolve(services)} />);
-  const work = await screen.findByRole('region', { name: 'Công ty' });
-  const self = screen.getByRole('region', { name: 'Cá nhân' });
+  const work = await screen.findByRole('region', { name: 'Work' });
+  const self = screen.getByRole('region', { name: 'Personal' });
   expect(work).toHaveClass('frame', 'g-work');
   expect(self).toHaveClass('frame', 'g-self');
   expect(work.compareDocumentPosition(self) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(within(work).getByRole('heading', { name: 'Công ty' })).toBeInTheDocument();
+  expect(within(work).getByRole('heading', { name: 'Work' })).toBeInTheDocument();
   expect(within(work).getByText('09:00–10:30')).toBeInTheDocument();
   expect(within(self).getByText('19:00–19:30')).toBeInTheDocument();
   expect(within(self).queryByText('09:00–10:30')).toBeNull();
@@ -81,7 +81,7 @@ test('NFR-USE-02 đánh giá một việc từ Hôm nay bằng 2 chạm', async 
 test('FR-REV-01 chỉ việc 100% tính là xong; nhóm không có việc hiện —', async () => {
   const { ctx } = await open();
   const score = screen.getByRole('group', { name: 'Điểm ngày' });
-  // Nhóm Công việc có 1 việc, Bản thân có 1 việc; chưa việc nào xong.
+  // Nhóm Work có 1 việc, Personal có 1 việc; chưa việc nào xong.
   const detail = (i: number) => chipDetail(within(score).getAllByRole('listitem')[i]!);
   expect(within(score).getAllByRole('listitem')).toHaveLength(2);
   expect(detail(0)).toMatch(/0\/1/);

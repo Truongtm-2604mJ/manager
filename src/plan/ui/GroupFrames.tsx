@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import type { Group } from '../model/types';
 
 /**
- * Chia danh sách (đã sắp theo giờ) thành mỗi nhóm một khung như v1: Công ty, Cá nhân,
+ * Chia danh sách (đã sắp theo giờ) thành mỗi nhóm một khung như v1: Work, Personal,
  * rồi khung trung tính cho việc chưa rõ nhóm. Nhóm không có việc thì bỏ khung.
  */
 export function GroupFrames<T extends { group: Group | null }>({

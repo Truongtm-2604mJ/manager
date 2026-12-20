@@ -182,7 +182,7 @@ test('FR-LIFE-04 ＋ trên thẻ mặt mở biểu mẫu với mặt điền s�
     'Trí tuệ',
   );
   expect(screen.queryByRole('radio')).toBeNull();
-  expect(screen.queryByText('Công ty')).toBeNull();
+  expect(screen.queryByText('Work')).toBeNull();
   await userEvent.type(screen.getByLabelText('Tên kế hoạch dài hạn'), 'Học tiếng Nhật');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo kế hoạch dài hạn' }));
   await screen.findByRole('heading', { name: 'Học tiếng Nhật', level: 1 });
