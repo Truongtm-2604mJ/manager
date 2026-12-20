@@ -290,25 +290,18 @@ test('FR-CYC-01 nút thêm chu kỳ là dấu ＋ gọn, cùng hàng với tiêu
   expect(screen.getByLabelText('Tên chu kỳ')).toBeInTheDocument();
 });
 
-test('trang chu kỳ gọn: ✏️ cùng hàng tên, ＋ theo nhóm mở form đúng nhóm, không còn nút chữ cũ', async () => {
+test('trang chu kỳ gọn: ✏️ cùng hàng tên, chỉ một ＋ để thêm mục tiêu, chọn nhóm trong form', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const edit = await screen.findByRole('button', { name: 'Sửa chu kỳ' });
   expect(edit.textContent).toBe('✏️');
   const head = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
   expect(within(head).getByRole('button', { name: 'Sửa chu kỳ' })).toBe(edit);
-  expect(screen.queryByRole('button', { name: 'Thêm mục tiêu' })).toBeNull();
-  const self = screen.getByRole('region', { name: 'Personal' });
-  const add = within(self).getByRole('button', { name: 'Thêm mục tiêu Personal' });
-  expect(add.textContent).toBe('＋');
-  expect(
-    within(screen.getByRole('region', { name: 'Work' })).getByRole('button', {
-      name: 'Thêm mục tiêu Work',
-    }),
-  ).toBeTruthy();
-  await userEvent.click(add);
+  expect(screen.getAllByText('＋')).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Thêm mục tiêu' }));
+  await userEvent.click(screen.getByRole('radio', { name: 'Personal' }));
   await userEvent.type(screen.getByLabelText('Tên mục tiêu'), 'Mục tiêu cá nhân mới');
   await userEvent.click(screen.getByRole('button', { name: 'Tạo mục tiêu' }));
-  await screen.findByRole('heading', { name: 'Mục tiêu cá nhân mới', level: 1 });
+  await screen.findByRole('button', { name: /^Mục tiêu cá nhân mới/ });
   const made = ctx.store.all<Goal>('goals').find((g) => g.name === 'Mục tiêu cá nhân mới');
   expect(made?.group).toBe('self');
 });

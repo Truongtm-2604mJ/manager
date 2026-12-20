@@ -28,6 +28,7 @@ export const vi = {
       dayBody: '{start}–{end} · {cycle}',
     },
     chain: {
+      all: 'Xem cả chuỗi',
       up: 'Thuộc về',
       down: 'Mục con',
       area: 'Lĩnh vực',
@@ -329,7 +330,8 @@ export const vi = {
     },
     goal: {
       title: 'Mục tiêu',
-      addIn: 'Thêm mục tiêu {group}',
+      add: 'Thêm mục tiêu',
+      addTactic: 'Thêm nhiệm vụ',
       group: 'Nhóm',
       name: 'Tên mục tiêu',
       why: 'Lý do',
@@ -342,6 +344,7 @@ export const vi = {
       parentNone: 'Chưa gắn',
       serves: 'Phục vụ: {name}',
       servesNone: 'Chưa gắn mục tiêu trung hạn',
+      open: 'Xem đầy đủ',
       area: 'Lĩnh vực',
       areaNone: 'Không chọn',
       create: 'Tạo mục tiêu',

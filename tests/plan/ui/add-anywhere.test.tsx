@@ -34,9 +34,14 @@ async function open(path: string) {
 
 const GOAL = 'Mẫu: Hoàn thành dự án A';
 
+/** Mở chi tiết của một thẻ tóm tắt (mục tiêu 12 tuần, việc tuần). */
+const expand = async (name: string) =>
+  userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${name} Tiến độ`) }));
+
 test('FR-ADD-01 trang chu kỳ: ＋ trên hàng mục tiêu mở form với mục tiêu chọn sẵn, tên điền sẵn', async () => {
   const user = userEvent.setup();
   const { ctx } = await open('/plan/cycle/demo-cycle');
+  await expand(GOAL);
   await user.click(await screen.findByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` }));
   const form = document.querySelector<HTMLElement>('form.tactic-form')!;
   expect(within(form).getByLabelText('Thuộc mục tiêu')).toHaveDisplayValue(GOAL);
@@ -57,6 +62,7 @@ test('FR-ADD-01 trang chu kỳ: ＋ trên hàng mục tiêu mở form với mụ
 test('FR-ADD-01 đổi mục tiêu khi tên chưa sửa thì tên theo mục tiêu mới', async () => {
   const user = userEvent.setup();
   await open('/plan/cycle/demo-cycle');
+  await expand(GOAL);
   await user.click(await screen.findByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` }));
   const form = document.querySelector<HTMLElement>('form.tactic-form')!;
   const sel = within(form).getByLabelText('Thuộc mục tiêu') as HTMLSelectElement;
@@ -109,6 +115,7 @@ test('FR-ADD-03 thẻ việc tuần: ＋ Thêm việc ngày cho {wt} dùng ngày
   const { ctx } = await open('/plan/week');
   // chọn thứ Năm (19/06)
   await user.click(await screen.findByRole('button', { name: /Thứ Năm/ }));
+  await expand('Mẫu: Làm việc sâu');
   await user.click(
     await screen.findByRole('button', { name: 'Thêm việc ngày cho Mẫu: Làm việc sâu' }),
   );
@@ -130,6 +137,7 @@ test('FR-ADD-03 thẻ việc tuần: ＋ Thêm việc ngày cho {wt} dùng ngày
 test('FR-ADD-03 không chọn ngày: mặc định hôm nay khi hôm nay thuộc tuần', async () => {
   const user = userEvent.setup();
   const { ctx } = await open('/plan/week');
+  await expand('Mẫu: Làm việc sâu');
   await user.click(
     await screen.findByRole('button', { name: 'Thêm việc ngày cho Mẫu: Làm việc sâu' }),
   );
@@ -155,6 +163,7 @@ test('FR-ADD-03 tuần không chứa hôm nay: ngày mặc định là ngày đ�
     { tacticId: 'demo-tactic-w1', week: 5, name: 'Tuần năm' },
   ]);
   navigate('/plan/week/demo-cycle/5');
+  await expand('Tuần năm');
   await user.click(await screen.findByRole('button', { name: 'Thêm việc ngày cho Tuần năm' }));
   const form = document.querySelector<HTMLElement>(
     `li[data-testid="week-task-${wt.id}"] .task-form`,
@@ -204,7 +213,8 @@ test('FR-ADD-05 ngày ngoài chu kỳ: Hôm nay không có ＋ Thêm việc ngà
 test('FR-ADD-05 chu kỳ đã đóng: không có ＋ nhiệm vụ (chu kỳ, mục tiêu) và ＋ việc tuần', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const cycle = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
-  // Đối chứng: trước khi đóng, nút ＋ nhiệm vụ có lĩnh vực trên hàng mục tiêu.
+  // Đối chứng: trước khi đóng, chi tiết mục tiêu có nút thêm nhiệm vụ.
+  await expand(GOAL);
   expect(
     await screen.findByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` }),
   ).toBeInTheDocument();
@@ -214,7 +224,9 @@ test('FR-ADD-05 chu kỳ đã đóng: không có ＋ nhiệm vụ (chu kỳ, m�
   );
   const page = await screen.findByRole('heading', { level: 1, name: cycle.name });
   expect(
-    within(page.closest('section')!.parentElement!).getByRole('link', { name: GOAL }),
+    within(page.closest('section')!.parentElement!).getByRole('button', {
+      name: new RegExp(`^${GOAL}`),
+    }),
   ).toBeInTheDocument();
   expect(
     within(page.closest('section')!.parentElement!).queryByRole('button', {
@@ -241,6 +253,7 @@ test('FR-ADD-05 chu kỳ sắp tới: vẫn có ＋ nhiệm vụ để lên kế
   });
   navigate(`/plan/cycle/${cycle.id}`);
   await screen.findByRole('heading', { level: 1, name: 'Chu kỳ tới' });
+  await expand('Mục tiêu tới');
   expect(
     await screen.findByRole('button', { name: 'Thêm nhiệm vụ cho Mục tiêu tới' }),
   ).toBeInTheDocument();

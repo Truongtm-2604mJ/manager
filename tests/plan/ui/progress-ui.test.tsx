@@ -42,7 +42,7 @@ test('FR-PROG-10 thẻ việc tuần có nhãn tiến độ khớp progressIndex
 
 test('FR-PROG-11 hàng mục tiêu (chu kỳ), nhiệm vụ (mục tiêu) và Cây mục tiêu có nhãn tiến độ', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
-  const link = await screen.findByRole('link', { name: 'Mẫu: Hoàn thành dự án A' });
+  const link = await screen.findByRole('button', { name: /^Mẫu: Hoàn thành dự án A/ });
   const goalP = progressIndex(ctx).of('goals', 'demo-goal-1');
   expect(tag(link.closest('li')!)).toHaveAttribute(
     'aria-label',

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../../core/i18n/i18n';
 import { goalTree, orphanTree, sortedAreas } from '../../service/life';
 import { progressIndex } from '../../service/progress';
@@ -11,9 +11,13 @@ import { LongGoalForm } from './LongGoalForm';
 import { Milestones } from './Milestones';
 
 /** Cuộc sống: khát vọng dài hạn, rồi mục tiêu trung hạn theo lĩnh vực; quản lý lĩnh vực và mốc ở cuối (FR-LIFE-01..05). */
-export function LifeScreen() {
+export function LifeScreen({ focusId }: { focusId?: string }) {
   const { ctx } = usePlan();
   const [adding, setAdding] = useState(false);
+  // Tới từ dòng lý do của mục tiêu 12 tuần: cuộn tới đúng mục tiêu trung hạn và làm nổi nó.
+  useEffect(() => {
+    if (focusId) document.getElementById(`lg-${focusId}`)?.scrollIntoView?.({ block: 'center' });
+  }, [focusId]);
   const prog = progressIndex(ctx);
   const groups = [
     ...sortedAreas(ctx).map((a) => ({ key: a.id, name: a.name, nodes: goalTree(ctx, a.id) })),
@@ -43,7 +47,7 @@ export function LifeScreen() {
         {groups.map((g) => (
           <section key={g.key} class="area-goals" aria-label={g.name}>
             <h3>{g.name}</h3>
-            <PlanTree nodes={g.nodes} prog={prog} />
+            <PlanTree nodes={g.nodes} prog={prog} focusId={focusId} />
           </section>
         ))}
       </section>

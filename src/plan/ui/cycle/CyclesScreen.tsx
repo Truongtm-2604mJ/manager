@@ -73,7 +73,7 @@ export function CyclesScreen() {
                         <CycleLink c={c} />
                       </h3>
                       <CycleMeters cycle={c} today={today} />
-                      <CycleGoals cycle={c} />
+                      <CycleGoals cycle={c} level={4} />
                       <CycleScoreGrid cycle={c} />
                       <WeekList cycle={c} />
                     </section>

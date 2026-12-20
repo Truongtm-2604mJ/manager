@@ -30,6 +30,7 @@ export const en: Messages = {
       dayBody: '{start}–{end} · {cycle}',
     },
     chain: {
+      all: 'Show full chain',
       up: 'Belongs to',
       down: 'Children',
       area: 'Life area',
@@ -331,7 +332,8 @@ export const en: Messages = {
     },
     goal: {
       title: 'Goal',
-      addIn: 'Add goal to {group}',
+      add: 'Add goal',
+      addTactic: 'Add tactic',
       group: 'Group',
       name: 'Goal name',
       why: 'Why',
@@ -344,6 +346,7 @@ export const en: Messages = {
       parentNone: 'Not linked',
       serves: 'Serves: {name}',
       servesNone: 'Not linked to a mid-term goal',
+      open: 'Full details',
       area: 'Life area',
       areaNone: 'None',
       create: 'Create goal',

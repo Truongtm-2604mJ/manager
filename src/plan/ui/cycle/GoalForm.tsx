@@ -95,14 +95,12 @@ export function GoalForm({
   return (
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {others >= 3 ? <p role="note">{t('plan.goal.tooMany', { count: others })}</p> : null}
-      {goal || longGoal ? (
-        <Seg
-          label={t('plan.goal.group')}
-          value={group}
-          options={GROUPS.map((g) => ({ value: g, label: settings(ctx).groupNames[g] }))}
-          onChange={setGroup}
-        />
-      ) : null}
+      <Seg
+        label={t('plan.goal.group')}
+        value={group}
+        options={GROUPS.map((g) => ({ value: g, label: settings(ctx).groupNames[g] }))}
+        onChange={setGroup}
+      />
       <label class="field">
         {t('plan.goal.name')}
         <input value={name} onInput={(e) => setName(text(e))} />

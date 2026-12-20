@@ -1,8 +1,7 @@
 import { useState } from 'preact/hooks';
-import { navigate } from '../../../core/ui/router';
 import { t, tryT } from '../../../core/i18n/i18n';
 import type { Ymd } from '../../../core/util/date';
-import type { Cycle, Goal, Group } from '../../model/types';
+import type { Cycle } from '../../model/types';
 import { countDescendants, restoreCascade } from '../../service/cascade';
 import { settings } from '../../service/context';
 import {
@@ -15,18 +14,12 @@ import {
   reopenCycle,
   updateCycle,
 } from '../../service/cycle';
-import { progressIndex } from '../../service/progress';
 import { cycleReviewAvailable } from '../../service/review';
-import { GROUPS } from '../../service/score';
-import { IconButton, Link, NoticeView, useRun } from '../common';
-import { canAddInCycle } from '../add-rules';
+import { Link, NoticeView, useRun } from '../common';
 import { usePlan } from '../plan-context';
-import { ProgressTag } from '../ProgressTag';
 import { useToday } from '../use-today';
 import { CycleForm } from './CycleForm';
-import { GoalForm } from './GoalForm';
-import { GoalRationale } from './GoalRationale';
-import { TacticForm } from './TacticForm';
+import { CycleGoals } from './CycleGoals';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
 import { CycleMeters } from './CycleMeters';
@@ -180,8 +173,6 @@ export function CycleScreen({ id }: { id: string }) {
   const [deleted, setDeleted] = useState<{ name: string; counts: Record<string, number> } | null>(
     null,
   );
-  const [adding, setAdding] = useState<Group | null>(null);
-  const [addingTactic, setAddingTactic] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const cycle = ctx.store.get<Cycle>('cycles', id);
 
@@ -222,12 +213,8 @@ export function CycleScreen({ id }: { id: string }) {
     );
   }
 
-  const s = settings(ctx);
   const readOnly = isReadOnly(cycle);
-  const canAdd = canAddInCycle(cycle);
   const status = cycleStatus(cycle, today, false);
-  const goals = ctx.store.all<Goal>('goals').filter((g) => g.cycleId === id);
-  const prog = progressIndex(ctx);
 
   return (
     <section class="cycle">
@@ -313,70 +300,7 @@ export function CycleScreen({ id }: { id: string }) {
       </section>
 
       <section class="card">
-        <h2>{t('plan.cycle.goals')}</h2>
-        {GROUPS.map((g) => {
-          const list = goals.filter((x) => x.group === g);
-          return (
-            <section key={g} class="goal-group" aria-label={s.groupNames[g]}>
-              <div class="heading-row group-head">
-                <h3>{s.groupNames[g]}</h3>
-                {!canAdd || adding === g ? null : (
-                  <IconButton
-                    icon="＋"
-                    tone="add"
-                    label={t('plan.goal.addIn', { group: s.groupNames[g] })}
-                    onClick={() => setAdding(g)}
-                  />
-                )}
-              </div>
-              {list.length === 0 ? (
-                <p class="task-time">{t('plan.cycle.noGoals')}</p>
-              ) : (
-                <ul class="plain">
-                  {list.map((x) => (
-                    <li key={x.id}>
-                      <div class="row-main">
-                        <Link to={`/plan/goal/${x.id}`}>{x.name}</Link>
-                        {!canAdd || addingTactic === x.id ? null : (
-                          <IconButton
-                            icon="＋"
-                            label={t('plan.goal.addTacticFor', { goal: x.name })}
-                            onClick={() => setAddingTactic(x.id)}
-                          />
-                        )}
-                      </div>
-                      <p class="meta row-meta">
-                        <ProgressTag progress={prog.of('goals', x.id)} />
-                      </p>
-                      <GoalRationale goal={x} />
-                      {!canAdd || addingTactic !== x.id ? null : (
-                        <TacticForm
-                          defaultGoalId={x.id}
-                          onSaved={(saved) => {
-                            setAddingTactic(null);
-                            navigate(`/plan/tactic/${saved.id}`);
-                          }}
-                          onCancel={() => setAddingTactic(null)}
-                        />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {!canAdd ? null : adding === g ? (
-                <GoalForm
-                  cycleId={id}
-                  group={g}
-                  onSaved={(saved) => {
-                    setAdding(null);
-                    navigate(`/plan/goal/${saved.id}`);
-                  }}
-                  onCancel={() => setAdding(null)}
-                />
-              ) : null}
-            </section>
-          );
-        })}
+        <CycleGoals cycle={cycle} level={2} />
       </section>
 
       <section class="card">

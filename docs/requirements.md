@@ -185,7 +185,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | FR-GOAL-04 | Chỉ số hành động | Hệ thống nên cho gắn tối đa 2 chỉ số hành động cho mỗi mục tiêu, đếm tự động từ việc ngày đã hoàn thành của các nhiệm vụ được chọn | Số đếm khớp số việc ngày 100% của các nhiệm vụ đã chọn | C | T | UR-03, UR-10 |
 | FR-GOAL-05 | Sửa, xóa | Hệ thống phải cho sửa mọi trường và xóa mục tiêu 12 tuần | Xóa kéo theo nhiệm vụ và việc ngày con; có xác nhận và thùng rác như FR-CYC-04 | M | T | UR-03 |
 | FR-GOAL-06 | Gắn lại mục tiêu cha | Hệ thống phải cho gắn, đổi hoặc gỡ mục tiêu trung hạn cha của mục tiêu 12 tuần bất cứ lúc nào, kể cả với chu kỳ đã kết thúc | Sau khi gắn, mục tiêu hiện trong cây của cha mới (FR-LIFE-05) và không còn nhãn "Chưa gắn mục tiêu trung hạn" | M | T, D | UR-03, UR-16 |
-| FR-GOAL-07 | Lý do của mục tiêu 12 tuần | Ở tab 12 tuần và trang chu kỳ, mỗi mục tiêu phải có một dòng nhỏ ghi mục tiêu trung hạn nó phục vụ và lý do | Dòng này chỉ để đọc · Chưa gắn thì ghi "Chưa gắn mục tiêu trung hạn" | M | T, D | UR-03, UR-16 |
+| FR-GOAL-07 | Thẻ mục tiêu 12 tuần | Ở tab 12 tuần và trang chu kỳ, mỗi mục tiêu phải là một hàng gọn (tên, tiến độ); bấm vào mới hiện lý do, chỉ số, nhiệm vụ và thao tác | Cả phần mục tiêu chỉ có một nút ＋ · Bấm lý do thì sang tab Cuộc sống, làm nổi đúng mục tiêu trung hạn · Chưa gắn thì ghi "Chưa gắn mục tiêu trung hạn" | M | T, D | UR-03, UR-16 |
 
 ### 5.4 Nhiệm vụ 12 tuần (`FR-TACT`)
 
@@ -204,6 +204,7 @@ Quy ước: "phải" = bắt buộc; "nên" = khuyến nghị. Cột **Ưu tiên
 | FR-WEEK-03 | Bước nhỏ | Hệ thống phải cho chia nhiệm vụ tuần thành các bước đánh dấu xong được | Trạng thái bước còn nguyên sau khi đồng bộ | S | T | UR-04 |
 | FR-WEEK-04 | Khối thời gian | Hệ thống phải cho tạo khối thời gian theo tuần: tên, màu, các ngày, giờ bắt đầu – kết thúc, ghi chú; có gợi ý Strategic / Buffer / Breakout | Sao chép được khối của tuần trước sang tuần này | S | T, D | UR-04, UR-05 |
 | FR-WEEK-05 | Xem tuần | Hệ thống phải hiển thị tuần dạng danh sách theo ngày và dạng lịch theo giờ (việc ngày + khối thời gian) | Có điểm thực hiện tuần theo nhóm | M | D | UR-04 |
+| FR-WEEK-06 | Thẻ việc tuần | Mỗi việc tuần phải là một thẻ gọn (tên, tiến độ, các bước); bấm vào mới hiện mục tiêu 12 tuần nó phục vụ và các thao tác | Bấm mục tiêu thì sang trang của mục tiêu đó · Chi tiết việc ngày ở Hôm nay dùng cùng khung lý do | M | T, D | UR-04, UR-16 |
 
 ### 5.6 Kế hoạch ngày (`FR-DAY`)
 
@@ -371,4 +372,4 @@ Mỗi yêu cầu chức năng ghi nguồn UR ở mục 5; mỗi UR ghi nguồn B
 | 1.2 | 19/12/2026 | FR-STAT-02 đổi từ bảng 12 dòng sang lưới ô tuần |
 | 1.3 | 19/12/2026 | FR-STAT-02: ô lưới chia hai nửa, tô màu theo phần trăm (xanh / cam / đỏ) |
 | 1.4 | 20/12/2026 | Tầng dài hạn chia theo 7 mặt cuộc sống thay cho nhóm; "Mục tiêu dài hạn" gọi là "Kế hoạch dài hạn"; nhóm tên Work / Personal: sửa FR-LIFE-01..05, FR-GOAL-01, FR-GOAL-06, FR-SET-02; chốt Q-01 |
-| 1.5 | 20/12/2026 | Tách khát vọng dài hạn và mục tiêu trung hạn theo 12 Week Year; "Mặt" gọi là "Lĩnh vực", "Kế hoạch dài hạn" gọi là "Mục tiêu trung hạn"; thêm FR-LIFE-06, FR-LIFE-07, FR-LIFE-08, FR-GOAL-07, FR-STAT-06; sửa FR-LIFE-05 |
+| 1.5 | 20/12/2026 | Tách khát vọng dài hạn và mục tiêu trung hạn theo 12 Week Year; "Mặt" gọi là "Lĩnh vực", "Kế hoạch dài hạn" gọi là "Mục tiêu trung hạn"; thêm FR-LIFE-06, FR-LIFE-07, FR-LIFE-08, FR-GOAL-07, FR-WEEK-06, FR-STAT-06; sửa FR-LIFE-05 |

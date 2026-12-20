@@ -103,11 +103,15 @@ test('từ khát vọng tới 12 tuần: tạo mục tiêu trung hạn lập m�
   await page.getByRole('button', { name: 'Tạo mục tiêu' }).click();
   await page.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).first().waitFor();
   await page.getByRole('link', { name: '12 tuần', exact: true }).click();
-  await expect(
-    page.getByText('Phục vụ: Chạy 10 km dưới 60 phút · Đủ sức chơi với con'),
-  ).toBeVisible();
+  const row = page.getByRole('button', { name: /^Chạy 5 km không nghỉ/ });
+  await row.click();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
-  await page.getByRole('link', { name: 'Chạy 5 km không nghỉ' }).click();
+  await page.getByRole('link', { name: /^Phục vụ: Chạy 10 km dưới 60 phút/ }).click();
+  await expect(page).toHaveURL(/#\/plan\/life\//);
+  await expect(page.locator('.mid-goal[aria-current]')).toBeInViewport();
+  await page.goBack();
+  await row.click();
+  await page.getByRole('link', { name: 'Xem đầy đủ' }).click();
   await expect(
     page
       .getByRole('navigation', { name: 'Thuộc về' })

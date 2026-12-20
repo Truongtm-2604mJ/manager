@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/preact';
+import { render, screen, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../../src/app/App';
 import { lang } from '../../../src/core/i18n/i18n';
@@ -149,21 +149,18 @@ test('Cuộc sống: nút Sửa lĩnh vực/mốc là biểu tượng có aria-p
   expect(screen.getByRole('button', { name: 'Thêm mục tiêu trung hạn' })).toHaveTextContent(/^＋$/);
 });
 
-test('Tuần: việc tuần chỉ còn ☑ (aria-pressed), không có ✏️ 🗑; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
+test('Tuần: thẻ việc tuần đóng chỉ là một hàng, bấm mới có thao tác; khối có ✏️ 🗑 + ＋ Thêm khối', async () => {
   await open('/plan/week/demo-cycle/3');
   const b = await screen.findByRole('button', { name: 'Thêm khối' });
   expect(b.textContent?.startsWith('＋')).toBe(true);
-  const steps = (await screen.findAllByRole('button', { name: 'Đổi bước của tuần' }))[0];
-  expect(steps).toHaveClass('ib');
-  expect(steps).toHaveTextContent(/^☑$/);
-  expect(steps).toHaveAttribute('aria-pressed', 'false');
-  const item = steps.closest('li') as HTMLElement;
-  expect(within(item).queryByRole('button', { name: 'Sửa' })).toBeNull();
-  expect(within(item).queryByRole('button', { name: 'Xóa' })).toBeNull();
+  const item = await screen.findByTestId('week-task-demo-wt-w1');
+  const row = within(item).getByRole('button');
+  expect(row).toHaveAttribute('aria-expanded', 'false');
   expect(within(item).queryByText('✏️')).toBeNull();
   expect(within(item).queryByText('🗑')).toBeNull();
-  await userEvent.click(steps);
-  await waitFor(() => expect(steps).toHaveAttribute('aria-pressed', 'true'));
+  await userEvent.click(row);
+  for (const name of ['Sửa', 'Đổi bước của tuần', 'Thêm việc ngày cho Mẫu: Làm việc sâu'])
+    expect(within(item).getByRole('button', { name })).toBeInTheDocument();
 });
 
 test('Tuần: dòng khối có ✏️ 🗑 là nút biểu tượng, xóa vẫn hỏi xác nhận bằng chữ', async () => {

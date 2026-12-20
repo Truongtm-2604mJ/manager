@@ -8,9 +8,11 @@ import { countDescendants } from '../../service/cascade';
 import type { Priority, Weekday, WeekTask } from '../../model/types';
 import { deleteWeekTask, saveWeekTasks } from '../../service/week';
 import { findStep } from '../../service/step';
-import { ConfirmButton, IconButton, NoticeView, useRun } from '../common';
+import { ConfirmButton, NoticeView, useRun } from '../common';
 import type { Progress } from '../../service/progress';
+import { ExpandRow } from '../ExpandRow';
 import { ProgressTag } from '../ProgressTag';
+import { TaskRationale } from '../Rationale';
 import { StepChecklist } from '../steps/StepChecklist';
 import { WeekStepPicker } from '../steps/StepPicker';
 import { usePlan } from '../plan-context';
@@ -126,7 +128,7 @@ function EditForm({
   );
 }
 
-/** Một việc tuần: các bước đã xếp (tích = tích bước gốc; ☑ đổi bước của tuần), sửa và xóa kèm việc ngày. */
+/** Một việc tuần: tên, tiến độ, các bước đã xếp; bấm vào hiện việc cha và các thao tác (sửa, đổi bước, thêm việc ngày). */
 export function WeekTaskItem({
   wt,
   cycleName,
@@ -144,6 +146,7 @@ export function WeekTaskItem({
 }) {
   const { ctx } = usePlan();
   const { notice, busy, run } = useRun();
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingDay, setAddingDay] = useState(false);
   const [stepsOpen, setStepsOpen] = useState(false);
@@ -162,38 +165,10 @@ export function WeekTaskItem({
   };
   return (
     <li class="week-task" data-testid={`week-task-${wt.id}`}>
-      <div class="task-head">
-        <h3>
-          <button type="button" class="task-name" onClick={() => setEditing(true)}>
-            {wt.name}
-          </button>
-          {cycleName ? <small class="task-group"> · {cycleName}</small> : null}
-        </h3>
-        {editing ||
-        addingDay ||
-        wt.week === REVIEW_WEEK ||
-        !canAddDayTask(ctx, defaultDate) ? null : (
-          <IconButton
-            icon="＋"
-            label={t('plan.week.addDayTaskFor', { name: wt.name })}
-            onClick={() => setAddingDay(true)}
-          />
-        )}
-        {editing ? null : (
-          <IconButton
-            icon="☑"
-            label={t('plan.step.editWeek')}
-            pressed={stepsOpen}
-            onClick={() => {
-              setPick(wt.steps);
-              setStepsOpen(!stepsOpen);
-            }}
-          />
-        )}
-      </div>
-      <p class="meta row-meta">
+      <ExpandRow name={wt.name} open={open} onToggle={() => setOpen(!open)}>
         <ProgressTag progress={progress} />
-      </p>
+      </ExpandRow>
+      {cycleName ? <small class="task-group">{cycleName}</small> : null}
       {live.length > 0 ? (
         <p class="task-time">{t('plan.week.stepsDone', { done, total: live.length })}</p>
       ) : null}
@@ -202,6 +177,36 @@ export function WeekTaskItem({
         names={wt.steps}
         label={t('plan.week.stepsLabel', { name: wt.name })}
       />
+      {open ? (
+        <div class="expand-body">
+          <TaskRationale table="weekTasks" id={wt.id} />
+          {editing || addingDay || stepsOpen ? null : (
+            <div class="expand-actions">
+              <button type="button" onClick={() => setEditing(true)}>
+                {t('plan.week.edit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPick(wt.steps);
+                  setStepsOpen(true);
+                }}
+              >
+                {t('plan.step.editWeek')}
+              </button>
+              {wt.week === REVIEW_WEEK || !canAddDayTask(ctx, defaultDate) ? null : (
+                <button
+                  type="button"
+                  aria-label={t('plan.week.addDayTaskFor', { name: wt.name })}
+                  onClick={() => setAddingDay(true)}
+                >
+                  {t('plan.day.addDayTask')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      ) : null}
       {stepsOpen ? (
         <div class="step-edit-week">
           <WeekStepPicker tacticId={wt.tacticId} week={wt.week} value={pick} onChange={setPick} />

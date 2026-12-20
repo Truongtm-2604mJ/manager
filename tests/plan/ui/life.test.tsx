@@ -283,19 +283,31 @@ test('FR-LIFE-06 Lập mục tiêu 12 tuần: gắn sẵn mục tiêu và lý do
   ).toMatchObject({ longGoalId: 'demo-lg-work', cycleId: 'demo-cycle', group: 'work' });
 });
 
-test('FR-GOAL-07 tab 12 tuần: mỗi mục tiêu có một dòng ghi nó phục vụ gì và vì sao; chưa gắn thì nói rõ', async () => {
+test('FR-GOAL-07 tab 12 tuần: hàng mục tiêu gọn, bấm hiện chi tiết; bấm lý do thì sang Cuộc sống đúng mục tiêu cha', async () => {
   const { ctx } = await open('/plan/cycles');
   const g = ctx.store.get<Goal>('goals', 'demo-goal-1')!;
   await ctx.store.put<Goal>('goals', { ...g, why: 'Dẫn dắt người khác' });
-  const row = async (name: string) =>
-    (await screen.findByRole('link', { name })).closest('li')!.querySelector('.rationale')!;
-  await vi.waitFor(async () =>
-    expect((await row('Mẫu: Hoàn thành dự án A')).textContent).toBe(
-      'Phục vụ: Mẫu: Trở thành trưởng nhóm · Dẫn dắt người khác',
-    ),
-  );
-  expect((await row('Mẫu: Đọc nhiều hơn')).textContent).toContain('Chưa gắn mục tiêu trung hạn');
-  expect((await row('Mẫu: Hoàn thành dự án A')).querySelector('a')).toBeNull();
+  const row = await screen.findByRole('button', { name: /^Mẫu: Hoàn thành dự án A/ });
+  expect(document.querySelector('.rationale')).toBeNull();
+  await userEvent.click(row);
+  const why = within(row.closest('li')!).getByRole('link', { name: /^Phục vụ: / });
+  expect(why.textContent).toContain('Phục vụ: Mẫu: Trở thành trưởng nhóm');
+  expect(why.textContent).toContain('Dẫn dắt người khác');
+  await userEvent.click(why);
+  expect(location.hash).toBe('#/plan/life/demo-lg-work');
+  const parent = await screen.findByRole('link', { name: 'Mẫu: Trở thành trưởng nhóm' });
+  expect(parent.closest('li')).toHaveAttribute('aria-current', 'true');
+  expect(document.querySelectorAll('.mid-goal[aria-current]')).toHaveLength(1);
+  expect(screen.getByRole('link', { name: 'Cuộc sống' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('FR-GOAL-07 mục tiêu chưa gắn: chi tiết nói rõ, không có liên kết lý do', async () => {
+  await open('/plan/cycles');
+  const row = await screen.findByRole('button', { name: /^Mẫu: Đọc nhiều hơn/ });
+  await userEvent.click(row);
+  const li = row.closest('li')!;
+  expect(li.querySelector('.rationale')!.textContent).toContain('Chưa gắn mục tiêu trung hạn');
+  expect(li.querySelector('a.rationale')).toBeNull();
 });
 
 test('FR-LIFE-06 chưa có chu kỳ nào: chỉ đường sang tab 12 tuần', async () => {

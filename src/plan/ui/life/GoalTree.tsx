@@ -29,7 +29,17 @@ export function LongGoalMeters({ longGoal, prog }: { longGoal: LongGoal; prog: P
   );
 }
 
-function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; root: boolean }) {
+function Node({
+  node,
+  prog,
+  root,
+  focusId,
+}: {
+  node: GoalTreeNode;
+  prog: ProgressIndex;
+  root: boolean;
+  focusId?: string;
+}) {
   const { ctx } = usePlan();
   const [editing, setEditing] = useState(false);
   const { longGoal } = node;
@@ -38,7 +48,11 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
     root && longGoal.parentId ? ctx.store.get<LongGoal>('longGoals', longGoal.parentId) : undefined;
   const parentArea = parent ? ctx.store.get<Area>('areas', parent.areaId) : undefined;
   return (
-    <li class="flat-row mid-goal">
+    <li
+      id={`lg-${longGoal.id}`}
+      class="flat-row mid-goal"
+      aria-current={longGoal.id === focusId ? 'true' : undefined}
+    >
       <div class="mid-goal-head">
         <Link to={`/plan/longgoal/${longGoal.id}`}>{longGoal.name}</Link>
         <EditButton
@@ -87,7 +101,7 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
       {node.children.length > 0 ? (
         <ul class="plain tree">
           {node.children.map((c) => (
-            <Node key={c.longGoal.id} node={c} prog={prog} root={false} />
+            <Node key={c.longGoal.id} node={c} prog={prog} root={false} focusId={focusId} />
           ))}
         </ul>
       ) : null}
@@ -96,11 +110,19 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
 }
 
 /** Cây kế hoạch của một mặt, mốc dài nhất trước; mỗi mục tiêu chỉ ghi số mục tiêu 12 tuần, danh sách ở trang của nó (FR-LIFE-05). */
-export function PlanTree({ nodes, prog }: { nodes: GoalTreeNode[]; prog: ProgressIndex }) {
+export function PlanTree({
+  nodes,
+  prog,
+  focusId,
+}: {
+  nodes: GoalTreeNode[];
+  prog: ProgressIndex;
+  focusId?: string;
+}) {
   return (
     <ul class="plain tree goal-tree">
       {nodes.map((n) => (
-        <Node key={n.longGoal.id} node={n} prog={prog} root />
+        <Node key={n.longGoal.id} node={n} prog={prog} root focusId={focusId} />
       ))}
     </ul>
   );
