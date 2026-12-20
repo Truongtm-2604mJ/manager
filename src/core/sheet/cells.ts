@@ -236,7 +236,6 @@ function canon(col: ColumnDef, c: Cell | undefined): string {
   }
 }
 
-/** Vector so sánh: bỏ cột chỉ đọc và cột ảo, trim, số về chuỗi chuẩn. */
 /**
  * Vector của mốc lần trước viết lại theo nhãn hiện hành: ô enum còn ghi nhãn cũ (`aka`) thành nhãn mới,
  * để đổi tên nhãn không bị tính là có người sửa. Cột khác giữ nguyên.
@@ -246,6 +245,7 @@ export function baseVector(t: TableDef, vec: readonly string[]): string[] {
   return vec.map((s, i) => (cols[i]?.type === 'enum' ? canon(cols[i], s) : s));
 }
 
+/** Vector so sánh: bỏ cột chỉ đọc và cột ảo, trim, số về chuỗi chuẩn. */
 export function rowVector(t: TableDef, cells: Cell[]): string[] {
   const out: string[] = [];
   t.cols.forEach((c, i) => {

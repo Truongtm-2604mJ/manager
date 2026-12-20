@@ -123,7 +123,7 @@ describe('nâng cấp Cuộc sống 7 mặt: Sheet', () => {
     expect(r.rejected).toEqual([]);
     expect(r).toMatchObject({ fromSheet: 0, overwrittenPhone: 0, overwrittenSheet: 0 });
     expect(w.G.value('Mục tiêu 12 tuần', row, 'Nhóm')).toBe('Personal');
-    // Tiêu đề ngưỡng đổi tại chỗ, giá trị 70 còn nguyên.
+    // Tiêu đề ngưỡng đổi tại chỗ, giá trị còn nguyên.
     expect(w.G.headers('Chu kỳ')).toContain('Ngưỡng Work %');
     expect(w.G.headers('Chu kỳ')).not.toContain('Ngưỡng Công việc %');
     expect(w.G.value('Chu kỳ', cyc, 'Ngưỡng Work %')).toBe(threshold);
