@@ -197,6 +197,15 @@ export function makeGoogle(opts: FakeGoogleOptions = {}) {
     const sheet = loose({
       _s: s,
       getName: () => name,
+      /** Đổi tên tại chỗ: thứ tự trang giữ nguyên; trùng tên thì lỗi, như Sheets. */
+      setName(n: string) {
+        if (sheets.has(n)) throw new Error('trang đã có ' + n);
+        const all = [...sheets.entries()].map(([k, v]) => [k === name ? n : k, v] as const);
+        sheets.clear();
+        for (const [k, v] of all) sheets.set(k, v);
+        name = n;
+        return sheet;
+      },
       getMaxRows: () => s.maxR,
       getMaxColumns: () => s.maxC,
       insertRowsAfter(_a: number, n: number) {

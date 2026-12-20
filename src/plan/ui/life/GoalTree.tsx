@@ -1,10 +1,14 @@
 import { t } from '../../../core/i18n/i18n';
 import type { Area, Cycle, Goal, LongGoal } from '../../model/types';
+import { longGoalTime } from '../../service/time-spent';
 import type { GoalTreeNode } from '../../service/life';
 import type { ProgressIndex } from '../../service/progress';
 import { Link } from '../common';
 import { ProgressTag } from '../ProgressTag';
+import { Meter } from '../Meter';
 import { usePlan } from '../plan-context';
+import { useToday } from '../use-today';
+import { PlanCycleGoal } from './PlanCycleGoal';
 
 const STATUS_KEY = {
   active: 'plan.longgoal.statusActive',
@@ -27,6 +31,18 @@ export function GoalItem({ goal, prog }: { goal: Goal; prog: ProgressIndex }) {
   );
 }
 
+/** Thời gian đã qua đặt trên tiến độ để thấy ngay đang nhanh hay chậm; "cả đời" không có thanh thời gian. */
+export function LongGoalMeters({ longGoal, prog }: { longGoal: LongGoal; prog: ProgressIndex }) {
+  const { ctx } = usePlan();
+  const time = longGoalTime(ctx, longGoal, useToday(ctx.now));
+  return (
+    <div class="meters">
+      {time === null ? null : <Meter label={t('plan.meter.time')} percent={time} tone="time" />}
+      <Meter label={t('plan.meter.progress')} percent={prog.of('longGoals', longGoal.id).value} />
+    </div>
+  );
+}
+
 function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; root: boolean }) {
   const { ctx } = usePlan();
   const { longGoal } = node;
@@ -35,13 +51,12 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
     root && longGoal.parentId ? ctx.store.get<LongGoal>('longGoals', longGoal.parentId) : undefined;
   const parentArea = parent ? ctx.store.get<Area>('areas', parent.areaId) : undefined;
   return (
-    <li class="flat-row">
+    <li class="flat-row mid-goal">
       <Link to={`/plan/longgoal/${longGoal.id}`}>{longGoal.name}</Link>
       <small class="meta">
-        <ProgressTag progress={prog.of('longGoals', longGoal.id)} />{' '}
         {[
-          node.milestone ? t('plan.life.milestoneOf', { name: node.milestone.name }) : '',
-          t(STATUS_KEY[longGoal.status]),
+          node.milestone?.name ?? '',
+          longGoal.status === 'active' ? '' : t(STATUS_KEY[longGoal.status]),
           parent
             ? t('plan.life.under', {
                 parent: parentArea ? `${parent.name} (${parentArea.name})` : parent.name,
@@ -51,6 +66,12 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
           .filter(Boolean)
           .join(' · ')}
       </small>
+      {longGoal.why ? (
+        <p class="why">
+          {t('plan.longgoal.why')}: {longGoal.why}
+        </p>
+      ) : null}
+      <LongGoalMeters longGoal={longGoal} prog={prog} />
       {node.goals.length > 0 || node.children.length > 0 ? (
         <ul class="plain tree">
           {node.goals.map((g) => (
@@ -61,6 +82,7 @@ function Node({ node, prog, root }: { node: GoalTreeNode; prog: ProgressIndex; r
           ))}
         </ul>
       ) : null}
+      {longGoal.status === 'active' ? <PlanCycleGoal longGoal={longGoal} /> : null}
     </li>
   );
 }

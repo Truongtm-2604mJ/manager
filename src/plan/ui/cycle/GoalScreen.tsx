@@ -18,6 +18,8 @@ import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
 import { PlanOptions } from '../PlanOptions';
 import { ProgressTag } from '../ProgressTag';
+import { Facts, reflectRows } from '../Reflect';
+import { parseNum, showNum } from '../parse-num';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
 import { GoalForm } from './GoalForm';
@@ -51,10 +53,15 @@ export function ProgressBar({ goal }: { goal: Goal }) {
 }
 
 /** Cập nhật giá trị hiện tại (FR-GOAL-03). */
-function CurrentUpdate({ goal }: { goal: Goal }) {
-  const { ctx } = usePlan();
+export function CurrentUpdate({
+  current,
+  onSave,
+}: {
+  current: number | null;
+  onSave(v: number | null): Promise<unknown>;
+}) {
   const { notice, run, busy } = useRun();
-  const [value, setValue] = useState(goal.current == null ? '' : String(goal.current));
+  const [value, setValue] = useState(showNum(current));
   const [bad, setBad] = useState(false);
   return (
     <div>
@@ -75,13 +82,13 @@ function CurrentUpdate({ goal }: { goal: Goal }) {
           type="button"
           disabled={busy}
           onClick={() => {
-            const v = value.trim().replace(',', '.');
-            if (v !== '' && !/^-?\d+([.]\d+)?$/.test(v)) {
+            const v = parseNum(value);
+            if (v === undefined) {
               setBad(true);
               return;
             }
             void run(async () => {
-              await setGoalCurrent(ctx, goal.id, v === '' ? null : Number(v));
+              await onSave(v);
               return t('plan.goal.updated');
             });
           }}
@@ -242,6 +249,7 @@ export function GoalScreen({ id }: { id: string }) {
               <ProgressTag progress={prog.of('goals', id)} />
             </p>
             <ProgressBar goal={goal} />
+            <Facts rows={reflectRows(goal)} />
             {goal.achieved ? <p role="status">{t('plan.goal.achieved')}</p> : null}
           </div>
         )}
@@ -253,7 +261,11 @@ export function GoalScreen({ id }: { id: string }) {
                 {t('plan.goal.edit')}
               </button>
             )}
-            <CurrentUpdate key={`${goal.current}`} goal={goal} />
+            <CurrentUpdate
+              key={`${goal.current}`}
+              current={goal.current}
+              onSave={(v) => setGoalCurrent(ctx, id, v)}
+            />
             <label class="check-row">
               <input
                 type="checkbox"

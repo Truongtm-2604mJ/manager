@@ -24,7 +24,7 @@ import {
 } from '../../../src/plan/service/life';
 import { openPlanStore, PLAN_DB_STORES } from '../../../src/plan/store';
 
-/** Kho kiểu 2 trống (cài mới) rồi seedLife: 7 mặt, 3 mốc, thêm hai mốc dài để thử cha con. */
+/** Kho kiểu 2 trống (cài mới) rồi seedLife: 7 lĩnh vực, 3 mốc, thêm hai mốc dài để thử cha con. */
 async function setup() {
   const now = () => new Date('2026-03-01T10:00:00.000Z');
   const adapter = memoryAdapter(PLAN_DB_STORES, { schemaVersion: 2, stores: {} });
@@ -63,7 +63,7 @@ const blankGoal = (over: Partial<Goal>): Goal =>
   }) as Goal;
 
 describe('life', () => {
-  it('FR-LIFE-01 seedLife: cài mới có 7 mặt đúng thứ tự và 3 mốc; chạy lại không thêm gì', async () => {
+  it('FR-LIFE-01 seedLife: cài mới có 7 lĩnh vực đúng thứ tự và 3 mốc; chạy lại không thêm gì', async () => {
     const { ctx, store } = await setup();
     expect(sortedAreas(ctx).map((a) => a.name)).toEqual(DEFAULT_AREAS.map((a) => a.name));
     expect(sortedAreas(ctx).every((a) => a.vision === '')).toBe(true);
@@ -79,7 +79,7 @@ describe('life', () => {
     expect(store.all('milestones')).toHaveLength(5);
   });
 
-  it('FR-LIFE-01 seedLife không đưa lại mặt đã xóa, kể cả khi đã xóa hết (thùng rác tính là đã có)', async () => {
+  it('FR-LIFE-01 seedLife không đưa lại lĩnh vực đã xóa, kể cả khi đã xóa hết (thùng rác tính là đã có)', async () => {
     const { ctx, store } = await setup();
     await deleteArea(ctx, 'ar-the-chat');
     await seedLife(ctx);
@@ -158,7 +158,7 @@ describe('life', () => {
     expect(store.all('areas')).toHaveLength(8);
   });
 
-  it('FR-LIFE-03 reorderAreas ghi lại thứ tự; mặt không nêu xếp sau', async () => {
+  it('FR-LIFE-03 reorderAreas ghi lại thứ tự; lĩnh vực không nêu xếp sau', async () => {
     const { ctx } = await setup();
     await reorderAreas(ctx, ['ar-ca-nhan', 'ar-the-chat']);
     expect(sortedAreas(ctx).map((a) => a.id)).toEqual([
@@ -176,7 +176,7 @@ describe('life', () => {
     });
   });
 
-  it('FR-LIFE-03 xóa mặt: còn kế hoạch thì báo số lượng; hết thì gỡ nhãn mục tiêu chưa gắn', async () => {
+  it('FR-LIFE-03 xóa lĩnh vực: còn kế hoạch thì báo số lượng; hết thì gỡ nhãn mục tiêu chưa gắn', async () => {
     const { ctx, store, m, ar } = await setup();
     const lg = await saveLongGoal(ctx, {
       areaId: ar('Thể chất'),
@@ -200,7 +200,7 @@ describe('life', () => {
     expect(store.get('areas', 'ar-the-chat')).toBeUndefined();
   });
 
-  it('FR-LIFE-04 kế hoạch cần mặt; tên kế hoạch duy nhất trong toàn bộ, kể cả khác mặt', async () => {
+  it('FR-LIFE-04 kế hoạch cần lĩnh vực; tên kế hoạch duy nhất trong toàn bộ, kể cả khác lĩnh vực', async () => {
     const { ctx, m, ar } = await setup();
     await expect(
       saveLongGoal(ctx, { areaId: '', milestoneId: m('1 năm'), name: 'X' }),
@@ -226,7 +226,7 @@ describe('life', () => {
     expect((await saveLongGoal(ctx, { ...one, why: 'vì' })).why).toBe('vì');
   });
 
-  it('FR-LIFE-04 cha ở mặt khác lưu được; cha cùng mốc hay ngắn hơn và vòng lặp vẫn bị chặn', async () => {
+  it('FR-LIFE-04 cha ở lĩnh vực khác lưu được; cha cùng mốc hay ngắn hơn và vòng lặp vẫn bị chặn', async () => {
     const { ctx, store, m, ar } = await setup();
     const life = await saveLongGoal(ctx, {
       areaId: ar('Sự nghiệp'),
@@ -268,7 +268,7 @@ describe('life', () => {
     await expect(saveLongGoal(ctx, { ...life, parentId: life.id })).rejects.toMatchObject({
       code: 'plan.longgoal.cycle',
     });
-    // đổi mốc của cha xuống ngang con (khác mặt) vẫn bị chặn
+    // đổi mốc của cha xuống ngang con (khác lĩnh vực) vẫn bị chặn
     await expect(saveLongGoal(ctx, { ...ten, milestoneId: m('1 năm') })).rejects.toMatchObject({
       code: 'plan.longgoal.parent_shorter',
     });
@@ -296,7 +296,7 @@ describe('life', () => {
     expect(store.get('goals', 'g1')?.deletedAt).toBeUndefined();
   });
 
-  it('FR-LIFE-05 cây theo mặt: mục tiêu 12 tuần mọi chu kỳ, cha khác mặt thành gốc của mặt mình, mục Chưa gắn', async () => {
+  it('FR-LIFE-05 cây theo lĩnh vực: mục tiêu 12 tuần mọi chu kỳ, cha khác lĩnh vực thành gốc của lĩnh vực mình, mục Chưa gắn', async () => {
     const { ctx, store, m, ar } = await setup();
     const top = await saveLongGoal(ctx, {
       areaId: ar('Sự nghiệp'),
@@ -313,7 +313,7 @@ describe('life', () => {
       areaId: ar('Tài chính'),
       milestoneId: m('1 năm'),
       parentId: top.id,
-      name: 'Khác mặt',
+      name: 'Khác lĩnh vực',
     });
     const g = (id: string, cycleId: string, group: 'work' | 'self', longGoalId?: string) =>
       store.put<Goal>('goals', blankGoal({ id, cycleId, group, longGoalId, name: id }));
@@ -329,10 +329,10 @@ describe('life', () => {
     expect(career[0].milestone?.name).toBe('5 năm');
     expect(career[0].children.map((c) => c.longGoal.id)).toEqual([kid.id]);
     expect(career[0].children[0].goals.map((x) => x.id).sort()).toEqual(['g1', 'g2']);
-    // cha ở mặt khác: kế hoạch con là gốc trong mặt Tài chính
+    // cha ở lĩnh vực khác: kế hoạch con là gốc trong lĩnh vực Tài chính
     const money = goalTree(ctx, ar('Tài chính'));
     expect(money.map((n) => n.longGoal.id)).toEqual([other.id]);
-    // toàn bộ: cha có con cùng mặt, con khác mặt vẫn nằm dưới cha
+    // toàn bộ: cha có con cùng lĩnh vực, con khác lĩnh vực vẫn nằm dưới cha
     const all = goalTree(ctx);
     expect(all.map((n) => n.longGoal.id)).toEqual([top.id]);
     expect(all[0].children.map((c) => c.longGoal.id).sort()).toEqual([kid.id, other.id].sort());
@@ -343,7 +343,7 @@ describe('life', () => {
     ).toEqual(['g3', 'g4']);
   });
 
-  it('FR-LIFE-05 areaOfGoal: theo kế hoạch đã gắn, không thì theo mặt gắn trực tiếp', async () => {
+  it('FR-LIFE-05 areaOfGoal: theo kế hoạch đã gắn, không thì theo lĩnh vực gắn trực tiếp', async () => {
     const { ctx, store, m, ar } = await setup();
     const lg = await saveLongGoal(ctx, {
       areaId: ar('Trí tuệ'),
@@ -361,7 +361,7 @@ describe('life', () => {
     expect(areaOfGoal(ctx, direct)).toBeUndefined();
   });
 
-  it('FR-GOAL-06 gắn kế hoạch thì mặt gắn trực tiếp của mục tiêu bị bỏ', async () => {
+  it('FR-GOAL-06 gắn kế hoạch thì lĩnh vực gắn trực tiếp của mục tiêu bị bỏ', async () => {
     const { ctx, store, m, ar } = await setup();
     await store.put<never>('cycles', { id: 'c1', name: 'C1', start: '2026-01-05' } as never);
     const { goal } = await saveGoal(ctx, {
@@ -388,7 +388,7 @@ describe('life', () => {
   });
 });
 
-describe('mặt và kế hoạch cho giao diện Cuộc sống', () => {
+describe('lĩnh vực và kế hoạch cho giao diện Cuộc sống', () => {
   it('saveArea bỏ trống tên thì giữ tên đang lưu, bỏ trống mong muốn thì giữ mong muốn đang lưu', async () => {
     const { ctx, store, ar } = await setup();
     const id = ar('Thể chất');
@@ -397,7 +397,7 @@ describe('mặt và kế hoạch cho giao diện Cuộc sống', () => {
     expect(store.get<Area>('areas', id)).toMatchObject({ name: 'Thể lực', vision: 'Dẻo dai' });
   });
 
-  it('orphanTree gom kế hoạch mà mặt không còn; plansByArea xếp mặt rồi mốc ngắn trước, mặt mất ở cuối', async () => {
+  it('orphanTree gom kế hoạch mà lĩnh vực không còn; plansByArea xếp lĩnh vực rồi mốc ngắn trước, lĩnh vực mất ở cuối', async () => {
     const { ctx, store, m, ar } = await setup();
     const mk = (name: string, ms: string, areaId: string) =>
       saveLongGoal(ctx, { name, milestoneId: m(ms), areaId });

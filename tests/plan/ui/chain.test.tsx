@@ -41,14 +41,14 @@ async function mount(table: Parameters<typeof ChainNav>[0]['table'], id: string)
   return services;
 }
 
-test('FR-NAV-01 từ việc ngày đi lên tới kế hoạch dài hạn, mỗi cấp một chạm', async () => {
+test('FR-NAV-01 từ việc ngày đi lên tới mục tiêu trung hạn, mỗi cấp một chạm', async () => {
   await mount('dayTasks', 'demo-dt-1');
   const up = screen.getByRole('navigation', { name: 'Thuộc về' });
   const names = within(up)
     .getAllByRole('link')
     .map((a) => a.textContent);
   expect(names).toEqual([
-    'Sự nghiệp', // mặt đứng đầu chuỗi
+    'Sự nghiệp', // lĩnh vực đứng đầu chuỗi
     'Mẫu: Cha',
     'Mẫu: Trở thành trưởng nhóm',
     expect.any(String), // mục tiêu
@@ -114,7 +114,7 @@ test('NFR-USE-03 thẻ con năm mục theo thứ tự, mỗi mục có nhãn ch�
 test('FR-NAV-01 nhãn cấp đi kèm mỗi liên kết; việc tuần mồ côi (thiếu mục tiêu) là chữ thường, không sập', async () => {
   const services = await mount('dayTasks', 'demo-dt-1');
   const up = screen.getByRole('navigation', { name: 'Thuộc về' });
-  for (const k of ['Mặt:', 'Kế hoạch dài hạn:', 'Mục tiêu:', 'Nhiệm vụ:', 'Việc tuần:'])
+  for (const k of ['Lĩnh vực:', 'Mục tiêu trung hạn:', 'Mục tiêu:', 'Nhiệm vụ:', 'Việc tuần:'])
     expect(within(up).getAllByText(k).length).toBeGreaterThan(0);
   cleanup();
   await services.ctx.store.remove('goals', 'demo-goal-1');
@@ -132,11 +132,11 @@ test('FR-NAV-01 nhãn cấp đi kèm mỗi liên kết; việc tuần mồ côi 
   );
 });
 
-test('FR-NAV-01 mục tiêu gắn thẳng một mặt (chưa gắn kế hoạch): chuỗi bắt đầu bằng mặt đó; chưa có mặt thì không có nút mặt', async () => {
+test('FR-NAV-01 mục tiêu gắn thẳng một lĩnh vực (chưa gắn kế hoạch): chuỗi bắt đầu bằng lĩnh vực đó; chưa có lĩnh vực thì không có nút lĩnh vực', async () => {
   const services = await mount('goals', 'demo-goal-4');
   const goal = services.ctx.store.get<Goal>('goals', 'demo-goal-4')!;
   expect(goal.longGoalId).toBeUndefined();
-  expect(screen.queryByText('Mặt:')).toBeNull();
+  expect(screen.queryByText('Lĩnh vực:')).toBeNull();
   cleanup();
   await services.ctx.store.put<Goal>('goals', { ...goal, areaId: 'ar-tri-tue' });
   render(

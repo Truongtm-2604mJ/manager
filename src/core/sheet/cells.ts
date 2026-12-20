@@ -239,10 +239,13 @@ function canon(col: ColumnDef, c: Cell | undefined): string {
 /**
  * Vector của mốc lần trước viết lại theo nhãn hiện hành: ô enum còn ghi nhãn cũ (`aka`) thành nhãn mới,
  * để đổi tên nhãn không bị tính là có người sửa. Cột khác giữ nguyên.
+ * Cột thêm sau này (luôn nằm cuối bảng) chưa có trong mốc cũ: coi là ô trống.
  */
 export function baseVector(t: TableDef, vec: readonly string[]): string[] {
   const cols = t.cols.filter((c) => !c.readOnly && !c.virtual);
-  return vec.map((s, i) => (cols[i]?.type === 'enum' ? canon(cols[i], s) : s));
+  const out = vec.map((s, i) => (cols[i]?.type === 'enum' ? canon(cols[i], s) : s));
+  while (out.length < cols.length) out.push('');
+  return out;
 }
 
 /** Vector so sánh: bỏ cột chỉ đọc và cột ảo, trim, số về chuỗi chuẩn. */

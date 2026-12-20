@@ -296,6 +296,14 @@ export function merge(input: MergeInput): MergeResult {
       return row.cells.map((c, j) => (missing.has(t.cols[j].header) ? pc[j] : c));
     };
 
+    /** Mốc để so sánh: cột thiếu trên Sheet cũng lấy giá trị máy, nên không tính là bên nào đã sửa. */
+    const baseFor = (bv: string[] | undefined, old: Rec | undefined): string[] | undefined => {
+      if (!bv || !old || missing.size === 0) return bv;
+      const pv = rowVector(t, recordToRow(t, old, ctx));
+      const cols = vcols(t);
+      return bv.map((v, j) => (cols[j] && missing.has(cols[j].header) ? pv[j] : v));
+    };
+
     /** Mã của các bản ghi theo nội dung đã ghi lên Sheet lần trước (để phát hiện Mã rời khỏi nội dung của nó). */
     const baseOwners = new Map<string, string[]>();
     for (const [bid, bv] of Object.entries(baseRows)) {
@@ -337,7 +345,7 @@ export function merge(input: MergeInput): MergeResult {
 
       if (!rec) {
         const gone = id ? trash.get(t.key)?.get(id) : undefined;
-        const baseVec = id ? baseRows[id] : undefined;
+        const baseVec = id ? baseFor(baseRows[id], gone) : undefined;
         // Đã từng gửi mà máy không còn (máy đã xóa): Sheet không đổi → để rơi khỏi Sheet.
         if (baseVec && same(baseVec, rowVector(t, cellsFor(row, gone)))) return;
         try {
@@ -366,7 +374,7 @@ export function merge(input: MergeInput): MergeResult {
       }
 
       const sv = rowVector(t, cellsFor(row, rec));
-      const baseVec = baseRows[id] as string[] | undefined;
+      const baseVec = baseFor(baseRows[id], rec);
       const pv = phoneVector(t, rec, baseVec);
       if (same(sv, pv)) return;
       // Nội dung dòng đã đổi và lại đúng bằng nội dung lần trước của bản ghi KHÁC: dấu hiệu sắp xếp một vùng

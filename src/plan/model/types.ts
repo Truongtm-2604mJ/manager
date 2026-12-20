@@ -43,6 +43,18 @@ export interface LongGoal extends BaseRecord {
   why: string;
   due?: Ymd;
   status: LongGoalStatus;
+  /** Ngày bắt đầu, để tính phần thời gian đã qua; trống thì theo ngày tạo. */
+  startOn?: Ymd;
+  /** Tiêu chí hoàn thành. */
+  criteria?: string;
+  /** Chỉ số: ban đầu → đích, đang ở `metricNow`. */
+  metricFrom?: number | null;
+  metricNow?: number | null;
+  metricTo?: number | null;
+  unit?: string;
+  tradeoff?: string;
+  obstacle?: string;
+  solution?: string;
 }
 
 /**
@@ -76,6 +88,9 @@ export interface Goal extends BaseRecord {
   target: number | null;
   unit: string;
   achieved: boolean;
+  tradeoff?: string;
+  obstacle?: string;
+  solution?: string;
 }
 
 /** Nhiệm vụ 12 tuần (FR-TACT, FR-NOTI-06). */

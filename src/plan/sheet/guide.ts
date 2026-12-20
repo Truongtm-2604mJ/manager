@@ -67,7 +67,7 @@ export function planGuideRows(): Cell[][] {
     ],
     ['Thông báo "trùng, hãy chọn thêm …": điền thêm các cột đó, hoặc đổi tên cho khác nhau.'],
     [
-      'Tên mốc, tên chu kỳ, tên mặt và tên kế hoạch dài hạn không được trùng; tên mục tiêu 12 tuần không trùng trong cùng chu kỳ. Kế hoạch cha được ở mặt khác.',
+      'Tên mốc, tên chu kỳ, tên lĩnh vực và tên mục tiêu trung hạn không được trùng; tên mục tiêu 12 tuần không trùng trong cùng chu kỳ. Mục tiêu cha được ở lĩnh vực khác.',
     ],
     [
       'Ba trang cũ Tầm nhìn, Lĩnh vực, Mục tiêu dài hạn (nếu còn) chỉ là bản lưu: ứng dụng không đọc, không ghi. Bạn tự xóa khi muốn.',

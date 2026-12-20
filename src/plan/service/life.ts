@@ -1,12 +1,13 @@
 // Cuộc sống: mặt, mốc, kế hoạch dài hạn và cây kế hoạch (FR-LIFE-01..05).
 import { AppError } from '../../core/errors';
 import type { BaseRecord } from '../../core/storage/types';
-import type { Ymd } from '../../core/util/date';
+import { isYmd, type Ymd } from '../../core/util/date';
 import { newId } from '../../core/util/id';
 import { DEFAULT_AREAS, DEFAULT_MILESTONES } from '../model/life-defaults';
 import type { Area, Goal, LongGoal, LongGoalStatus, Milestone } from '../model/types';
 import type { PlanCtx } from './context';
-import { existing } from './context';
+import { existing, today } from './context';
+import { startOf } from './time-spent';
 
 const need = (v: string, code: string): string => {
   const n = v.trim();
@@ -181,13 +182,47 @@ function withoutKey<T extends object>(rec: T, key: keyof T): T {
 export interface LongGoalInput {
   id?: string;
   areaId: string;
-  milestoneId: string;
+  /** Mốc thời hạn; hoặc gửi `years`, mốc chưa có thì được tạo (hay khôi phục) cùng lúc. */
+  milestoneId?: string;
+  years?: number;
   /** Bỏ trống = giữ nguyên; `null` = gỡ (cùng cho `due`). */
   parentId?: string | null;
   name: string;
   why?: string;
   due?: Ymd | null;
   status?: LongGoalStatus;
+  /** Các trường dưới: bỏ trống = giữ nguyên. */
+  startOn?: Ymd;
+  criteria?: string;
+  metricFrom?: number | null;
+  metricNow?: number | null;
+  metricTo?: number | null;
+  unit?: string;
+  tradeoff?: string;
+  obstacle?: string;
+  solution?: string;
+}
+
+/** Mốc theo số năm: mốc còn sống, không có thì mốc có sẵn (kể cả đang trong thùng rác) hoặc mốc mới, chưa ghi. */
+function milestoneOfYears(ctx: PlanCtx, years: number): { ms: Milestone; fresh: boolean } {
+  const all = ctx.store.all<Milestone>('milestones');
+  const live = all.find((m) => m.years === years);
+  if (live) return { ms: live, fresh: false };
+  if (!Number.isInteger(years) || years < 1) {
+    throw new AppError('plan.longgoal.milestone_required', String(years));
+  }
+  const seed = DEFAULT_MILESTONES.find((m) => m.years === years);
+  let name = seed?.name ?? `${years} năm`;
+  // Tên mốc không được trùng (bảng con trên Sheet gọi mốc theo tên).
+  for (let i = 2; all.some((m) => m.name === name); i++) name = `${years} năm (${i})`;
+  const taken = !!seed && all.some((m) => m.id === seed.id);
+  const ms = {
+    id: seed && !taken ? seed.id : newId('ms'),
+    name,
+    years,
+    order: nextOrder(all),
+  } as Milestone;
+  return { ms, fresh: true };
 }
 
 /** `null` năm = dài nhất. */
@@ -199,9 +234,15 @@ export async function saveLongGoal(ctx: PlanCtx, input: LongGoalInput): Promise<
   if (!input.areaId || !store.get<Area>('areas', input.areaId)) {
     throw new AppError('plan.longgoal.area_required', input.areaId || undefined);
   }
-  if (!input.milestoneId) throw new AppError('plan.longgoal.milestone_required');
-  const ms = store.get<Milestone>('milestones', input.milestoneId);
-  if (!ms) throw new AppError('plan.longgoal.milestone_required', input.milestoneId);
+  const found = input.milestoneId
+    ? store.get<Milestone>('milestones', input.milestoneId)
+    : undefined;
+  if (!found && (input.milestoneId || input.years === undefined)) {
+    throw new AppError('plan.longgoal.milestone_required', input.milestoneId || undefined);
+  }
+  const { ms, fresh } = found
+    ? { ms: found, fresh: false }
+    : milestoneOfYears(ctx, input.years as number);
   const name = need(input.name, 'plan.longgoal.name_required');
   const all = store.all<LongGoal>('longGoals');
   if (all.some((g) => g.id !== cur?.id && g.name === name)) {
@@ -241,12 +282,32 @@ export async function saveLongGoal(ctx: PlanCtx, input: LongGoalInput): Promise<
     }
   }
 
+  const startOn = input.startOn || (cur ? startOf(cur) : today(ctx));
+  if (!isYmd(startOn)) throw new AppError('plan.longgoal.bad_start', startOn);
+  if (due && due <= startOn) throw new AppError('plan.longgoal.end_before_start', due);
+
+  const pick = <K extends keyof LongGoalInput & keyof LongGoal>(k: K) =>
+    (input[k] === undefined ? cur?.[k] : input[k]) as LongGoal[K];
+  const metricNow = pick('metricNow') ?? null;
+  const metricTo = pick('metricTo') ?? null;
+  // Chưa ghi giá trị ban đầu: lấy giá trị hiện tại lúc đặt chỉ số làm điểm xuất phát.
+  const metricFrom = pick('metricFrom') ?? (metricTo === null ? null : metricNow);
+
   const next: LongGoal = {
     ...(cur ?? {}),
     id: cur?.id ?? newId('lg'),
     areaId: input.areaId,
-    milestoneId: input.milestoneId,
+    milestoneId: ms.id,
     name,
+    startOn,
+    criteria: pick('criteria') ?? '',
+    metricFrom,
+    metricNow,
+    metricTo,
+    unit: pick('unit') ?? '',
+    tradeoff: pick('tradeoff') ?? '',
+    obstacle: pick('obstacle') ?? '',
+    solution: pick('solution') ?? '',
     why: input.why ?? cur?.why ?? '',
     status: input.status ?? cur?.status ?? 'active',
   } as LongGoal;
@@ -254,7 +315,31 @@ export async function saveLongGoal(ctx: PlanCtx, input: LongGoalInput): Promise<
   delete next.due;
   if (parentId) next.parentId = parentId;
   if (due) next.due = due;
-  return store.put<LongGoal>('longGoals', next);
+  if (!fresh) return store.put<LongGoal>('longGoals', next);
+  await store.batch((tx) => {
+    tx.put<Milestone>('milestones', ms);
+    tx.put<LongGoal>('longGoals', next);
+  });
+  return store.get<LongGoal>('longGoals', next.id)!;
+}
+
+/** Cập nhật riêng giá trị hiện tại của chỉ số. */
+export async function setLongGoalNow(
+  ctx: PlanCtx,
+  id: string,
+  value: number | null,
+): Promise<LongGoal> {
+  const cur = getOrThrow<LongGoal>(ctx, 'longGoals', id);
+  return ctx.store.put<LongGoal>('longGoals', { ...cur, metricNow: value });
+}
+
+/** Mục tiêu chưa ghi ngày bắt đầu (tạo từ bản cũ hoặc gõ trên Sheet) lấy ngày tạo, để ngày này lên được Sheet. */
+export async function fillStartDates(ctx: PlanCtx): Promise<void> {
+  const list = ctx.store.all<LongGoal>('longGoals').filter((g) => !g.startOn);
+  if (list.length === 0) return;
+  await ctx.store.batch((tx) => {
+    for (const g of list) tx.put<LongGoal>('longGoals', { ...g, startOn: startOf(g) });
+  });
 }
 
 /** Gỡ liên kết con rồi đưa kế hoạch vào thùng rác; không dây chuyền (FR-LIFE-04). */

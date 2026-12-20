@@ -204,7 +204,7 @@ test('FR-ADD-05 ngày ngoài chu kỳ: Hôm nay không có ＋ Thêm việc ngà
 test('FR-ADD-05 chu kỳ đã đóng: không có ＋ nhiệm vụ (chu kỳ, mục tiêu) và ＋ việc tuần', async () => {
   const { ctx } = await open('/plan/cycle/demo-cycle');
   const cycle = ctx.store.get<Cycle>('cycles', 'demo-cycle')!;
-  // Đối chứng: trước khi đóng, nút ＋ nhiệm vụ có mặt trên hàng mục tiêu.
+  // Đối chứng: trước khi đóng, nút ＋ nhiệm vụ có lĩnh vực trên hàng mục tiêu.
   expect(
     await screen.findByRole('button', { name: `Thêm nhiệm vụ cho ${GOAL}` }),
   ).toBeInTheDocument();

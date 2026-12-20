@@ -59,6 +59,8 @@ export interface TableDef {
   key: string;
   /** Tên trang. */
   sheet: string;
+  /** Tên cũ của trang: script đổi sang `sheet` tại chỗ khi trang mới chưa có. */
+  aka?: string[];
   /** Tiền tố newId. */
   prefix: string;
   cols: ColumnDef[];

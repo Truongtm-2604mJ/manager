@@ -1,4 +1,7 @@
 :root {
+  /* Capacitor ghi --safe-area-inset-* khi WebView không tự báo env(). */
+  --inset-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --inset-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --bg: #f6f7f5;
   --fg: #1d2421;
   --muted: #646e6a;
@@ -170,7 +173,7 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 16px 0;
+  padding: calc(8px + var(--inset-top)) 16px 0;
 }
 
 .top-title {
@@ -265,7 +268,24 @@ button:disabled {
   margin: 0 auto;
   background: var(--surface);
   border-top: 1px solid var(--border);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--inset-bottom);
+}
+
+/* Đang gõ: bàn phím đã che gần nửa màn, nhường chỗ cho ô nhập. */
+[data-keyboard] .bottom-bar {
+  display: none;
+}
+
+/* Nội dung cuộn không chạy dưới đồng hồ và biểu tượng của máy. */
+body::before {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  height: var(--inset-top);
+  content: '';
+  background: var(--bg);
 }
 
 .bar-item {
@@ -2082,7 +2102,11 @@ button.ib[aria-pressed='true'] {
 /* Ảnh nền: lớp cố định sau mọi nội dung; thẻ gần đục để chữ dễ đọc. */
 .wall {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  /* Chiều cao lúc không gõ (viewport.ts): bàn phím mở không làm ảnh đổi cỡ. */
+  height: var(--wall-h, 100vh);
   z-index: -1;
   background-position: center;
   background-size: cover;
@@ -2111,16 +2135,128 @@ button.ib[aria-pressed='true'] {
 }
 
 /* Thẻ mặt (tab Cuộc sống): ô mong muốn sát tiêu đề, cao theo nội dung (máy cũ chưa hỗ trợ thì kéo tay). */
-.area-vision {
-  margin: 0 0 8px;
+.aspirations > li {
+  padding: 0;
+  border-bottom: 1px solid var(--border);
 }
-.area-vision textarea {
+.aspirations > li:last-child {
+  border-bottom: 0;
+}
+.aspiration {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+.aspiration-name {
+  padding: 11px 0;
+  font-weight: 600;
+}
+.aspiration textarea {
   field-sizing: content;
+  width: 100%;
   min-height: 44px;
-  resize: vertical;
+  padding: 10px 8px;
+  font: inherit;
+  color: inherit;
+  resize: none;
+  background: transparent;
+  border-color: transparent;
+}
+.aspiration textarea:focus {
+  background: var(--surface);
+  border-color: var(--border);
 }
 
-/* Phần quản lý mặt và mốc gập ở cuối trang: cùng kiểu với khối gập của sơ đồ ngày. */
+.area-goals {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.area-goals h3 {
+  margin: 4px 0;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+.mid-goal .why {
+  margin: 4px 0;
+  color: var(--muted);
+}
+.plan-12 {
+  margin-top: 8px;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.more-fields summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Hàng flex làm mất mũi tên mặc định của <summary>. */
+.more-fields summary::before {
+  margin-right: 6px;
+  color: var(--muted);
+  content: '▸';
+}
+.more-fields[open] > summary::before {
+  content: '▾';
+}
+.metric-fields {
+  padding: 0;
+  margin: 0 0 8px;
+  border: 0;
+}
+.facts {
+  margin: 8px 0;
+}
+.facts > div {
+  padding: 4px 0;
+}
+.facts dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.facts dd {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* Hai thanh Thời gian và Tiến độ: cùng cột để so bằng mắt. */
+.meters {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 2.75rem;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.8125rem;
+}
+.meter-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.meter-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.meter.time .meter-bar > span {
+  background: var(--muted);
+}
+.meter-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Phần quản lý lĩnh vực và mốc gập ở cuối trang: cùng kiểu với khối gập của sơ đồ ngày. */
 .manage-fold {
   margin: 8px 0 12px;
 }

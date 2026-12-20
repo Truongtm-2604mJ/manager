@@ -609,7 +609,7 @@ for (const width of [320, 360]) {
 }
 
 // Kiểm đích danh các điều khiển của mục «Nhắc việc» (kiểm 44 px chung ở trên đo cả trang; đây bảo
-// đảm từng nút/ô của mục này có mặt và đủ cỡ). Đầu trang không cấp quyền: Firefox báo «chưa cho
+// đảm từng nút/ô của mục này có lĩnh vực và đủ cỡ). Đầu trang không cấp quyền: Firefox báo «chưa cho
 // phép» (có nút «Cho phép thông báo»), Chromium headless báo «bị chặn» (không có nút đó).
 test('NFR-USE-03 điều khiển mục Nhắc việc đủ 44 px', async ({ page, browserName }) => {
   await page.goto('/#/plan/settings');

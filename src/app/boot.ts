@@ -10,7 +10,7 @@ import type { Snapshot, StorageAdapter } from '../core/storage/types';
 import { nowIso } from '../core/util/date';
 import { afterSync } from '../plan/service/cascade';
 import type { PlanCtx } from '../plan/service/context';
-import { seedLife } from '../plan/service/life';
+import { fillStartDates, seedLife } from '../plan/service/life';
 import { hasSampleData } from '../plan/service/sample';
 import { normalizeSteps } from '../plan/service/step-normalize';
 import { PLAN_TABLES } from '../plan/sheet/tables';
@@ -76,6 +76,7 @@ export async function bootPlan(
   await normalizeSteps(ctx);
   // Cài mới có sẵn 7 mặt và 3 mốc. Trước khi dựng bộ chạy đồng bộ nên không đánh dấu "chưa đồng bộ".
   await seedLife(ctx);
+  await fillStartDates(ctx);
   // Mốc của các bảng đã đổi cấu trúc bỏ trước lượt đồng bộ đầu: những bảng đó đồng bộ lại như lần đầu.
   if ((await kv.get<number>(BASE_SCHEMA_KEY)) !== BASE_SCHEMA) {
     await forgetBaseTables(kv, RESHAPED_TABLES);

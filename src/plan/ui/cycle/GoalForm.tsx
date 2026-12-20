@@ -8,36 +8,32 @@ import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
 import { PlanOptions } from '../PlanOptions';
+import { ReflectFields, reflectOf } from '../Reflect';
 import { Seg } from '../Seg';
+import { parseNum, showNum as show } from '../parse-num';
 
 const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
-
-/** Số nhập dạng chữ: trống = null; không phải số = undefined (báo lỗi). */
-function parseNum(s: string): number | null | undefined {
-  const v = s.trim().replace(',', '.');
-  if (v === '') return null;
-  return /^-?\d+([.]\d+)?$/.test(v) ? Number(v) : undefined;
-}
-
-const show = (n: number | null | undefined): string => (n == null ? '' : String(n));
 
 /** Biểu mẫu mục tiêu (FR-GOAL-01). Kế hoạch dài hạn là tùy chọn, liệt kê theo mặt (mốc ngắn trước) cho mọi nhóm; nhóm đã đủ 3 mục tiêu thì nhắc mà vẫn lưu (FR-GOAL-02). */
 export function GoalForm({
   cycleId,
   group: initialGroup,
   goal,
+  longGoal,
   onSaved,
   onCancel,
 }: {
   cycleId: string;
   group: Group;
   goal?: Goal;
+  /** Tạo mới từ một mục tiêu trung hạn: gắn sẵn và lấy lý do của nó; nhóm cho chọn. */
+  longGoal?: LongGoal;
   onSaved(g: Goal): void;
   onCancel(): void;
 }) {
   const { ctx } = usePlan();
   const [name, setName] = useState(goal?.name ?? '');
-  const [why, setWhy] = useState(goal?.why ?? '');
+  const [why, setWhy] = useState(goal?.why ?? longGoal?.why ?? '');
   const [metric, setMetric] = useState(goal?.metric ?? '');
   const [start, setStart] = useState(show(goal?.start));
   const [current, setCurrent] = useState(show(goal?.current));
@@ -48,11 +44,12 @@ export function GoalForm({
   const [parent, setParent] = useState(
     goal?.longGoalId && ctx.store.get<LongGoal>('longGoals', goal.longGoalId)
       ? goal.longGoalId
-      : '',
+      : (longGoal?.id ?? ''),
   );
   const [area, setArea] = useState(
     goal?.areaId && ctx.store.get<Area>('areas', goal.areaId) ? goal.areaId : '',
   );
+  const [reflect, setReflect] = useState(() => reflectOf(goal));
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
@@ -82,6 +79,7 @@ export function GoalForm({
         current: nums[1],
         target: nums[2],
         unit,
+        ...reflect,
         longGoalId: parent || null,
         areaId: area || null,
       });
@@ -97,7 +95,7 @@ export function GoalForm({
   return (
     <form class="goal-form" onSubmit={(e) => void submit(e)}>
       {others >= 3 ? <p role="note">{t('plan.goal.tooMany', { count: others })}</p> : null}
-      {goal ? (
+      {goal || longGoal ? (
         <Seg
           label={t('plan.goal.group')}
           value={group}
@@ -165,6 +163,10 @@ export function GoalForm({
           </select>
         </label>
       )}
+      <details class="more-fields">
+        <summary>{t('plan.reflect.more')}</summary>
+        <ReflectFields value={reflect} onChange={setReflect} />
+      </details>
       {error ? (
         <p role="alert">
           {error.message}

@@ -28,6 +28,7 @@ import { GoalForm } from './GoalForm';
 import { TacticForm } from './TacticForm';
 import { countsText, fmtDate, isReadOnly, SHORT } from './cycle-util';
 import { CycleTimeline } from '../timeline/CycleTimeline';
+import { CycleMeters } from './CycleMeters';
 import { CycleScoreGrid } from './CycleScoreGrid';
 import { BackBar } from '../BackBar';
 import { InfoTip } from '../InfoTip';
@@ -256,6 +257,7 @@ export function CycleScreen({ id }: { id: string }) {
         <NoticeView notice={notice} />
 
         {cycle.vision ? <p>{cycle.vision}</p> : null}
+        <CycleMeters cycle={cycle} today={today} />
         {readOnly ? null : (
           <>
             {editing ? (
