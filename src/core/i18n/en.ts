@@ -32,7 +32,7 @@ export const en: Messages = {
     chain: {
       up: 'Belongs to',
       down: 'Children',
-      area: 'Area',
+      area: 'Life area',
       longGoal: 'Long-term plan',
       goal: 'Goal',
       tactic: 'Tactic',

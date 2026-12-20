@@ -104,6 +104,11 @@ test('FR-GOAL-06 gắn lại cha cả khi chu kỳ đã kết thúc', async () =
     screen.getByLabelText('Gắn lại kế hoạch dài hạn'),
     'Mẫu: Duy trì thể lực tốt',
   );
+  const relink = screen.getByLabelText('Gắn lại kế hoạch dài hạn');
+  expect([...relink.querySelectorAll('optgroup')].map((g) => g.label)).toEqual([
+    'Thể chất',
+    'Sự nghiệp',
+  ]);
   await userEvent.click(screen.getByRole('button', { name: 'Gắn' }));
   await waitFor(() =>
     expect(ctx.store.get<Goal>('goals', 'demo-goal-4')!.longGoalId).toBe('demo-lg-self'),

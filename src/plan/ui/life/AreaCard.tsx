@@ -32,7 +32,7 @@ function Vision({ area }: { area: Area }) {
     <>
       <div class="field area-vision">
         <textarea
-          rows={2}
+          rows={1}
           aria-label={t('plan.life.visionOf', { name: area.name })}
           placeholder={t('plan.life.noVision')}
           value={draft ?? area.vision}

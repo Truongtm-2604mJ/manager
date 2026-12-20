@@ -21,9 +21,12 @@ export function DataSection() {
   const [upgradeCopy, setUpgradeCopy] = useState<{ at: string; text: string } | null>(null);
   useEffect(() => {
     let live = true;
-    void kv.get<{ at: string; text: string }>(UPGRADE_COPY_KEY).then((v) => {
-      if (live && v?.text) setUpgradeCopy(v);
-    });
+    void kv
+      .get<{ at: string; text: string }>(UPGRADE_COPY_KEY)
+      .then((v) => {
+        if (live && v?.text) setUpgradeCopy(v);
+      })
+      .catch(() => undefined); // Không đọc được thì chỉ ẩn nút.
     return () => {
       live = false;
     };

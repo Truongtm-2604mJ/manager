@@ -1912,7 +1912,7 @@ button.ib[aria-pressed='true'] {
   font-size: 0.85rem;
 }
 
-/* Tiêu đề thẻ kèm nút ＋ (Cây mục tiêu): cỡ như tiêu đề thẻ khác, ＋ dạt phải. */
+/* Tiêu đề thẻ kèm nút ＋: cỡ như tiêu đề thẻ khác, ＋ dạt phải. */
 .card > .screen-head {
   margin-bottom: 8px;
 }
@@ -2110,11 +2110,12 @@ button.ib[aria-pressed='true'] {
   min-height: 44px;
 }
 
-/* Thẻ mặt (tab Cuộc sống): ô mong muốn gọn, sát tiêu đề. */
+/* Thẻ mặt (tab Cuộc sống): ô mong muốn sát tiêu đề, cao theo nội dung (máy cũ chưa hỗ trợ thì kéo tay). */
 .area-vision {
   margin: 0 0 8px;
 }
 .area-vision textarea {
+  field-sizing: content;
   min-height: 44px;
   resize: vertical;
 }

@@ -16,6 +16,7 @@ import { ChainNav } from '../ChainNav';
 import { IconButton, Link, NoticeView, useRun } from '../common';
 import { canAddInCycle } from '../add-rules';
 import { usePlan } from '../plan-context';
+import { PlanOptions } from '../PlanOptions';
 import { ProgressTag } from '../ProgressTag';
 import { CascadeDelete } from './CascadeDelete';
 import { countsText, isReadOnly } from './cycle-util';
@@ -101,7 +102,6 @@ function Relink({ goal }: { goal: Goal }) {
   const [parent, setParent] = useState(
     goal.longGoalId && ctx.store.get<LongGoal>('longGoals', goal.longGoalId) ? goal.longGoalId : '',
   );
-  const options = ctx.store.all<LongGoal>('longGoals');
   return (
     <div>
       <div class="field-row">
@@ -109,11 +109,7 @@ function Relink({ goal }: { goal: Goal }) {
           {t('plan.goal.relink')}
           <select value={parent} onChange={(e) => setParent((e.target as HTMLSelectElement).value)}>
             <option value="">{t('plan.goal.parentNone')}</option>
-            {options.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
+            <PlanOptions />
           </select>
         </label>
         <button

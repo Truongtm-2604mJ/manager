@@ -3,10 +3,11 @@ import { t } from '../../../core/i18n/i18n';
 import type { Area, Goal, Group, LongGoal } from '../../model/types';
 import { settings } from '../../service/context';
 import { saveGoal } from '../../service/goal';
-import { plansByArea, sortedAreas } from '../../service/life';
+import { sortedAreas } from '../../service/life';
 import { GROUPS } from '../../service/score';
 import { errorText } from '../errors';
 import { usePlan } from '../plan-context';
+import { PlanOptions } from '../PlanOptions';
 import { Seg } from '../Seg';
 
 const text = (e: Event): string => (e.target as HTMLInputElement | HTMLTextAreaElement).value;
@@ -55,7 +56,6 @@ export function GoalForm({
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
   const busy = useRef(false);
 
-  const planGroups = plansByArea(ctx);
   const areas = sortedAreas(ctx);
   const others = ctx.store
     .all<Goal>('goals')
@@ -149,15 +149,7 @@ export function GoalForm({
         {t('plan.goal.parent')}
         <select value={parent} onChange={(e) => setParent(text(e))}>
           <option value="">{t('plan.goal.parentNone')}</option>
-          {planGroups.map(({ area: a, plans }) => (
-            <optgroup key={a?.id ?? ''} label={a?.name ?? t('plan.life.areaMissing')}>
-              {plans.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
+          <PlanOptions />
         </select>
       </label>
       {parent ? null : (

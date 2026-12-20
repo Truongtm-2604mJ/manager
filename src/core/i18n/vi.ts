@@ -749,7 +749,7 @@ export const vi = {
         name_required: 'Hãy nhập tên mốc.',
         name_taken: 'Đã có mốc trùng tên. Hãy đặt tên khác.',
         in_use:
-          'Mốc này đang có {count} kế hoạch dài hạn. Hãy chuyển các mục tiêu đó sang mốc khác trước khi xóa.',
+          'Mốc này đang có {count} kế hoạch dài hạn. Hãy chuyển các kế hoạch đó sang mốc khác trước khi xóa.',
       },
       area: {
         name_required: 'Hãy nhập tên mặt.',
