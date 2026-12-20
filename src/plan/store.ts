@@ -4,7 +4,7 @@ import { openRecordStore } from '../core/storage/open';
 import type { RecordStore } from '../core/storage/record-store';
 import type { StorageAdapter } from '../core/storage/types';
 import { isHm, toMinutes } from '../core/util/time';
-import { DEFAULT_SETTINGS, type Settings } from './model/settings';
+import { COLORS, DEFAULT_SETTINGS, type Settings } from './model/settings';
 import { PLAN_STORES } from './sheet/tables';
 
 export const PLAN_DB_STORES: string[] = [...PLAN_STORES, 'settings'];
@@ -76,15 +76,26 @@ function validate(s: Settings): void {
       bad('workHours');
     }
   }
+  if (!COLORS.includes(s.color)) bad('color');
   if (![0, 5, 10, 15, 30, 60, 120].includes(s.reminders.leadMinutes)) bad('leadMinutes');
 }
 
-export async function saveSettings(
-  store: RecordStore,
-  patch: DeepPartial<Settings>,
-): Promise<Settings> {
-  const next = merge(getSettings(store), patch) as Settings;
-  validate(next);
-  await store.put('settings', { id: SETTINGS_ID, ...next });
-  return getSettings(store);
+/** Lần lưu đang chờ của từng kho: lưu lần lượt để hai thay đổi liền nhau không ghi đè nhau. */
+const saving = new WeakMap<RecordStore, Promise<unknown>>();
+
+export function saveSettings(store: RecordStore, patch: DeepPartial<Settings>): Promise<Settings> {
+  const run = async (): Promise<Settings> => {
+    const next = merge(getSettings(store), patch) as Settings;
+    validate(next);
+    await store.put('settings', { id: SETTINGS_ID, ...next });
+    return getSettings(store);
+  };
+  const before = saving.get(store);
+  const result = before ? before.then(run, run) : run();
+  saving.set(store, result);
+  const done = (): void => {
+    if (saving.get(store) === result) saving.delete(store);
+  };
+  result.then(done, done);
+  return result;
 }

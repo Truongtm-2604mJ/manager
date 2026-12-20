@@ -14,6 +14,7 @@ import { PLAN_TABLES } from '../plan/sheet/tables';
 import { planGuideRows } from '../plan/sheet/guide';
 import { PLAN_BACKUP, PLAN_DB_STORES, PLAN_SCHEMA_VERSION, openPlanStore } from '../plan/store';
 import { startReminders } from './reminders';
+import { openWallpaper } from '../plan/ui/wallpaper';
 import type { PlanServices } from '../plan/ui/plan-context';
 
 export type { PlanServices };
@@ -65,11 +66,12 @@ export async function bootPlan(
     },
   });
   await runner.init();
+  const wallpaper = await openWallpaper(kv);
   const stopRunner = runner.start();
   const reminders = startReminders({ ctx, notifier: opts.notifier ?? createNotifier(), now });
   const stop = (): void => {
     stopRunner();
     reminders.stop();
   };
-  return { ctx, runner, reminders, stop };
+  return { ctx, runner, reminders, wallpaper, stop };
 }

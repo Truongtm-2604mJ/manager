@@ -4,6 +4,7 @@ import { useContext } from 'preact/hooks';
 import type { Notifier } from '../../core/notify/types';
 import type { SyncRunner } from '../../core/sync/runner';
 import type { PlanCtx } from '../service/context';
+import type { Wallpaper } from './wallpaper';
 
 export interface ReminderStatus {
   scheduled: number;
@@ -24,6 +25,7 @@ export interface PlanServices {
   ctx: PlanCtx;
   runner: SyncRunner;
   reminders: ReminderHandle;
+  wallpaper: Wallpaper;
   /** Dừng bộ đồng bộ nền do `bootPlan` khởi động. */
   stop(): void;
 }
@@ -42,6 +44,7 @@ export function usePlan(): PlanServices & { version: number } {
     ctx: v.ctx,
     runner: v.runner,
     reminders: v.reminders,
+    wallpaper: v.wallpaper,
     stop: v.stop,
     version: v.version.value,
   };

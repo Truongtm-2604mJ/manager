@@ -578,6 +578,7 @@ export const vi = {
         language: 'Ngôn ngữ',
         theme: 'Chủ đề',
         fontScale: 'Cỡ chữ',
+        color: 'Màu',
       },
       reminders: {
         title: 'Nhắc việc',
@@ -642,6 +643,24 @@ export const vi = {
         sun: 'Chủ nhật',
       },
       theme: { system: 'Theo hệ thống', light: 'Sáng', dark: 'Tối' },
+      color: {
+        green: 'Xanh lá',
+        blue: 'Xanh dương',
+        purple: 'Tím',
+        pink: 'Hồng',
+        orange: 'Cam đất',
+        gray: 'Xám',
+      },
+      wallpaper: {
+        title: 'Ảnh nền',
+        pick: 'Chọn ảnh từ máy',
+        change: 'Đổi ảnh',
+        remove: 'Bỏ ảnh nền',
+        dim: 'Độ phủ: {n}%',
+        dimHint: 'Phủ càng nhiều thì chữ càng dễ đọc.',
+        local:
+          'Ảnh chỉ lưu trong máy này, không đồng bộ lên Bảng tính và không có trong file sao lưu.',
+      },
       sample: {
         title: 'Dữ liệu mẫu',
         hint: 'Dữ liệu mẫu để thử app, không bao giờ được đồng bộ. Xóa trước khi kết nối Bảng tính.',
@@ -701,6 +720,9 @@ export const vi = {
     },
   },
   errors: {
+    wallpaper: {
+      bad_image: 'Không đọc được ảnh này. Hãy chọn một ảnh khác (JPG, PNG hoặc WebP).',
+    },
     sync: {
       auth: 'Bảng tính từ chối khóa kết nối. Hãy lấy mã mới từ menu Manager rồi dán lại.',
       busy: 'Bảng tính đang bận với một lượt đồng bộ khác. Hãy thử lại sau ít phút.',
