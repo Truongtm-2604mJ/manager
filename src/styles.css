@@ -2523,3 +2523,59 @@ a.rationale strong {
   border: 1px solid var(--border);
   border-radius: 10px;
 }
+.jars li + li {
+  border-top: 1px solid var(--border);
+}
+.jar {
+  padding: 8px 0;
+}
+.jar-head,
+.acct-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.acct-row {
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.jar-head.saving {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.jar-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.jar-bar {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 4px;
+}
+.jar-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.jar-low .jar-bar span {
+  background: var(--warn, #c77700);
+}
+.jar-tag {
+  font-size: 13px;
+  font-weight: 600;
+}
+.jar-low .jar-tag {
+  color: var(--warn, #c77700);
+}
+.jar-negative .jar-tag,
+.jar-negative .jar-value {
+  color: var(--danger);
+}
