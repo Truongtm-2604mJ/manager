@@ -227,7 +227,7 @@ export function BalanceScreen() {
   const accounts = accountValues(ctx);
   return (
     <>
-      <h1>{t('finance.balance.title')}</h1>
+      <h1 class="sr-only">{t('finance.balance.title')}</h1>
       <section class="card">
         <h2>{t('finance.balance.accounts')}</h2>
         <ul class="plain jars">

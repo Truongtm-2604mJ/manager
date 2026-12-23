@@ -556,42 +556,6 @@ export const en: Messages = {
     },
     settings: {
       cancel: 'Cancel',
-      sheet: {
-        title: 'Sheet',
-        code: 'Connection code',
-        connect: 'Connect',
-        connected: 'The Sheet is connected.',
-        connectedOk: 'Connected (version {version}).',
-        notConnected:
-          'Not connected. Paste the connection code from the Manager menu in the Sheet.',
-        disconnect: 'Disconnect',
-        disconnectConfirm: 'Really disconnect',
-        syncNow: 'Sync now',
-        auto: 'Auto sync',
-        undo: 'Undo the last pull',
-        undoConfirm: 'Really undo',
-        restore: 'Restore from the Sheet',
-        restoreConfirm: 'Really restore',
-      },
-      status: {
-        title: 'Sync status',
-        appVersion: 'App version: {v}',
-        scriptVersion: 'Sheet script: {v}',
-        scriptUnknown: 'Sheet script: unknown (not synced yet)',
-        never: 'Never synced yet.',
-        lastOk: 'Last successful sync: {at}',
-        lastError: 'Last error ({at}): {message}',
-        rejected: '{count} rows were rejected:',
-        rejectedRow: '{sheet}, row {line}: {error}',
-        oldScript:
-          'The Sheet script has no {sheets} page yet. Paste the new script (dist-gas/Plan.gs) and deploy a new version; until then this data stays on this device.',
-        indicator: {
-          local: 'On this device only',
-          idle: 'Sync: ready',
-          running: 'Syncing…',
-          error: 'Sync error',
-        },
-      },
       data: {
         title: 'Data',
         export: 'Export JSON',
@@ -764,6 +728,14 @@ export const en: Messages = {
   finance: {
     nav: 'Finance',
     tab: { entry: 'Entry', balance: 'Balance', stats: 'Stats', month: 'New month', funds: 'Funds' },
+    settings: {
+      open: 'Finance settings',
+      title: 'Finance settings',
+      sheet: 'Finance Sheet',
+      help: 'The Finance Sheet is a separate Sheet with its own connection code, not shared with Plan. Set up: create a new Sheet → Extensions → Apps Script → paste all of Finance.gs → Deploy as a web app → Manager menu → Connection code for the phone → paste it here.',
+      oldSheet:
+        'The old app’s Finance Sheet is not connected here: the new app never writes to the old Sheet.',
+    },
     stats: {
       title: 'Stats',
       period: 'Period',
@@ -1065,7 +1037,45 @@ export const en: Messages = {
       migrate_failed: 'The old backup could not be upgraded. Use another backup.',
     },
   },
+  sync: {
+    sheet: {
+      title: 'Sheet',
+      code: 'Connection code',
+      connect: 'Connect',
+      connected: 'The Sheet is connected.',
+      connectedOk: 'Connected (version {version}).',
+      notConnected: 'Not connected. Paste the connection code from the Manager menu in the Sheet.',
+      disconnect: 'Disconnect',
+      disconnectConfirm: 'Really disconnect',
+      syncNow: 'Sync now',
+      auto: 'Auto sync',
+      undo: 'Undo the last pull',
+      undoConfirm: 'Really undo',
+      restore: 'Restore from the Sheet',
+      restoreConfirm: 'Really restore',
+    },
+    status: {
+      title: 'Sync status',
+      appVersion: 'App version: {v}',
+      scriptVersion: 'Sheet script: {v}',
+      scriptUnknown: 'Sheet script: unknown (not synced yet)',
+      never: 'Never synced yet.',
+      lastOk: 'Last successful sync: {at}',
+      lastError: 'Last error ({at}): {message}',
+      rejected: '{count} rows were rejected:',
+      rejectedRow: '{sheet}, row {line}: {error}',
+      oldScript:
+        'The Sheet script has no {sheets} page yet. Paste the new script ({file}) and deploy a new version; until then this data stays on this device.',
+      indicator: {
+        local: 'On this device only',
+        idle: 'Sync: ready',
+        running: 'Syncing…',
+        error: 'Sync error',
+      },
+    },
+  },
   common: {
+    cancel: 'Cancel',
     error: { unknown: 'Something went wrong. Please try again.' },
     notify: { channelName: 'Reminders' },
   },

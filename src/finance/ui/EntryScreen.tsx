@@ -80,7 +80,7 @@ export function EntryScreen() {
 
   return (
     <>
-      <h1>{t('finance.entry.title')}</h1>
+      <h1 class="sr-only">{t('finance.entry.title')}</h1>
       <section class="card entry-form">
         <Seg<Kind>
           label={t('finance.entry.kindNav')}

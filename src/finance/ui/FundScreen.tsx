@@ -118,7 +118,7 @@ export function FundScreen() {
 
   return (
     <>
-      <h1>{t('finance.funds.title')}</h1>
+      <h1 class="sr-only">{t('finance.funds.title')}</h1>
       <section class="card">
         <p class="muted small">{t('finance.funds.hint')}</p>
         <div class="heading-row">

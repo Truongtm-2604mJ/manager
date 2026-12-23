@@ -252,7 +252,7 @@ function Salary() {
 export function MonthScreen() {
   return (
     <>
-      <h1>{t('finance.month.title')}</h1>
+      <h1 class="sr-only">{t('finance.month.title')}</h1>
       <NewPeriod />
       <Salary />
     </>

@@ -20,31 +20,10 @@ import { DiaryEntryScreen } from './diary/DiaryEntryScreen';
 import { DiaryScreen } from './diary/DiaryScreen';
 import { LifeScreen } from './life/LifeScreen';
 import { LongGoalScreen } from './life/LongGoalScreen';
+import { SyncIndicator } from '../../core/ui/SheetSection';
 import { useWeekRef } from './week/use-week';
 import { WeekReviewScreen } from './week/WeekReviewScreen';
 import { WeekScreen } from './week/WeekScreen';
-
-/** Chỉ báo đồng bộ: chữ, không chỉ màu. Ẩn khi chưa kết nối. */
-function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
-  const st = runner.state.value;
-  const kind = !st.connected
-    ? 'local'
-    : st.running
-      ? 'running'
-      : st.status?.lastError
-        ? 'error'
-        : 'idle';
-  const tone = kind === 'error' ? 'off' : kind === 'local' ? '' : 'on';
-  return (
-    <span
-      class={`pill sync-indicator sync-${kind} ${tone}`}
-      data-testid="sync-indicator"
-      aria-live="polite"
-    >
-      {t(`plan.settings.status.indicator.${kind}`)}
-    </span>
-  );
-}
 
 /** Ảnh nền cố định phía sau, phủ màu nền hiện tại để chữ dễ đọc. */
 export function WallpaperLayer({ wallpaper }: { wallpaper: PlanServices['wallpaper'] }) {

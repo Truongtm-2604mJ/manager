@@ -53,7 +53,8 @@ Tên test mang mã yêu cầu trong `docs/requirements.md`, ví dụ `NFR-SEC-03
 
 ## Apps Script
 
-- `npm run build:gas` dựng `dist-gas/Plan.gs` từ `gas/core.js`, `gas/plan.js` và định nghĩa bảng `src/plan/sheet/tables.ts`. Không sửa tay file dựng.
+- `npm run build:gas` dựng `dist-gas/Plan.gs` (từ `gas/core.js`, `gas/plan.js`, `src/plan/sheet/tables.ts`) và `dist-gas/Finance.gs` (từ `gas/core.js`, `gas/finance.js`, `src/finance/sheet/tables.ts`). Không sửa tay file dựng.
+- Chi tiêu dùng một Sheet riêng với mã kết nối riêng (⚙ trong Chi tiêu); cài `Finance.gs` lên Sheet mới theo đúng các bước dưới. Không nối vào Sheet của app cũ.
 - Cài lên Sheet: tạo hoặc mở Sheet → Tiện ích (Extensions) → Apps Script → dán toàn bộ `dist-gas/Plan.gs` → Triển khai (Deploy) dạng Ứng dụng web (Thực thi với tư cách: Tôi; Ai có quyền truy cập: Bất kỳ ai) → tải lại Sheet → menu Manager → "Mã kết nối cho điện thoại": lần đầu script hỏi URL ứng dụng web, dán URL lấy từ Triển khai → Quản lý các bản triển khai → URL ứng dụng web (lưu lại; đổi bằng menu "Đổi URL ứng dụng web") → dán mã `<url>#<khóa>` vào app.
 - Đổi bảng hoặc script thì dựng lại, dán lại và tạo phiên bản triển khai mới.
 - Mã kết nối (URL triển khai kèm khóa) là bí mật: không ghi vào repo, kể cả tài liệu này.

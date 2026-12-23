@@ -123,3 +123,15 @@ test('FIN-FUND-UI tạo quỹ, ghi trừ, xóa rồi hoàn tác', async () => {
   await user.click(screen.getByRole('button', { name: 'Tạo quỹ' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Đã có quỹ tên này.');
 });
+
+test('FIN-SET-UI ⚙ mở Cài đặt Chi tiêu, bấm lại thì về Nhập', async () => {
+  const user = userEvent.setup();
+  navigate('/finance');
+  render(<FinanceApp services={{ ctx: await finCtx() }} />);
+  const gear = screen.getByRole('button', { name: 'Cài đặt Chi tiêu' });
+  await user.click(gear);
+  expect(screen.getByRole('heading', { level: 1, name: 'Cài đặt Chi tiêu' })).toBeInTheDocument();
+  expect(screen.getByText(/app mới không ghi vào Sheet cũ/)).toBeInTheDocument();
+  await user.click(gear);
+  expect(screen.getByRole('heading', { level: 1, name: 'Nhập' })).toBeInTheDocument();
+});

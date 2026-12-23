@@ -1,7 +1,9 @@
 // Đầu-cuối Chi tiêu: bảng thật (FINANCE_TABLES) ↔ `dist-gas/Finance.gs` thật trên Google giả lập.
 import { financeGas } from '../../scripts/build-gas';
 import { FINANCE_SCHEMA_VERSION, FINANCE_STORES } from '../../src/finance/store';
+import { financeGuideRows } from '../../src/finance/sheet/guide';
 import { FINANCE_TABLES } from '../../src/finance/sheet/tables';
+import { financeViews } from '../../src/finance/sheet/views';
 import { makeWorld, type Rec } from '../helpers/gas-world';
 
 const BACKUP = {
@@ -53,7 +55,14 @@ const seed = (): Record<string, Rec[]> =>
   });
 const world = (local = seed()) =>
   makeWorld(
-    { code: financeGas(), tables: FINANCE_TABLES, stores: FINANCE_STORES, backup: BACKUP },
+    {
+      code: financeGas(),
+      tables: FINANCE_TABLES,
+      stores: FINANCE_STORES,
+      backup: BACKUP,
+      views: (s) => financeViews(s),
+      guide: financeGuideRows,
+    },
     local,
   );
 
@@ -105,5 +114,15 @@ describe('FIN-SYNC đồng bộ Chi tiêu với Finance.gs (giả lập)', () =>
     const r = await w.run();
     expect(r.rejected.map((x) => x.sheet)).toEqual(['Nhật ký']);
     expect(w.store.all<Rec>('fundRows')).toHaveLength(2);
+  });
+
+  it('FIN-SYNC trang Kỳ chỉ xem và Hướng dẫn do app ghi', async () => {
+    const w = await world();
+    await w.run();
+    expect(w.G.value('Hướng dẫn', 1, 1)).toBe('Hướng dẫn sửa Sheet Chi tiêu');
+    expect(w.G.value('Kỳ', 1, 1)).toBe('Kỳ');
+    expect(w.G.value('Kỳ', 2, 1)).toBe('2026-12');
+    expect(w.G.value('Kỳ', 2, 9)).toBe(400); // Chi
+    expect(w.G.value('Kỳ', 2, 10)).toBe(3000); // Tiết kiệm (lọ DH)
   });
 });

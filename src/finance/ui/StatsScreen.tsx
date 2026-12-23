@@ -48,7 +48,7 @@ export function StatsScreen() {
   if (!s) {
     return (
       <>
-        <h1>{t('finance.stats.title')}</h1>
+        <h1 class="sr-only">{t('finance.stats.title')}</h1>
         <p class="muted">{t('finance.stats.none')}</p>
       </>
     );
@@ -68,7 +68,7 @@ export function StatsScreen() {
   let cc = 0;
   return (
     <>
-      <h1>{t('finance.stats.title')}</h1>
+      <h1 class="sr-only">{t('finance.stats.title')}</h1>
       <section class="card">
         <label class="field">
           <span class="field-label">{t('finance.stats.period')}</span>

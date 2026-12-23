@@ -2830,3 +2830,22 @@ polyline.s-blue {
   grid-template-columns: 1fr 1fr;
   gap: 0 8px;
 }
+.fin-tabs {
+  gap: 3px;
+}
+.fin-tabs .subtab {
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+}
+.subtab-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+.fin-gear {
+  margin-left: auto;
+}
