@@ -85,7 +85,14 @@ describe('FIN service', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ kind: 'transfer', from: 'VTM', to: 'VCB', amount: 300 });
     await updateTransfer(ctx, base, { amount: 250, from: 'VCB', to: 'VTM' });
-    expect(recentEntries(ctx)[0]).toMatchObject({ from: 'VCB', to: 'VTM', amount: 250 });
+    expect(recentEntries(ctx)[0]).toMatchObject({
+      from: 'VCB',
+      to: 'VTM',
+      amount: 250,
+      note: 'VCB → VTM',
+    });
+    await updateTransfer(ctx, base, { note: 'trả nợ', from: 'VTM', to: 'VCB' });
+    expect(recentEntries(ctx)[0]).toMatchObject({ note: 'trả nợ' });
   });
 
   it('FIN-PERIOD khoản đề ngày tháng sau vẫn có kỳ chứa nó', async () => {

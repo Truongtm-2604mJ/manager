@@ -134,7 +134,9 @@ export async function updateTransfer(
   if (!isAcct(from) || !isAcct(to) || from === to) fail('bad_acct', `${from}>${to}`);
   const amount = patch.amount !== undefined ? positive(patch.amount) : Math.abs(b.amount);
   const date = patch.date !== undefined ? checkDate(patch.date) : a.date;
-  const note = patch.note !== undefined ? cleanNote(patch.note) || `${from} → ${to}` : a.note;
+  // Ghi chú mặc định ("VTM → VCB") đi theo chiều mới; ghi chú tự viết thì giữ.
+  const given = patch.note !== undefined ? cleanNote(patch.note) : a.note;
+  const note = !given || given === `${a.acct} → ${b.acct}` ? `${from} → ${to}` : given;
   await ctx.store.batch((tx) => {
     tx.put<Entry>('entries', { ...a, date, note, amount: -amount, acct: from as Acct });
     tx.put<Entry>('entries', { ...b, date, note, amount, acct: to as Acct });
