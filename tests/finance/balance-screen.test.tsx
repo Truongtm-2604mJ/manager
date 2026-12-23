@@ -44,7 +44,7 @@ test('FIN-BAL-UI lọ, thanh còn lại, nhãn Âm, số dư tài khoản', asyn
   expect(screen.getByRole('button', { name: 'Đặt số dư VCB' })).toHaveTextContent('1.000');
   expect(screen.getByText(/^Đặt lúc .*\d{2}\/\d{2}\/\d{4}$/)).toBeInTheDocument();
   const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-  expect(headings).toEqual(['Tài khoản', 'Lọ']);
+  expect(headings).toEqual(['Tài khoản', 'Lọ', 'Chi kỳ này']);
   await user.click(screen.getByRole('button', { name: 'Đặt số dư VTM' }));
   await user.type(screen.getByRole('textbox', { name: 'Số dư mới (nghìn đồng)' }), 'abc');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));

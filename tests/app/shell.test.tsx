@@ -50,7 +50,7 @@ test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đ
     within(tabs)
       .getAllByRole('link')
       .map((a) => a.textContent),
-  ).toEqual(['Nhập', 'Số dư']);
+  ).toEqual(['Nhập', 'Số dư', 'Thống kê', 'Đầu tháng', 'Quỹ']);
   expect(screen.getByRole('heading', { name: 'Nhập' })).toBeInTheDocument();
   expect(location.hash).toBe('#/finance');
   await userEvent.click(within(tabs).getByRole('link', { name: 'Số dư' }));
