@@ -4,6 +4,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../src/app/App';
 import { bootPlan } from '../../src/app/boot';
+import { bootFinance } from '../../src/app/boot-finance';
+import { FINANCE_STORES } from '../../src/finance/store';
 import { lang } from '../../src/core/i18n/i18n';
 import { memoryKv } from '../../src/core/storage/kv';
 import { memoryAdapter } from '../../src/core/storage/memory';
@@ -25,7 +27,9 @@ const fail = (): never => {
 };
 
 test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đặt', async () => {
-  render(<App services={services()} />);
+  render(
+    <App services={services()} finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES) })} />,
+  );
   const bar = await screen.findByRole('navigation', { name: 'Module' });
   expect(
     within(bar)
@@ -41,8 +45,17 @@ test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đ
     'aria-current',
     'page',
   );
-  expect(screen.getByRole('heading', { name: 'Chi tiêu' })).toBeInTheDocument();
+  const tabs = await screen.findByRole('navigation', { name: 'Chi tiêu' });
+  expect(
+    within(tabs)
+      .getAllByRole('link')
+      .map((a) => a.textContent),
+  ).toEqual(['Nhập', 'Số dư']);
+  expect(screen.getByRole('heading', { name: 'Nhập' })).toBeInTheDocument();
   expect(location.hash).toBe('#/finance');
+  await userEvent.click(within(tabs).getByRole('link', { name: 'Số dư' }));
+  expect(location.hash).toBe('#/finance/balance');
+  expect(screen.getByRole('heading', { name: 'Số dư' })).toBeInTheDocument();
   await userEvent.click(within(bar).getByRole('link', { name: /Kế hoạch/ }));
   expect(location.hash).toBe('#/plan/today');
   const gear = await screen.findByRole('button', { name: 'Cài đặt' });
@@ -132,10 +145,12 @@ test('4a-khóa tab: tab chờ hiện "Manager đang mở ở tab khác"', async 
   expect(screen.getByText('Manager đang mở ở tab khác')).toBeInTheDocument();
 });
 test('4a-định tuyến chuyển route thì khung đổi theo', async () => {
-  render(<App services={services()} />);
+  render(
+    <App services={services()} finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES) })} />,
+  );
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   await act(async () => navigate('/finance'));
   await waitFor(() =>
-    expect(screen.getByRole('heading', { name: 'Chi tiêu' })).toBeInTheDocument(),
+    expect(screen.getByRole('navigation', { name: 'Chi tiêu' })).toBeInTheDocument(),
   );
 });
