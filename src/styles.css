@@ -2462,3 +2462,64 @@ a.rationale strong {
   background: transparent;
   border: 0;
 }
+
+/* ---------- Chi tiêu ---------- */
+.finance h1 {
+  margin: 8px 0 12px;
+}
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cat-grid button[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.amount-vnd {
+  color: var(--muted);
+}
+.field-error {
+  color: var(--danger);
+}
+.recent-list li + li {
+  border-top: 1px solid var(--border);
+}
+.recent-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.recent-name {
+  font-weight: 600;
+}
+.recent-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.recent-amount.in {
+  color: var(--ok, var(--accent));
+}
+.recent-meta {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.undo-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
