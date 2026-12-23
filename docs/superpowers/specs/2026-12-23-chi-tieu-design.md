@@ -90,9 +90,15 @@ Giữ nguyên bản ghi của app cũ:
 | `funds` | `id, name, note` |
 | `fundRows` | `id, fundId, date, note, amount, at` |
 
-Ghi chú tối đa 80 ký tự như app cũ. Kho Chi tiêu dùng cùng cơ chế với kho Kế hoạch: lưu ngay, đánh dấu cần đồng bộ, có `updatedAt` cho việc gộp.
+Ghi chú: ô nhập trong app cắt ở 80 ký tự, kho và Sheet nhận tới 200 ký tự (`NOTE_MAX`), đúng như app cũ, để chép dữ liệu cũ không bị cắt.
+
+**Hai mốc giờ là dữ liệu, giữ nguyên văn.** `entries.at` và `fundRows.at` (cột `Ghi lúc`), `accounts.since` (cột `Đặt lúc`) là trường dữ liệu, tách khỏi `updatedAt` và cột `Sửa lúc` của đồng bộ. Chép, sửa hay đồng bộ đều không đổi chúng. Riêng trang `Tài khoản`: đổi `Số dư gốc` trên Sheet mà không ghi `Đặt lúc` mới thì `since` = lúc nhận, như app cũ.
+
+**Mã bản ghi giữ nguyên** khi chép và đồng bộ, theo dạng của app cũ `[A-Za-z0-9_#-]{2,80}` (chuyển khoản có `#a`, `#b`). Không cấp mã mới, để cặp chuyển khoản và `fundRows.fundId` vẫn nối đúng. Kho Chi tiêu dùng cùng cơ chế với kho Kế hoạch: lưu ngay, đánh dấu cần đồng bộ, có `updatedAt` cho việc gộp.
 
 **Sửa khoản đã ghi** (mới). Sửa giữ nguyên `id` và `at` gốc, để số dư tài khoản không cộng trừ hai lần. Nếu đổi khoản thường thành chuyển khoản hoặc ngược lại thì xóa rồi ghi mới. Sửa chuyển khoản thì sửa cả hai dòng `#a`, `#b`.
+
+Sửa ngày của một khoản không đổi `at`, nên khoản ghi bù sau lúc đặt số dư vẫn được tính vào số dư tài khoản. Đây là đúng quy tắc "theo lúc ghi" người dùng đã chọn.
 
 **Xóa.** Sau khi xóa, thông báo có nút "Hoàn tác" trong vài giây. Không có thùng rác.
 
@@ -143,7 +149,8 @@ Lỗi nhập (số tiền ≤ 0, ngày sai, chưa chọn mục) báo ngay dướ
 
 - Dùng engine đồng bộ của `core` (gộp ba bên, `TableDef`, `must`, `aka`). Không viết lại cơ chế riêng.
 - Các trang sửa được giữ **đúng tên và cột** của Sheet Chi tiêu app cũ, để chép dữ liệu không phải đổi: `Nhật ký`, `Chia lọ`, `Tài khoản`, `Quỹ`, `Giao dịch quỹ`. Cột đầu `Mã`, ba cột cuối `Xóa`, `Sửa lúc`, `Ghi chú đồng bộ`.
-- Trang `Kỳ` do app ghi (dòng 5 trở đi, cột A..AA, cột A định dạng chữ), đúng như `buildKy` cũ, để các trang công thức `Tổng quan`, `Chi tiết tháng` đọc được.
+- Cột của từng trang chép đúng `ct02/finance/mirror.js` (ví dụ `Chia lọ`: Bắt đầu, Số tuần, Sd đầu Lọ 1..5, Phân bổ Lọ 1..5, Ghi chú). Dòng kỳ nhận từ Sheet thành `auto = false`. Quy tắc "kỳ tự tạo nhường chỗ" chỉ áp khi tạo kỳ trong app, như app cũ.
+- Trang `Kỳ` do app ghi (dòng 5 trở đi, cột A..AA, cột A định dạng chữ), đúng như `buildKy` cũ, để các trang công thức `Tổng quan`, `Chi tiết tháng` đọc được. `buildKy` viết lại trong `src/finance`, đưa vào cơ chế trang xem sẵn có của `core` (như các trang xem của Kế hoạch). Nếu `core` cần thêm chỗ cho vị trí dòng/cột riêng thì thêm theo dạng chung, không nhắc tới Chi tiêu.
 - Script `gas/finance.js` → `dist-gas/Finance.gs`. Mã kết nối riêng; app từ chối mã Kế hoạch ở chỗ nhập mã Chi tiêu và ngược lại (FR-SET-06).
 - Cột ngày ghi kiểu ngày, cột tiền kiểu số, còn lại định dạng chữ, để Sheets không tự đổi `2026-11` thành ngày.
 - Tự đồng bộ: vài giây sau khi ghi, và khi mở lại app nếu lâu chưa đồng bộ (như Kế hoạch).
