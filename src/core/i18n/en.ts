@@ -735,6 +735,15 @@ export const en: Messages = {
       help: 'The Finance Sheet is a separate Sheet with its own connection code, not shared with Plan. Set up: create a new Sheet → Extensions → Apps Script → paste all of Finance.gs → Deploy as a web app → Manager menu → Connection code for the phone → paste it here.',
       oldSheet:
         'The old app’s Finance Sheet is not connected here: the new app never writes to the old Sheet.',
+      sample: {
+        title: 'Sample data',
+        hint: 'Load 4 sample spending periods up to today (salary, jars, two accounts, two funds) to try every tab. Sample data is never synced; clear it before connecting a Sheet.',
+        load: 'Load sample data',
+        loaded: 'Loaded {n} sample entries. Open the tabs to look.',
+        clear: 'Clear sample data',
+        clearConfirm: 'Really clear',
+        cleared: 'Sample data cleared.',
+      },
     },
     stats: {
       title: 'Stats',
@@ -893,6 +902,9 @@ export const en: Messages = {
       bad_name: 'Enter a fund name.',
       dup_fund: 'A fund with this name already exists.',
       no_label: 'Enter a type, for example Salary 1 or Bonus.',
+      sample_present:
+        'Finance sample data is present, so connecting and syncing are blocked. Clear the sample data in ⚙ first.',
+      sample_has_data: 'Real Finance data exists, so sample data is not loaded (to avoid mixing).',
       bad_amount: 'Amount must be a number above 0.',
       bad_cat: 'Choose a category.',
       bad_acct: 'Choose two different accounts.',

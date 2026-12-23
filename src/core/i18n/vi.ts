@@ -732,6 +732,15 @@ export const vi = {
       sheet: 'Bảng tính Chi tiêu',
       help: 'Sheet Chi tiêu là một Sheet riêng, mã kết nối riêng, không dùng chung với Kế hoạch. Cài: tạo Sheet mới → Tiện ích → Apps Script → dán toàn bộ Finance.gs → Triển khai dạng Ứng dụng web → menu Manager → Mã kết nối cho điện thoại → dán vào đây.',
       oldSheet: 'Sheet Chi tiêu của app cũ không được nối vào đây: app mới không ghi vào Sheet cũ.',
+      sample: {
+        title: 'Dữ liệu mẫu',
+        hint: 'Nạp 4 kỳ chi tiêu mẫu tới hôm nay (lương, chia lọ, hai tài khoản, hai quỹ) để xem mọi tab. Dữ liệu mẫu không bao giờ được đồng bộ; xóa trước khi kết nối Sheet.',
+        load: 'Nạp dữ liệu mẫu',
+        loaded: 'Đã nạp {n} khoản mẫu. Mở các tab để xem.',
+        clear: 'Xóa dữ liệu mẫu',
+        clearConfirm: 'Xóa thật',
+        cleared: 'Đã xóa dữ liệu mẫu.',
+      },
     },
     stats: {
       title: 'Thống kê',
@@ -888,6 +897,10 @@ export const vi = {
       bad_name: 'Hãy nhập tên quỹ.',
       dup_fund: 'Đã có quỹ tên này.',
       no_label: 'Hãy nhập loại, ví dụ Lương 1 hoặc Thưởng.',
+      sample_present:
+        'Đang có dữ liệu mẫu Chi tiêu nên chưa kết nối hay đồng bộ được. Hãy xóa dữ liệu mẫu trong ⚙ trước.',
+      sample_has_data:
+        'Đã có dữ liệu Chi tiêu thật nên không nạp mẫu (tránh lẫn với dữ liệu thật).',
       bad_amount: 'Số tiền phải là số lớn hơn 0.',
       bad_cat: 'Hãy chọn một mục chi.',
       bad_acct: 'Hãy chọn hai tài khoản khác nhau.',

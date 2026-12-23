@@ -135,3 +135,19 @@ test('FIN-SET-UI ⚙ mở Cài đặt Chi tiêu, bấm lại thì về Nhập', 
   await user.click(gear);
   expect(screen.getByRole('heading', { level: 1, name: 'Nhập' })).toBeInTheDocument();
 });
+
+test('FIN-SAMPLE-UI nạp mẫu trong ⚙ rồi xem Số dư, xóa mẫu', async () => {
+  const user = userEvent.setup();
+  navigate('/finance/settings');
+  const ctx = await finCtx('2026-12-23T03:00:00Z');
+  render(<FinanceApp services={{ ctx }} />);
+  await user.click(screen.getByRole('button', { name: 'Nạp dữ liệu mẫu' }));
+  expect(await screen.findByText(/Đã nạp \d+ khoản mẫu/)).toBeInTheDocument();
+  await user.click(screen.getByRole('link', { name: 'Số dư' }));
+  expect(screen.getByRole('heading', { name: 'Chi kỳ này' })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Cài đặt Chi tiêu' }));
+  await user.click(await screen.findByRole('button', { name: 'Xóa dữ liệu mẫu' }));
+  await user.click(screen.getByRole('button', { name: 'Xóa thật' }));
+  expect(await screen.findByText('Đã xóa dữ liệu mẫu.')).toBeInTheDocument();
+  expect(ctx.store.all('entries')).toHaveLength(0);
+});

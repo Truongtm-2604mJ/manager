@@ -5,6 +5,7 @@ import { createSync } from '../core/sync/engine';
 import { guardSync } from '../core/sync/guard';
 import { createSyncRunner } from '../core/sync/runner';
 import type { FetchFn } from '../core/sync/transport';
+import { hasFinanceSample } from '../finance/service/sample';
 import { financeGuideRows } from '../finance/sheet/guide';
 import { FINANCE_TABLES } from '../finance/sheet/tables';
 import { financeViews } from '../finance/sheet/views';
@@ -37,6 +38,7 @@ export async function bootFinance(
   const kv = opts.kv ?? (await indexedDbKv('manager-finance-kv'));
   const fetchFn = opts.fetch ?? realFetch;
   const store = await openFinanceStore(adapter, { now });
+  const ctx = { store, now };
   const sync = guardSync(
     createSync({
       store,
@@ -58,9 +60,9 @@ export async function bootFinance(
     fetch: fetchFn,
     service: 'manager-finance',
     backup: FINANCE_BACKUP,
-    canSync: () => null,
+    canSync: () => (hasFinanceSample(ctx) ? 'finance.sample_present' : null),
   });
   await runner.init();
   const stop = runner.start();
-  return { ctx: { store, now }, runner, stop };
+  return { ctx, runner, stop };
 }
