@@ -182,10 +182,43 @@ export function fromCell(
   }
 }
 
+/**
+ * Trường của bản ghi theo đường dẫn: `field` có thể là `a.b` (một cấp lồng), ví dụ `open.1` cho số dư đầu Lọ 1
+ * nằm trong `open: { '1': … }`. Đường không có dấu chấm là trường thường.
+ */
+export function getField(rec: Record<string, unknown>, path: string): unknown {
+  const i = path.indexOf('.');
+  if (i < 0) return rec[path];
+  const inner = rec[path.slice(0, i)];
+  return inner && typeof inner === 'object'
+    ? (inner as Record<string, unknown>)[path.slice(i + 1)]
+    : undefined;
+}
+
+export function setField(rec: Record<string, unknown>, path: string, value: unknown): void {
+  const i = path.indexOf('.');
+  if (i < 0) {
+    rec[path] = value;
+    return;
+  }
+  const k = path.slice(0, i);
+  const cur = rec[k];
+  const inner = cur && typeof cur === 'object' ? { ...(cur as Record<string, unknown>) } : {};
+  inner[path.slice(i + 1)] = value;
+  rec[k] = inner;
+}
+
+export function hasField(rec: Record<string, unknown>, path: string): boolean {
+  const i = path.indexOf('.');
+  if (i < 0) return Object.hasOwn(rec, path);
+  const inner = rec[path.slice(0, i)];
+  return !!inner && typeof inner === 'object' && Object.hasOwn(inner, path.slice(i + 1));
+}
+
 /** Giá trị của cột cho bản ghi: cột ảo đi theo chuỗi cha. */
 function valueOf(c: ColumnDef, rec: Record<string, unknown>, ctx: RefLookup): unknown {
   const v = c.virtual;
-  if (!v) return rec[c.field];
+  if (!v) return getField(rec, c.field);
   let cur: unknown = rec[v.from];
   for (const h of v.hops) {
     const r = cur == null || cur === '' ? undefined : ctx.get(h.table, String(cur));

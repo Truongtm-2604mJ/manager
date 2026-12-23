@@ -1,5 +1,5 @@
 import { AppError } from '../errors';
-import { fromCell, isDeleteMark, norm } from './cells';
+import { fromCell, getField, hasField, isDeleteMark, norm, setField } from './cells';
 import type { Cell, ColumnDef, RefLookup, SheetRow, TableDef } from './types';
 import { TECH } from './types';
 
@@ -69,17 +69,16 @@ export function rowToRecord(
   const rec: Record<string, unknown> = {};
   for (const c of t.cols) {
     if (c.readOnly || c.virtual) continue;
+    const set = (v: unknown): void => setField(rec, c.field, v);
     if (!Object.hasOwn(row.obj, c.header)) {
-      if (old && Object.hasOwn(old, c.field)) rec[c.field] = old[c.field];
+      if (old && hasField(old, c.field)) set(getField(old, c.field));
     } else if (!old && !row.id && c.defaultNew !== undefined && text(row.obj[c.header]) === '')
-      rec[c.field] = c.defaultNew;
+      set(c.defaultNew);
     else if (c.ref?.by === 'name') {
       const s = norm(row.obj[c.header]);
-      if (old && s !== '' && keepRef?.(c, s)) rec[c.field] = old[c.field];
-      else {
-        rec[c.field] = fromCell(c, row.obj[c.header], ctx, refScope(c, row));
-      }
-    } else rec[c.field] = fromCell(c, row.obj[c.header], ctx);
+      if (old && s !== '' && keepRef?.(c, s)) set(getField(old, c.field));
+      else set(fromCell(c, row.obj[c.header], ctx, refScope(c, row)));
+    } else set(fromCell(c, row.obj[c.header], ctx));
   }
   const id = row.id || (old?.id as string | undefined) || t.idFrom?.(rec) || '';
   if (id) rec.id = id;

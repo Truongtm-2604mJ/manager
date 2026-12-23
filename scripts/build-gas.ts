@@ -9,12 +9,13 @@ import { nameFieldOf } from '../src/core/sheet/table';
 import type { ColType, TableDef } from '../src/core/sheet/types';
 import { TECH } from '../src/core/sheet/types';
 // Nguồn bảng của bản dựng: một dòng import duy nhất. Trang Hướng dẫn do app gửi khi đồng bộ, không nhúng vào script.
+import { FINANCE_TABLES } from '../src/finance/sheet/tables';
 import { PLAN_TABLES as GAS_TABLES } from '../src/plan/sheet/tables';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RESERVED = ['_Sao lưu', 'Hướng dẫn'];
 
-export type GasModule = 'plan';
+export type GasModule = 'plan' | 'finance';
 
 export interface GasSpec {
   module: GasModule;
@@ -132,12 +133,22 @@ export function planGas(): string {
 
 export const PLAN_GAS_TABLES = GAS_TABLES;
 
+/** Đúng nội dung `dist-gas/Finance.gs`. */
+export function financeGas(): string {
+  return gasFor('finance', FINANCE_TABLES);
+}
+
 function main(): void {
-  const out = resolve(ROOT, 'dist-gas/Plan.gs');
-  mkdirSync(dirname(out), { recursive: true });
-  const code = planGas();
-  writeFileSync(out, code);
-  console.log(`Đã dựng ${out} (${code.length} ký tự).`);
+  for (const [file, build] of [
+    ['Plan.gs', planGas],
+    ['Finance.gs', financeGas],
+  ] as const) {
+    const out = resolve(ROOT, 'dist-gas', file);
+    mkdirSync(dirname(out), { recursive: true });
+    const code = build();
+    writeFileSync(out, code);
+    console.log(`Đã dựng ${out} (${code.length} ký tự).`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main();
