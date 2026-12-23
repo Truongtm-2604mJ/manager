@@ -15,7 +15,7 @@ const ROUTES = [
   /^\/plan\/(goal|tactic|longgoal)\/[\w-]+$/,
   /^\/plan\/life(\/[\w-]+)?$/,
   /^\/plan\/diary(\/\d{4}-\d{2}-\d{2})?$/,
-  /^\/finance(\/balance)?$/,
+  /^\/finance(\/(balance|stats|month|funds|settings))?$/,
 ];
 
 const normalize = (path: string): string =>

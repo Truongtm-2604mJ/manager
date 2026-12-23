@@ -28,7 +28,10 @@ const fail = (): never => {
 
 test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đặt', async () => {
   render(
-    <App services={services()} finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES) })} />,
+    <App
+      services={services()}
+      finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES), kv: memoryKv(), fetch: fail })}
+    />,
   );
   const bar = await screen.findByRole('navigation', { name: 'Module' });
   expect(
@@ -50,7 +53,7 @@ test('FR-NAV-02 chuyển Chi tiêu / Kế hoạch một chạm; ⚙ mở Cài đ
     within(tabs)
       .getAllByRole('link')
       .map((a) => a.textContent),
-  ).toEqual(['Nhập', 'Số dư']);
+  ).toEqual(['✎Nhập', '◔Số dư', '▤Thống kê', '◷Đầu tháng', '◈Quỹ']);
   expect(screen.getByRole('heading', { name: 'Nhập' })).toBeInTheDocument();
   expect(location.hash).toBe('#/finance');
   await userEvent.click(within(tabs).getByRole('link', { name: 'Số dư' }));
@@ -146,7 +149,10 @@ test('4a-khóa tab: tab chờ hiện "Manager đang mở ở tab khác"', async 
 });
 test('4a-định tuyến chuyển route thì khung đổi theo', async () => {
   render(
-    <App services={services()} finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES) })} />,
+    <App
+      services={services()}
+      finance={bootFinance({ adapter: memoryAdapter(FINANCE_STORES), kv: memoryKv(), fetch: fail })}
+    />,
   );
   await screen.findByRole('heading', { level: 1, name: /\d{2}\/\d{2}\/\d{4}/ });
   await act(async () => navigate('/finance'));

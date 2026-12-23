@@ -174,3 +174,37 @@ export async function createPeriod(
   }
   return savePeriod(ctx, { id, start: p.start, weeks: p.weeks, open, auto: false });
 }
+
+/** Gợi ý kỳ mới cho màn Đầu tháng, chép `suggest` cũ: sau kỳ thật cuối cùng, hoặc chiếm chỗ kỳ tự tạo đang chạy. */
+export function suggestPeriod(
+  ctx: FinCtx,
+  today: Ymd,
+): { start: Ymd; weeks: number; year: number; month: number; id: string; last: string } {
+  const list = periodList(ctx);
+  const real = list.filter((x) => !x.auto || x.start <= today);
+  let start: Ymd;
+  let last = '';
+  if (real.length) {
+    const l = real[real.length - 1];
+    start = addDays(l.end, 1);
+    last = l.id;
+    if (l.auto && l.start <= today) {
+      start = l.start;
+      last = real.length > 1 ? real[real.length - 2].id : '';
+    }
+  } else {
+    const y = +today.slice(0, 4);
+    const m = +today.slice(5, 7);
+    start = monday5(y, m);
+    if (diffDays(today, start) > 3) start = monday5(...prevMonth(y, m));
+  }
+  const mm = monthForStart(start);
+  return {
+    start,
+    weeks: autoWeeks(start),
+    year: mm.year,
+    month: mm.month,
+    id: monthKey(mm.year, mm.month),
+    last,
+  };
+}

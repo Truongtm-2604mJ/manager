@@ -1,10 +1,14 @@
 import { createContext } from 'preact';
 import type { Signal } from '@preact/signals';
 import { useContext } from 'preact/hooks';
+import type { SyncRunner } from '../../core/sync/runner';
 import type { FinCtx } from '../service/context';
 
 export interface FinanceServices {
   ctx: FinCtx;
+  /** Đồng bộ với Sheet Chi tiêu; test giao diện có thể bỏ trống. */
+  runner?: SyncRunner;
+  stop?: () => void;
 }
 
 export const FinanceContext = createContext<(FinanceServices & { version: Signal<number> }) | null>(

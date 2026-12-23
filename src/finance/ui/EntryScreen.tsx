@@ -60,8 +60,8 @@ export function EntryScreen() {
           acct,
         });
       }
-      setAmount('');
-      setNote('');
+      setAmount((cur) => (cur === amount ? '' : cur));
+      setNote((cur) => (cur === note ? '' : cur));
       setMsg({ text: t('finance.entry.saved'), ok: true });
     } catch (e) {
       setMsg({ text: finErrorText(e), ok: false });
@@ -80,7 +80,7 @@ export function EntryScreen() {
 
   return (
     <>
-      <h1>{t('finance.entry.title')}</h1>
+      <h1 class="sr-only">{t('finance.entry.title')}</h1>
       <section class="card entry-form">
         <Seg<Kind>
           label={t('finance.entry.kindNav')}

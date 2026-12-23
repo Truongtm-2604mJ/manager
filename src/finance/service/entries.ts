@@ -214,3 +214,29 @@ export function recentEntries(ctx: FinCtx, limit = 30): RecentRow[] {
   }
   return out;
 }
+
+/** Loại lương gợi ý, như app cũ. */
+export const SALARY_LABELS = ['Lương 1', 'Lương 2', 'Thưởng', 'SXKD', 'Sinh nhật', 'Tết'] as const;
+
+/**
+ * Ghi lương vào tháng `YYYY-MM` (thu tính theo tháng dương lịch): ngày = hôm nay nếu là tháng hiện tại,
+ * nếu không thì ngày 01. Tài khoản VTM, ghi chú = loại.
+ */
+export async function addSalary(
+  ctx: FinCtx,
+  month: string,
+  amount: number,
+  label: string,
+): Promise<Entry> {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) fail('bad_period', month);
+  const l = label.trim();
+  if (!l) fail('no_label');
+  const t = today(ctx);
+  return addEntry(ctx, {
+    kind: 'income',
+    amount,
+    date: month === t.slice(0, 7) ? t : `${month}-01`,
+    note: l,
+    acct: 'VTM',
+  });
+}
