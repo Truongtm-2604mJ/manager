@@ -1,9 +1,18 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
-import { INCOME, INPUT_NOTE_MAX } from '../model/schema';
+import { INCOME, type Acct } from '../model/schema';
 import { removeEntry, updateEntry, updateTransfer, type RecentRow } from '../service/entries';
 import { finErrorText } from './errors';
-import { AcctSelect, AmountField, CatGrid } from './fields';
+import {
+  AcctSeg,
+  AmountField,
+  CatGrid,
+  DirSeg,
+  NoteField,
+  dirAccts,
+  dirOf,
+  type Dir,
+} from './fields';
 import { useFin } from './finance-context';
 import { parseAmount } from './money';
 
@@ -24,9 +33,8 @@ export function EntryEditor({
     String(Math.abs(e ? e.amount : tr!.amount)).replace('.', ','),
   );
   const [cat, setCat] = useState(e?.cat ?? '');
-  const [acct, setAcct] = useState<string>(e?.acct ?? 'VTM');
-  const [from, setFrom] = useState<string>(tr?.from ?? 'VTM');
-  const [to, setTo] = useState<string>(tr?.to ?? 'VCB');
+  const [acct, setAcct] = useState<Acct>(e?.acct ?? 'VTM');
+  const [dir, setDir] = useState<Dir>(dirOf(tr?.from ?? 'VTM'));
   const [date, setDate] = useState(e?.date ?? tr!.date);
   const [note, setNote] = useState(e?.note ?? tr!.note);
   const [amountErr, setAmountErr] = useState<string | null>(null);
@@ -39,7 +47,10 @@ export function EntryEditor({
     if (n == null) return;
     try {
       if (e) await updateEntry(ctx, e.id, { amount: n, cat, acct, date, note });
-      else await updateTransfer(ctx, tr!.id, { amount: n, from, to, date, note });
+      else {
+        const [from, to] = dirAccts(dir);
+        await updateTransfer(ctx, tr!.id, { amount: n, from, to, date, note });
+      }
       onClose();
     } catch (x) {
       setErr(finErrorText(x));
@@ -65,26 +76,20 @@ export function EntryEditor({
           </button>
         </header>
         <AmountField value={amount} onInput={setAmount} error={amountErr} />
-        {e && e.cat !== INCOME ? <CatGrid value={cat} onPick={setCat} /> : null}
         {e ? (
-          <AcctSelect label={t('finance.entry.acct')} value={acct} onChange={setAcct} />
+          <AcctSeg
+            label={t(e.amount > 0 ? 'finance.entry.acctIn' : 'finance.entry.acctOut')}
+            value={acct}
+            onChange={setAcct}
+          />
         ) : (
-          <div class="field-row">
-            <AcctSelect label={t('finance.entry.from')} value={from} onChange={setFrom} />
-            <AcctSelect label={t('finance.entry.to')} value={to} onChange={setTo} />
-          </div>
+          <DirSeg value={dir} onChange={setDir} />
         )}
+        {e && e.cat !== INCOME ? <CatGrid value={cat} onPick={setCat} /> : null}
+        <NoteField value={note} onInput={setNote} cat={e && e.cat !== INCOME ? cat : null} />
         <label class="field">
           <span class="field-label">{t('finance.entry.date')}</span>
           <input type="date" value={date} onInput={(x) => setDate(x.currentTarget.value)} />
-        </label>
-        <label class="field">
-          <span class="field-label">{t('finance.entry.note')}</span>
-          <input
-            value={note}
-            maxLength={INPUT_NOTE_MAX}
-            onInput={(x) => setNote(x.currentTarget.value)}
-          />
         </label>
         {err ? <p role="alert">{err}</p> : null}
         <div class="field-row">

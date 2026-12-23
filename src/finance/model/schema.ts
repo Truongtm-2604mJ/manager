@@ -49,3 +49,16 @@ export const INPUT_NOTE_MAX = 80;
 export const ID_RE = /^[A-Za-z0-9_#-]{2,80}$/;
 
 export const r3 = (x: number): number => Math.round(x * 1000) / 1000;
+
+/** Ghi chú gợi ý theo mục (chạm để điền), như app cũ. */
+export const NOTE_CHIPS: Readonly<Record<string, readonly string[]>> = {
+  Nhà: ['Nhà', 'Mạng', 'Quỹ', 'xăng', 'Giặt quần áo', 'Điện quê'],
+  TD: ['Bố mẹ', 'Mẹ'],
+  'Linh tinh': ['Điện thoại', 'Quần áo', 'Xem phim'],
+};
+/** Mục cần ghi chú → khóa lời nhắc `finance.entry.noteHint.*`. */
+export const NOTE_HINT: Readonly<Record<string, 'home' | 'gift' | 'misc'>> = {
+  Nhà: 'home',
+  TD: 'gift',
+  'Linh tinh': 'misc',
+};

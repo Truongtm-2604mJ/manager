@@ -53,7 +53,9 @@ test('FIN-ENTRY-UI mục TD tự chọn VCB; số tiền 0 báo lỗi mà không
   const user = userEvent.setup();
   await setup();
   await user.click(screen.getByRole('button', { name: 'TD' }));
-  expect(screen.getByRole('combobox', { name: 'Tài khoản' })).toHaveValue('VCB');
+  const acct = screen.getByRole('radiogroup', { name: 'Trừ từ tài khoản' });
+  expect(within(acct).getByRole('radio', { name: 'VCB' })).toBeChecked();
+  expect(screen.getByText('(tự chọn theo mục)')).toBeInTheDocument();
   await user.type(amountBox(), '0');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Số tiền phải là số lớn hơn 0.');
@@ -69,15 +71,39 @@ test('FIN-ENTRY-UI chuyển khoản hiện một dòng; thu ghi vào Lương', a
   const user = userEvent.setup();
   await setup();
   await user.click(screen.getByRole('radio', { name: 'Chuyển' }));
+  expect(screen.getByText(/không tính vào chi tiêu hay các lọ/)).toBeInTheDocument();
+  await user.click(screen.getByRole('radio', { name: 'VCB → VTM' }));
   await user.type(amountBox(), '100');
-  await user.click(screen.getByRole('button', { name: 'Lưu' }));
+  await user.click(screen.getByRole('button', { name: 'Lưu chuyển khoản' }));
   expect(within(recent()).getAllByRole('button')).toHaveLength(1);
-  expect(within(recent()).getByRole('button', { name: /VTM → VCB/ })).toHaveTextContent('100');
+  expect(within(recent()).getByRole('button', { name: /VCB → VTM/ })).toHaveTextContent('100');
   await user.click(screen.getByRole('radio', { name: 'Thu' }));
+  expect(screen.getByRole('radiogroup', { name: 'Cộng vào tài khoản' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Ăn trưa' })).toBeNull();
   await user.type(amountBox(), '15000');
   await act(async () => {
     await user.click(screen.getByRole('button', { name: 'Lưu' }));
   });
   expect(within(recent()).getByRole('button', { name: /Lương/ })).toHaveTextContent('15.000');
+});
+
+test('FIN-ENTRY-UI ghi chú gợi ý theo mục; tự chọn tài khoản tắt khi chọn tay', async () => {
+  const user = userEvent.setup();
+  await setup();
+  await user.click(screen.getByRole('button', { name: 'Nhà' }));
+  expect(screen.getByText('(tên khoản: Nhà, Mạng, xăng…)')).toBeInTheDocument();
+  const chips = screen.getByRole('group', { name: 'Ghi chú gợi ý' });
+  await user.click(within(chips).getByRole('button', { name: 'Mạng' }));
+  expect(screen.getByRole('textbox', { name: /Ghi chú/ })).toHaveValue('Mạng');
+  const acct = screen.getByRole('radiogroup', { name: 'Trừ từ tài khoản' });
+  await user.click(within(acct).getByRole('radio', { name: 'VCB' }));
+  await user.click(screen.getByRole('button', { name: 'Ăn sáng' }));
+  expect(within(acct).getByRole('radio', { name: 'VCB' })).toBeChecked();
+  expect(screen.queryByText('(tự chọn theo mục)')).toBeNull();
+  expect(screen.queryByRole('group', { name: 'Ghi chú gợi ý' })).toBeNull();
+  await user.type(amountBox(), '30');
+  await user.click(screen.getByRole('button', { name: 'Lưu' }));
+  expect(within(recent()).getByRole('button', { name: /Ăn sáng/ })).toHaveTextContent(
+    'VCB · 15/12 · Mạng',
+  );
 });

@@ -2579,3 +2579,42 @@ a.rationale strong {
 .jar-negative .jar-value {
   color: var(--danger);
 }
+.note-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.note-chips button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+  border-radius: 999px;
+}
+.note-chips button[aria-pressed='true'] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.acct-field .muted {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+.jar-warn {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--warn, #c77700);
+  border-radius: 10px;
+}
+.jar-warn p {
+  margin: 0;
+}
+.jar-pct {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.acct-since {
+  margin: -4px 0 8px;
+  font-size: 13px;
+}

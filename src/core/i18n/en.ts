@@ -783,6 +783,19 @@ export const en: Messages = {
       delete: 'Delete',
       deleted: 'Deleted.',
       undo: 'Undo',
+      acctOut: 'Pay from account',
+      acctIn: 'Add to account',
+      acctAuto: '(chosen by category)',
+      transferDir: 'Between the two accounts',
+      transferHint:
+        'A transfer only changes account balances; it is not spending and does not touch the jars.',
+      saveTransfer: 'Save transfer',
+      chips: 'Suggested notes',
+      noteHint: {
+        home: '(what: rent, internet, fuel…)',
+        gift: '(for whom / who paid)',
+        misc: '(what for)',
+      },
       cancel: 'Close',
     },
     balance: {
@@ -800,6 +813,12 @@ export const en: Messages = {
       newValue: 'New balance (thousand VND)',
       save: 'Save',
       cancel: 'Cancel',
+      left: '{pct}% left',
+      warnLow: '{name} has only {pct}% left',
+      warnOut: '{name} is empty or negative',
+      since: 'Set at {at}',
+      setHelp:
+        'Enter the real balance now. From then on the app adds entries, salary and transfers recorded after it.',
       noPeriod: 'No period yet.',
     },
   },

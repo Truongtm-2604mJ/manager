@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
 import { Seg } from '../../core/ui/Seg';
 import { todayYmd } from '../../core/util/date';
-import { INPUT_NOTE_MAX, defAcct } from '../model/schema';
+import { defAcct, type Acct } from '../model/schema';
 import {
   addEntry,
   addTransfer,
@@ -12,7 +12,7 @@ import {
 } from '../service/entries';
 import { EntryEditor } from './EntryEditor';
 import { finErrorText } from './errors';
-import { AcctSelect, AmountField, CatGrid } from './fields';
+import { AcctSeg, AmountField, CatGrid, DirSeg, NoteField, dirAccts, type Dir } from './fields';
 import { useFin } from './finance-context';
 import { parseAmount } from './money';
 import { RecentList } from './RecentList';
@@ -25,9 +25,9 @@ export function EntryScreen() {
   const [kind, setKind] = useState<Kind>('spend');
   const [amount, setAmount] = useState('');
   const [cat, setCat] = useState<string | null>(null);
-  const [acct, setAcct] = useState<string>('VTM');
-  const [from, setFrom] = useState<string>('VTM');
-  const [to, setTo] = useState<string>('VCB');
+  const [acct, setAcct] = useState<Acct>('VTM');
+  const [acctAuto, setAcctAuto] = useState(true);
+  const [dir, setDir] = useState<Dir>('VTM>VCB');
   const [date, setDate] = useState(() => todayYmd(ctx.now()));
   const [note, setNote] = useState('');
   const [amountErr, setAmountErr] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function EntryScreen() {
 
   const pickCat = (c: string): void => {
     setCat(c);
-    setAcct(defAcct(c));
+    if (acctAuto) setAcct(defAcct(c));
   };
   const save = async (): Promise<void> => {
     setMsg(null);
@@ -48,6 +48,7 @@ export function EntryScreen() {
     if (n == null) return;
     try {
       if (kind === 'transfer') {
+        const [from, to] = dirAccts(dir);
         await addTransfer(ctx, { from, to, amount: n, date, note });
       } else {
         await addEntry(ctx, {
@@ -91,37 +92,35 @@ export function EntryScreen() {
           onChange={(k) => {
             setKind(k);
             setMsg(null);
-            if (k === 'income') setAcct('VTM');
-            else if (cat) setAcct(defAcct(cat));
+            if (acctAuto) setAcct(k === 'spend' && cat ? defAcct(cat) : 'VTM');
           }}
         />
         <AmountField value={amount} onInput={setAmount} error={amountErr} />
-        {kind === 'spend' ? <CatGrid value={cat} onPick={pickCat} /> : null}
         {kind === 'transfer' ? (
-          <div class="field-row">
-            <AcctSelect label={t('finance.entry.from')} value={from} onChange={setFrom} />
-            <AcctSelect label={t('finance.entry.to')} value={to} onChange={setTo} />
+          <DirSeg value={dir} onChange={setDir} />
+        ) : (
+          <div class="acct-field">
+            <AcctSeg
+              label={t(kind === 'income' ? 'finance.entry.acctIn' : 'finance.entry.acctOut')}
+              value={acct}
+              onChange={(a) => {
+                setAcct(a);
+                setAcctAuto(false);
+              }}
+            />
+            {acctAuto && kind === 'spend' && cat ? (
+              <p class="muted">{t('finance.entry.acctAuto')}</p>
+            ) : null}
           </div>
-        ) : null}
-        <div class="field-row">
-          <label class="field">
-            <span class="field-label">{t('finance.entry.date')}</span>
-            <input type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
-          </label>
-          {kind !== 'transfer' ? (
-            <AcctSelect label={t('finance.entry.acct')} value={acct} onChange={setAcct} />
-          ) : null}
-        </div>
+        )}
+        {kind === 'spend' ? <CatGrid value={cat} onPick={pickCat} /> : null}
+        <NoteField value={note} onInput={setNote} cat={kind === 'spend' ? cat : null} />
         <label class="field">
-          <span class="field-label">{t('finance.entry.note')}</span>
-          <input
-            value={note}
-            maxLength={INPUT_NOTE_MAX}
-            onInput={(e) => setNote(e.currentTarget.value)}
-          />
+          <span class="field-label">{t('finance.entry.date')}</span>
+          <input type="date" value={date} onInput={(e) => setDate(e.currentTarget.value)} />
         </label>
         <button type="button" class="big" onClick={() => void save()}>
-          {t('finance.entry.save')}
+          {t(kind === 'transfer' ? 'finance.entry.saveTransfer' : 'finance.entry.save')}
         </button>
         {msg ? (
           <p role={msg.ok ? 'status' : 'alert'} class={msg.ok ? 'muted' : 'field-error'}>

@@ -23,12 +23,15 @@ test('FIN-BAL-UI lọ, thanh còn lại, nhãn Âm, số dư tài khoản', asyn
   await savePeriod(ctx, { id: '2026-12', alloc: { '1': 3000, '2': 1000, '3': 1000, '4': 2000 } });
   render(<FinanceApp services={{ ctx }} />);
   expect(screen.getByText('Kỳ 2026-12 · 7/12 – 3/1 · Tuần 2/4')).toBeInTheDocument();
-  expect(within(jar('Lọ 1 Cần thiết')).getByText('2.950')).toBeInTheDocument();
+  expect(within(jar('Lọ 1 Cần thiết')).getByText(/^2\.950/)).toBeInTheDocument();
   expect(within(jar('Lọ 1 Cần thiết')).getByRole('meter')).toHaveAttribute(
     'aria-valuetext',
     'còn 2.950 / 3.000',
   );
-  expect(within(jar('Lọ 2 Tự do')).getByText('800')).toBeInTheDocument();
+  expect(within(jar('Lọ 2 Tự do')).getByText(/^800/)).toHaveTextContent('800 · còn 80%');
+  const warn = screen.getByText(/Lọ 3 Giáo dục đã hết hoặc âm/).closest('div')!;
+  expect(warn).toHaveTextContent('⚠ Lọ 3 Giáo dục đã hết hoặc âm');
+  expect(warn).not.toHaveTextContent('Lọ 1');
   expect(within(jar('Lọ 3 Giáo dục')).getByText('Âm')).toBeInTheDocument();
   expect(within(jar('Lọ 3 Giáo dục')).getByText('−200')).toBeInTheDocument();
   expect(screen.getByText('2.000')).toBeInTheDocument();
@@ -39,6 +42,9 @@ test('FIN-BAL-UI lọ, thanh còn lại, nhãn Âm, số dư tài khoản', asyn
   await user.type(screen.getByRole('textbox', { name: 'Số dư mới (nghìn đồng)' }), '1000');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
   expect(screen.getByRole('button', { name: 'Đặt số dư VCB' })).toHaveTextContent('1.000');
+  expect(screen.getByText(/^Đặt lúc .*\d{2}\/\d{2}\/\d{4}$/)).toBeInTheDocument();
+  const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  expect(headings).toEqual(['Tài khoản', 'Lọ']);
   await user.click(screen.getByRole('button', { name: 'Đặt số dư VTM' }));
   await user.type(screen.getByRole('textbox', { name: 'Số dư mới (nghìn đồng)' }), 'abc');
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -52,4 +58,13 @@ test('FIN-BAL-UI kỳ chưa phân bổ, chưa chi thì không vẽ thanh', async
   expect(screen.queryAllByRole('meter')).toHaveLength(0);
   expect(within(jar('Lọ 1 Cần thiết')).getByText('0')).toBeInTheDocument();
   expect(screen.queryByText('Âm')).toBeNull();
+});
+
+test('FIN-BAL-UI lọ dưới 20% có cảnh báo "chỉ còn"', async () => {
+  const ctx = await finCtx();
+  await addEntry(ctx, { kind: 'spend', cat: 'TD', amount: 900, date: '2026-12-09' });
+  await savePeriod(ctx, { id: '2026-12', alloc: { '2': 1000 } });
+  render(<FinanceApp services={{ ctx }} />);
+  expect(screen.getByText('⚠ Lọ 2 Tự do chỉ còn 10%')).toBeInTheDocument();
+  expect(within(jar('Lọ 2 Tự do')).getByText('Sắp hết')).toBeInTheDocument();
 });
