@@ -47,7 +47,7 @@ function SyncIndicator({ runner }: { runner: PlanServices['runner'] }) {
 }
 
 /** Ảnh nền cố định phía sau, phủ màu nền hiện tại để chữ dễ đọc. */
-function WallpaperLayer({ wallpaper }: { wallpaper: PlanServices['wallpaper'] }) {
+export function WallpaperLayer({ wallpaper }: { wallpaper: PlanServices['wallpaper'] }) {
   const { image, dim } = wallpaper.state.value;
   if (!image) return null;
   return (

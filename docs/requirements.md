@@ -5,7 +5,7 @@
 | Phiên bản tài liệu | 1.5 (20/12/2026) |
 | Ngày | 20/12/2026 |
 | Phạm vi lần này | Yêu cầu chung của ứng dụng + phân hệ **Kế hoạch** |
-| Ngoài phạm vi lần này | Phân hệ **Chi tiêu** (sẽ có đặc tả riêng; tạm thời giữ nguyên như hiện có) |
+| Ngoài phạm vi lần này | Phân hệ **Chi tiêu**: đặc tả riêng `docs/superpowers/specs/2026-12-23-chi-tieu-design.md` (giữ cách tính của app cũ; đang làm theo đợt) |
 | Người duyệt | Chủ sở hữu ứng dụng (người dùng duy nhất) |
 | Trạng thái | Đã duyệt. Mọi thay đổi sau đó ghi ở mục 11 |
 

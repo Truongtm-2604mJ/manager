@@ -2462,3 +2462,159 @@ a.rationale strong {
   background: transparent;
   border: 0;
 }
+
+/* ---------- Chi tiêu ---------- */
+.finance h1 {
+  margin: 8px 0 12px;
+}
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.cat-grid button[aria-pressed='true'] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.amount-vnd {
+  color: var(--muted);
+}
+.field-error {
+  color: var(--danger);
+}
+.recent-list li + li {
+  border-top: 1px solid var(--border);
+}
+.recent-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.recent-name {
+  font-weight: 600;
+}
+.recent-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.recent-amount.in {
+  color: var(--ok, var(--accent));
+}
+.recent-meta {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.undo-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.jars li + li {
+  border-top: 1px solid var(--border);
+}
+.jar {
+  padding: 8px 0;
+}
+.jar-head,
+.acct-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.acct-row {
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.jar-head.saving {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.jar-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.jar-bar {
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: var(--border);
+  border-radius: 4px;
+}
+.jar-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.jar-low .jar-bar span {
+  background: var(--warn, #c77700);
+}
+.jar-tag {
+  font-size: 13px;
+  font-weight: 600;
+}
+.jar-low .jar-tag {
+  color: var(--warn, #c77700);
+}
+.jar-negative .jar-tag,
+.jar-negative .jar-value {
+  color: var(--danger);
+}
+.note-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.note-chips button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 14px;
+  border-radius: 999px;
+}
+.note-chips button[aria-pressed='true'] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.acct-field .muted {
+  margin: -4px 0 0;
+  font-size: 13px;
+}
+.jar-warn {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--warn, #c77700);
+  border-radius: 10px;
+}
+.jar-warn p {
+  margin: 0;
+}
+.jar-pct {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.acct-since {
+  margin: -4px 0 8px;
+  font-size: 13px;
+}
