@@ -1,7 +1,7 @@
 // Kỳ Chi tiêu: bắt đầu Thứ Hai gần ngày 5, kéo tới ngày trước kỳ sau. Chép đúng `ct02/finance/engine.js`.
 import { AppError } from '../../core/errors';
 import { addDays, diffDays, isYmd, type Ymd } from '../../core/util/date';
-import { monday5, monthForStart, monthKey, nextMonth, prevMonth } from '../model/dates';
+import { dow0, monday5, monthForStart, monthKey, nextMonth, prevMonth } from '../model/dates';
 import { NOTE_MAX } from '../model/schema';
 import { emptyJars, type Jars, type Period } from '../model/types';
 import type { FinCtx } from './context';
@@ -119,4 +119,58 @@ export async function ensurePeriods(ctx: FinCtx, today: Ymd): Promise<number> {
     list = periodList(ctx);
   }
   return made;
+}
+
+/** Đặt phân bổ Lọ 1..4 cho tháng `YYYY-MM` (thiếu kỳ thì tạo). Chỉ đổi các lọ có trong `alloc`. */
+export async function allocate(
+  ctx: FinCtx,
+  month: string,
+  alloc: Partial<Record<'1' | '2' | '3' | '4', number>>,
+): Promise<Period> {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m || +m[2] < 1 || +m[2] > 12) fail('bad_period', month);
+  const keys = Object.keys(alloc) as ('1' | '2' | '3' | '4')[];
+  if (!keys.length) fail('no_jar');
+  for (const k of keys) {
+    const v = alloc[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) fail('bad_amount', `${k}`);
+  }
+  if (!ctx.store.get<Period>('periods', month)) {
+    const start = monday5(+m![1], +m![2]);
+    await savePeriod(ctx, { id: month, start, weeks: autoWeeks(start), auto: true });
+  }
+  return savePeriod(ctx, { id: month, alloc, auto: false });
+}
+
+/**
+ * Tạo kỳ bằng tay: bắt đầu Thứ Hai, 1–5 tuần. `carry[k] === false` thì Lọ k không nối số dư kỳ trước
+ * (số dư đầu = 0). Kỳ tự tạo trùng ngày bắt đầu nhường chỗ.
+ */
+export async function createPeriod(
+  ctx: FinCtx,
+  p: {
+    start: Ymd;
+    weeks: number;
+    year: number;
+    month: number;
+    carry?: Partial<Record<'1' | '2' | '3' | '5', boolean>>;
+  },
+): Promise<Period> {
+  if (!isYmd(p.start) || dow0(p.start) !== 0) fail('not_monday', p.start);
+  if (!Number.isInteger(p.weeks) || p.weeks < 1 || p.weeks > 5) fail('bad_weeks', `${p.weeks}`);
+  if (!Number.isInteger(p.year) || !Number.isInteger(p.month) || p.month < 1 || p.month > 12) {
+    fail('bad_period', `${p.year}-${p.month}`);
+  }
+  const id = monthKey(p.year, p.month);
+  const old = ctx.store.get<Period>('periods', id);
+  if (old && !old.auto) fail('period_exists', id);
+  const open: Partial<Jars> = {};
+  for (const k of ['1', '2', '3', '5'] as const) open[k] = p.carry?.[k] === false ? 0 : null;
+  const yielding = periods(ctx).filter((x) => x.auto && x.id !== id && x.start === p.start);
+  if (yielding.length) {
+    await ctx.store.batch((tx) => {
+      for (const x of yielding) tx.remove('periods', x.id);
+    });
+  }
+  return savePeriod(ctx, { id, start: p.start, weeks: p.weeks, open, auto: false });
 }
