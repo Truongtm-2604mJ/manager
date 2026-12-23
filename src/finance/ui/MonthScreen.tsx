@@ -204,7 +204,7 @@ function Salary() {
     if (n == null) return;
     try {
       await addSalary(ctx, month, n, label);
-      setAmount('');
+      setAmount((cur) => (cur === amount ? '' : cur));
       setMsg({ text: t('finance.month.salSaved'), ok: true });
     } catch (e) {
       setMsg({ text: finErrorText(e), ok: false });

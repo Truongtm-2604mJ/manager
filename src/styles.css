@@ -2748,7 +2748,10 @@ a.rationale strong {
 }
 rect.s-green,
 rect.s-red,
-rect.s-blue {
+rect.s-blue,
+circle.s-green,
+circle.s-red,
+circle.s-blue {
   fill: var(--c);
 }
 polyline.s-green,

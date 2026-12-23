@@ -40,7 +40,7 @@ export function XYChart({
   const ih = H - PAD.t - PAD.b;
   const y = (v: number): number => PAD.t + ((max - v) / span) * ih;
   const slot = iw / labels.length;
-  const bw = bars.length ? Math.max(2, (slot * 0.75) / bars.length) : 0;
+  const bw = bars.length ? Math.max(2, Math.min(28, (slot * 0.75) / bars.length)) : 0;
   const cx = (i: number): number => PAD.l + slot * (i + 0.5);
   const step = Math.max(1, Math.ceil(labels.length / 8));
   return (
@@ -74,7 +74,16 @@ export function XYChart({
             .map((v, i) => (v == null ? null : `${cx(i)},${y(v)}`))
             .filter(Boolean)
             .join(' ');
-          return <polyline key={s.name} class={`line s-${s.tone}`} points={pts} />;
+          return (
+            <g key={s.name} class={`s-${s.tone}`}>
+              <polyline class={`line s-${s.tone}`} points={pts} />
+              {s.vals.map((v, i) =>
+                v == null ? null : (
+                  <circle key={i} class={`dot s-${s.tone}`} cx={cx(i)} cy={y(v)} r={3} />
+                ),
+              )}
+            </g>
+          );
         })}
         {labels.map((l, i) =>
           i % step === 0 || i === labels.length - 1 ? (

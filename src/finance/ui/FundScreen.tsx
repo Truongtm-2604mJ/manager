@@ -97,8 +97,8 @@ export function FundScreen() {
     if (n == null) return;
     try {
       await addFundRow(ctx, fund.id, { kind, amount: n, date, note });
-      setAmount('');
-      setNote('');
+      setAmount((cur) => (cur === amount ? '' : cur));
+      setNote((cur) => (cur === note ? '' : cur));
       setMsg({ text: t('finance.funds.saved'), ok: true });
     } catch (e) {
       setMsg({ text: finErrorText(e), ok: false });

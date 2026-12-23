@@ -60,8 +60,8 @@ export function EntryScreen() {
           acct,
         });
       }
-      setAmount('');
-      setNote('');
+      setAmount((cur) => (cur === amount ? '' : cur));
+      setNote((cur) => (cur === note ? '' : cur));
       setMsg({ text: t('finance.entry.saved'), ok: true });
     } catch (e) {
       setMsg({ text: finErrorText(e), ok: false });
