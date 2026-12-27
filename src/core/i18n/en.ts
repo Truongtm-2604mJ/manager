@@ -809,9 +809,7 @@ export const en: Messages = {
     spend: {
       title: 'Spending this period',
       head: 'Spent (thousand VND) · {id}',
-      vs: 'Spent (thousand VND) · {id}, compared with {prev}',
       total: 'Total spent',
-      over: 'Orange bar: spent more than the whole previous period. This period may not be over.',
     },
     month: {
       title: 'New month',

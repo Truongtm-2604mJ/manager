@@ -217,49 +217,34 @@ function AccountRow({ a }: { a: AccountValue }) {
   );
 }
 
-/** Chi theo mục của kỳ hiện tại so với kỳ trước (như thẻ tổng quan cũ). Thanh cam: chi nhiều hơn cả kỳ trước. */
+/** Chi theo mục của kỳ hiện tại; muốn xem kỳ khác thì sang tab Thống kê. */
 function SpendCard({ today }: { today: string }) {
   const ctx = useFin();
   const s = periodStats(ctx, today);
   if (!s) return null;
-  const rows = [...s.cats].filter((c) => c.now || c.prev).sort((a, b) => b.now - a.now);
-  const max = Math.max(
-    1,
-    ...rows.map((c) => Math.abs(c.now)),
-    ...rows.map((c) => Math.abs(c.prev ?? 0)),
-  );
+  const rows = [...s.cats].filter((c) => c.now).sort((a, b) => b.now - a.now);
+  const max = Math.max(1, ...rows.map((c) => Math.abs(c.now)));
   return (
     <section class="card">
       <h2>{t('finance.spend.title')}</h2>
-      <p class="muted">
-        {s.prev
-          ? t('finance.spend.vs', { id: s.row.p.id, prev: s.prev.p.id })
-          : t('finance.spend.head', { id: s.row.p.id })}
-      </p>
+      <p class="muted">{t('finance.spend.head', { id: s.row.p.id })}</p>
       <ul class="plain hbars">
-        {rows.map((c) => {
-          const over = c.prev != null && c.prev > 0 && c.now > c.prev;
-          return (
-            <li key={c.name} class={over ? 'over' : undefined}>
-              <div class="hbar-head">
-                <span>{c.name}</span>
-                <span class="num">{fmtK(c.now)}</span>
-              </div>
-              <div class="hbar">
-                <span
-                  class={over ? 's-orange' : 's-blue'}
-                  style={{ width: `${(Math.max(0, c.now) / max) * 100}%` }}
-                />
-              </div>
-            </li>
-          );
-        })}
+        {rows.map((c) => (
+          <li key={c.name}>
+            <div class="hbar-head">
+              <span>{c.name}</span>
+              <span class="num">{fmtK(c.now)}</span>
+            </div>
+            <div class="hbar">
+              <span class="s-blue" style={{ width: `${(Math.max(0, c.now) / max) * 100}%` }} />
+            </div>
+          </li>
+        ))}
       </ul>
       <div class="stat-row total">
         <span>{t('finance.spend.total')}</span>
         <span class="num">{fmtK(s.row.chi)}</span>
       </div>
-      <p class="muted small">{t('finance.spend.over')}</p>
     </section>
   );
 }

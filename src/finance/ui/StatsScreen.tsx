@@ -55,7 +55,7 @@ export function StatsScreen() {
       </>
     );
   }
-  const { row, prev } = s;
+  const { row } = s;
   const kpis: [string, number][] = [
     [t('finance.stats.kpi.total'), row.chi],
     [t('finance.stats.kpi.avg'), s.avgPerDay],
@@ -121,10 +121,11 @@ export function StatsScreen() {
         <h2>{t('finance.stats.chartCat')}</h2>
         <HBars
           rows={[...s.cats]
+            .filter((c) => c.now)
             .sort((a, b) => b.now - a.now)
-            .map((c) => ({ label: c.name, a: c.now, b: c.prev }))}
+            .map((c) => ({ label: c.name, a: c.now, b: null }))}
           aName={t('finance.stats.now')}
-          bName={prev ? t('finance.stats.prev') : null}
+          bName={null}
         />
       </section>
       <section class="card">

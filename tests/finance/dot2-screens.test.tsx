@@ -45,16 +45,18 @@ test('FIN-STAT-UI chưa có kỳ thì báo, không lỗi', async () => {
   expect(screen.getByText('Chưa có kỳ nào.')).toBeInTheDocument();
 });
 
-test('FIN-STAT-UI Số dư có thẻ Chi kỳ này, thanh cam khi vượt kỳ trước', async () => {
+test('FIN-STAT-UI Số dư có thẻ Chi kỳ này, chỉ kỳ hiện tại, không so kỳ trước', async () => {
   navigate('/finance/balance');
   render(<FinanceApp services={{ ctx: await seeded() }} />);
   const card = screen.getByRole('heading', { name: 'Chi kỳ này' }).closest('section')!;
-  expect(card).toHaveTextContent('Chi (nghìn đồng) · 2026-12, so với 2026-11');
+  expect(card).toHaveTextContent('Chi (nghìn đồng) · 2026-12');
+  expect(card).not.toHaveTextContent('so với');
   const nha = within(card).getByText('Nhà').closest('li')!;
-  expect(nha).toHaveClass('over');
-  expect(nha).not.toHaveTextContent('trước');
+  expect(nha).not.toHaveClass('over');
+  expect(nha).toHaveTextContent('400');
+  expect(within(card).queryByText('Cầu lông')).toBeNull();
   expect(card).toHaveTextContent('Tổng chi445');
-  expect(card).not.toHaveTextContent('(trước');
+  expect(card).not.toHaveTextContent('trước');
 });
 
 test('FIN-MONTH-UI tạo kỳ, nhập lương, chia lọ với Lọ 5 còn lại', async () => {

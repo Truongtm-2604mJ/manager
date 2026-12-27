@@ -805,9 +805,7 @@ export const vi = {
     spend: {
       title: 'Chi kỳ này',
       head: 'Chi (nghìn đồng) · {id}',
-      vs: 'Chi (nghìn đồng) · {id}, so với {prev}',
       total: 'Tổng chi',
-      over: 'Thanh cam: mục đã chi nhiều hơn cả kỳ trước. Kỳ này có thể chưa hết.',
     },
     month: {
       title: 'Đầu tháng',
