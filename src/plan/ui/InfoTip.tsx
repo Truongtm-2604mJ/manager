@@ -25,6 +25,7 @@ export function InfoTip({ title, text }: { title: string; text: string }) {
     const onKey = (e: KeyboardEvent): void => {
       if (openStack[openStack.length - 1] !== me) return;
       if (e.key === 'Escape') {
+        e.preventDefault();
         e.stopPropagation();
         closeRef.current();
       } else if (e.key === 'Tab') {

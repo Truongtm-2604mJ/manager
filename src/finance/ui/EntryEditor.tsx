@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../core/i18n/i18n';
+import { useEscape } from '../../core/ui/back';
 import { INCOME, type Acct } from '../model/schema';
 import { removeEntry, updateEntry, updateTransfer, type RecentRow } from '../service/entries';
 import { finErrorText } from './errors';
@@ -27,6 +28,7 @@ export function EntryEditor({
   onDeleted: (ids: string[]) => void;
 }) {
   const ctx = useFin();
+  useEscape(onClose);
   const e = row.kind === 'entry' ? row.entry : null;
   const tr = row.kind === 'transfer' ? row : null;
   const [amount, setAmount] = useState(

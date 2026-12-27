@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { t, tryT } from '../../core/i18n/i18n';
+import { useEscape } from '../../core/ui/back';
 import type { Ymd } from '../../core/util/date';
 import type { Hm } from '../../core/util/time';
 import type { DayTask, Percent, WeekTask } from '../model/types';
@@ -18,6 +19,7 @@ export function dayTaskName(task: DayTask, weekTask: WeekTask | undefined): stri
 
 /** Chi tiết một việc ngày, hiện như tấm phủ trong trang (không phải route). */
 export function TaskSheet({ id, onClose }: { id: string; onClose(): void }) {
+  useEscape(onClose);
   const { ctx } = usePlan();
   const task = ctx.store.get<DayTask>('dayTasks', id);
   const [comment, setComment] = useState<string | null>(null);
