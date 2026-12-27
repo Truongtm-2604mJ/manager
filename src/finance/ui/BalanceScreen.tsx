@@ -283,14 +283,18 @@ export function BalanceScreen() {
             <h2>{t('finance.balance.jars')}</h2>
             <JarWarnings jars={b.jars} />
             <ul class="plain jars">
-              {b.jars.map((j) => (
-                <JarRow key={j.k} jar={j} />
-              ))}
+              {b.jars.map((j) => [
+                j.k === 5 ? (
+                  <li key="4" class="jar">
+                    <div class="jar-head">
+                      <span class="jar-name">{t('finance.balance.saving')}</span>
+                      <span class="jar-value">{fmtK(b.lo4)}</span>
+                    </div>
+                  </li>
+                ) : null,
+                <JarRow key={j.k} jar={j} />,
+              ])}
             </ul>
-            <div class="jar-head saving">
-              <span class="jar-name">{t('finance.balance.saving')}</span>
-              <span class="jar-value">{fmtK(b.lo4)}</span>
-            </div>
           </section>
         </>
       ) : (

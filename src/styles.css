@@ -2544,11 +2544,6 @@ a.rationale strong {
   border: 0;
   border-radius: 0;
 }
-.jar-head.saving {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-}
 .jar-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
