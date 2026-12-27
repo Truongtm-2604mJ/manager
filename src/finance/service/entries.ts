@@ -2,15 +2,27 @@
 import { AppError } from '../../core/errors';
 import { isYmd, nowIso, todayYmd, type Ymd } from '../../core/util/date';
 import { newId } from '../../core/util/id';
-import { CATS, INCOME, NOTE_MAX, TRANSFER, defAcct, isAcct, r3, type Acct } from '../model/schema';
+import {
+  ADJUST,
+  CATS,
+  INCOME,
+  NOTE_MAX,
+  TRANSFER,
+  defAcct,
+  isAcct,
+  r3,
+  type Acct,
+} from '../model/schema';
 import type { Entry } from '../model/types';
+import { accountValues } from './accounts';
 import type { FinCtx } from './context';
 import { ensurePeriods } from './periods';
 
 const fail = (code: string, msg?: string): never => {
   throw new AppError(`finance.${code}`, msg);
 };
-const SPEND: readonly string[] = CATS;
+// Chênh lệch chỉ tạo từ Đối chiếu, nhưng sửa được như một khoản chi.
+const SPEND: readonly string[] = [...CATS, ADJUST];
 const cleanNote = (s: string | undefined): string =>
   String(s ?? '')
     .trim()
@@ -239,4 +251,32 @@ export async function addSalary(
     note: l,
     acct: 'VTM',
   });
+}
+
+export const RECONCILE_NOTE = 'Đối chiếu số dư';
+
+/**
+ * Đối chiếu: số dư thật `real` của tài khoản đã đặt số gốc → ghi khoản Chênh lệch = thật − app tính,
+ * vào hôm nay. Chênh 0 thì không ghi, trả `null`.
+ */
+export async function reconcile(ctx: FinCtx, acct: string, real: number): Promise<Entry | null> {
+  if (!isAcct(acct)) fail('bad_acct', acct);
+  if (typeof real !== 'number' || !Number.isFinite(real)) fail('bad_balance', String(real));
+  const cur = accountValues(ctx).find((a) => a.id === acct);
+  if (!cur || cur.value == null) fail('acct_not_set', acct);
+  const diff = r3(real - cur!.value!);
+  if (diff === 0) return null;
+  const date = today(ctx);
+  const rec = await ctx.store.put<Entry>('entries', {
+    id: newId('k'),
+    date,
+    cat: ADJUST,
+    amount: diff,
+    note: RECONCILE_NOTE,
+    acct: acct as Acct,
+    src: 'app',
+    at: nowIso(ctx.now()),
+  });
+  await ensurePeriods(ctx, date);
+  return rec;
 }

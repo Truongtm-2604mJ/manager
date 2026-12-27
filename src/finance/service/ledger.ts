@@ -1,7 +1,7 @@
 // Sổ lọ theo kỳ: thu, chi theo mục, số dư từng lọ (đầu kỳ + phân bổ − đã chi). Chép đúng `ledger` cũ.
 import { diffDays, type Ymd } from '../../core/util/date';
 import { INCOME, JARMAP, JARS, JAR_KEYS, r3, type JarKey } from '../model/schema';
-import type { Entry, JarId } from '../model/types';
+import type { Entry, FundRow, JarId } from '../model/types';
 import { accountValues, type AccountValue } from './accounts';
 import type { FinCtx } from './context';
 import { periodList, type PeriodView } from './periods';
@@ -16,7 +16,11 @@ export const OV_CATS = [
   'Cầu lông',
   'TD',
   'GD',
+  'Mua sắm',
+  'Giải trí',
+  'Hiếu hỉ',
   'Linh tinh',
+  'Chênh lệch',
 ] as const;
 
 export type JarNums = Record<JarKey, number>;
@@ -31,6 +35,8 @@ export interface LedgerRow {
   open: JarNums;
   alloc: JarNums;
   close: JarNums;
+  /** Dòng quỹ gắn lọ trong kỳ: + rút về lọ, − lấy từ lọ gửi vào quỹ. */
+  fund: JarNums;
   days: number;
 }
 
@@ -44,6 +50,7 @@ export function ledger(ctx: FinCtx): LedgerRow[] {
     .sort((a, b) =>
       a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.at < b.at ? -1 : a.at > b.at ? 1 : 0,
     );
+  const fundRows = ctx.store.all<FundRow>('fundRows').filter((r) => r.jar != null);
   const out: LedgerRow[] = [];
   let prevClose: JarNums | null = null;
   for (const p of list) {
@@ -77,7 +84,13 @@ export function ledger(ctx: FinCtx): LedgerRow[] {
     const a5 = p.alloc['5'];
     alloc[5] =
       a5 != null ? a5 : anySet && thu ? r3(thu - alloc[1] - alloc[2] - alloc[3] - alloc[4]) : 0;
-    for (const k of JAR_KEYS) close[k] = r3(open[k] + alloc[k] - spent[k]);
+    const fund = zeros();
+    for (const r of fundRows) {
+      if (r.date < p.start || r.date > p.end || !JAR_KEYS.includes(r.jar as JarKey)) continue;
+      const k = r.jar as JarKey;
+      fund[k] = r3(fund[k] - r.amount);
+    }
+    for (const k of JAR_KEYS) close[k] = r3(open[k] + alloc[k] - spent[k] + fund[k]);
     const chi = r3(OV_CATS.reduce((s, c) => s + spentCat[c], 0));
     out.push({
       p,
@@ -89,6 +102,7 @@ export function ledger(ctx: FinCtx): LedgerRow[] {
       open,
       alloc,
       close,
+      fund,
       days: diffDays(p.start, p.end) + 1,
     });
     prevClose = close;

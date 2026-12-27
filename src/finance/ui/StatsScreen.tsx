@@ -3,6 +3,7 @@ import { t } from '../../core/i18n/i18n';
 import { todayYmd } from '../../core/util/date';
 import { fmtDM } from '../model/dates';
 import { JARS } from '../model/schema';
+import { fundFlow } from '../service/funds';
 import { periodStats, trend, type CatStat } from '../service/stats';
 import { CalendarCard } from './CalendarCard';
 import { HBars, XYChart } from './Charts';
@@ -63,6 +64,7 @@ export function StatsScreen() {
   ];
   const spentCats = s.cats.filter((c) => c.items.length).sort((a, b) => b.now - a.now);
   const anyAlloc = s.jars.some((j) => j.alloc !== 0);
+  const flow = fundFlow(ctx, row.p.start, row.p.end);
   const tr = trend(ctx, today, 12);
   const all = trend(ctx, today, 0);
   let ct = 0;
@@ -89,6 +91,11 @@ export function StatsScreen() {
             </div>
           ))}
         </div>
+        {flow.in || flow.out ? (
+          <p class="muted small fund-flow">
+            {t('finance.stats.fundFlow', { in: fmtK(flow.in), out: fmtK(flow.out) })}
+          </p>
+        ) : null}
       </section>
       <CalendarCard start={row.p.start} end={row.p.end} today={today} />
       <section class="card">

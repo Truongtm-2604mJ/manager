@@ -82,6 +82,13 @@ const FUND_ROWS: TableDef = {
     { header: 'Ngày', field: 'date', type: 'date', required: true },
     NOTE,
     { header: 'Số tiền (+ vào, − ra)', field: 'amount', type: 'number', required: true },
+    {
+      header: 'Tài khoản',
+      field: 'acct',
+      type: 'enum',
+      values: ACCOUNTS.map((a) => ({ value: a, label: a })),
+    },
+    { header: 'Lọ', field: 'jar', type: 'int', min: 1, max: 5 },
     AT('Ghi lúc'),
   ],
   sort: (a, b) => String(a.date).localeCompare(String(b.date)),

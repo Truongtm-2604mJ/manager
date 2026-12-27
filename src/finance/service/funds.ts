@@ -2,7 +2,7 @@
 import { AppError } from '../../core/errors';
 import { isYmd, nowIso, todayYmd, type Ymd } from '../../core/util/date';
 import { newId } from '../../core/util/id';
-import { NOTE_MAX, r3 } from '../model/schema';
+import { JAR_KEYS, NOTE_MAX, isAcct, r3, type Acct, type JarKey } from '../model/schema';
 import type { Fund, FundRow } from '../model/types';
 import type { FinCtx } from './context';
 
@@ -68,13 +68,22 @@ export async function createFund(ctx: FinCtx, name: string, initial?: number): P
 export async function addFundRow(
   ctx: FinCtx,
   fundId: string,
-  r: { kind: 'in' | 'out'; amount: number; date: Ymd; note?: string },
+  r: {
+    kind: 'in' | 'out';
+    amount: number;
+    date: Ymd;
+    note?: string;
+    acct?: Acct | null;
+    jar?: JarKey | null;
+  },
 ): Promise<FundRow> {
   if (!ctx.store.get<Fund>('funds', fundId)) fail('not_found', fundId);
   if (!(typeof r.amount === 'number' && Number.isFinite(r.amount) && r.amount > 0)) {
     fail('bad_amount');
   }
   if (!isYmd(r.date)) fail('bad_date', r.date);
+  if (r.acct != null && !isAcct(r.acct)) fail('bad_acct', String(r.acct));
+  if (r.jar != null && !JAR_KEYS.includes(r.jar)) fail('bad_jar', String(r.jar));
   const amount = r3(r.amount);
   return ctx.store.put<FundRow>('fundRows', {
     id: newId('qg'),
@@ -85,7 +94,43 @@ export async function addFundRow(
       .slice(0, NOTE_MAX),
     amount: r.kind === 'in' ? amount : -amount,
     at: nowIso(ctx.now()),
+    acct: r.acct ?? null,
+    jar: r.jar ?? null,
   });
+}
+
+/** Tài khoản và lọ của dòng cùng loại (vào/ra) ghi gần nhất trong quỹ: làm mặc định cho form. */
+export function fundLinks(
+  ctx: FinCtx,
+  fundId: string,
+  kind: 'in' | 'out',
+): { acct: Acct | null; jar: JarKey | null } {
+  const last = ctx.store
+    .all<FundRow>('fundRows')
+    .filter(
+      (r) =>
+        r.fundId === fundId &&
+        r.note !== INITIAL_NOTE &&
+        (kind === 'in' ? r.amount > 0 : r.amount < 0),
+    )
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))[0];
+  const jar = last?.jar;
+  return {
+    acct: last?.acct && isAcct(last.acct) ? last.acct : null,
+    jar: jar != null && JAR_KEYS.includes(jar as JarKey) ? (jar as JarKey) : null,
+  };
+}
+
+/** Tổng vào quỹ và rút từ quỹ (cả hai dương) có ngày trong [start, end]; bỏ dòng số dư ban đầu. */
+export function fundFlow(ctx: FinCtx, start: Ymd, end: Ymd): { in: number; out: number } {
+  let inn = 0;
+  let out = 0;
+  for (const r of ctx.store.all<FundRow>('fundRows')) {
+    if (r.date < start || r.date > end || r.note === INITIAL_NOTE) continue;
+    if (r.amount > 0) inn += r.amount;
+    else out -= r.amount;
+  }
+  return { in: r3(inn), out: r3(out) };
 }
 
 /** Các dòng của quỹ, mới nhất trước, kèm số dư sau dòng đó. */

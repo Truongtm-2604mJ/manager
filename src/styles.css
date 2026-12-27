@@ -2972,3 +2972,7 @@ polyline.s-blue {
 .entry-status {
   margin: 0 0 8px;
 }
+.acct-diff {
+  margin: 4px 0;
+  font-weight: 600;
+}

@@ -32,7 +32,7 @@ describe('FIN-SAMPLE dữ liệu mẫu Chi tiêu', () => {
     const st = periodStats(ctx, '2026-12-23', '2026-11')!;
     expect(st.row.thu).toBe(18000);
     expect(st.row.chi).toBeGreaterThan(1000);
-    expect(funds(ctx).map((f) => f.name)).toEqual(['Du lịch', 'Quỹ lớp']);
+    expect(funds(ctx).map((f) => f.name)).toEqual(['Bố mẹ giữ', 'Cho vay', 'Du lịch']);
   });
 
   it('FIN-SAMPLE xóa sạch mẫu, giữ khoản thật ghi thêm; đã có dữ liệu thật thì không nạp', async () => {

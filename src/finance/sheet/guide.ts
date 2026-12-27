@@ -15,6 +15,7 @@ export function financeGuideRows(): Cell[][] {
     [],
     ['Các trang'],
     ['Nhật ký', `Số tiền âm là chi, dương là thu. Mục: ${ALL_CATS.join(', ')}.`],
+    ['', 'Chênh lệch: khoản bù khi đối chiếu số dư với ngân hàng (tính là chi, Lọ 5).'],
     [
       '',
       `Tài khoản: ${ACCOUNTS.join(' hoặc ')}; để trống thì theo mục (TD, GD vào VCB, còn lại VTM).`,
@@ -26,6 +27,10 @@ export function financeGuideRows(): Cell[][] {
     ['Tài khoản', 'Chỉ hai dòng VTM, VCB. Đổi Số dư gốc thì mốc Đặt lúc là lúc sửa.'],
     ['Quỹ', 'Tên quỹ không trùng nhau.'],
     ['Giao dịch quỹ', 'Quỹ: chọn tên ở trang Quỹ. Số tiền dương là vào, âm là ra.'],
+    [
+      '',
+      'Tài khoản, Lọ (không bắt buộc): vào quỹ thì trừ tài khoản và lọ đó, rút ra thì cộng. Không tính là thu hay chi.',
+    ],
     ['Kỳ', 'Chỉ để xem: app ghi lại mỗi lần đồng bộ.'],
   ];
 }

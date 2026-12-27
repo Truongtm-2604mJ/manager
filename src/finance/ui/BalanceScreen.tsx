@@ -4,6 +4,7 @@ import { todayYmd } from '../../core/util/date';
 import { fmtDM } from '../model/dates';
 import type { Acct } from '../model/schema';
 import { accountValues, setAccount, type AccountValue } from '../service/accounts';
+import { reconcile } from '../service/entries';
 import { balances, type JarBalance } from '../service/ledger';
 import { ensurePeriods } from '../service/periods';
 import { periodStats } from '../service/stats';
@@ -94,7 +95,24 @@ function AccountRow({ a }: { a: AccountValue }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const label = t('finance.balance.set', { acct: a.id });
+  const real = parseSigned(text);
+  const diff = a.value != null && real != null ? Math.round((real - a.value) * 1000) / 1000 : null;
+  const doReconcile = async (): Promise<void> => {
+    if (real == null) {
+      setErr(t('errors.finance.bad_balance'));
+      return;
+    }
+    try {
+      const e = await reconcile(ctx, a.id, real);
+      setEditing(false);
+      setErr(null);
+      setDone(e ? t('finance.balance.reconciled', { v: fmtK(e.amount) }) : null);
+    } catch (e) {
+      setErr(finErrorText(e));
+    }
+  };
   const save = async (): Promise<void> => {
     const v = parseSigned(text);
     if (v == null) {
@@ -118,6 +136,7 @@ function AccountRow({ a }: { a: AccountValue }) {
         aria-expanded={editing}
         onClick={() => {
           setText(a.value != null ? String(a.value).replace('.', ',') : '');
+          setDone(null);
           setEditing(!editing);
         }}
       >
@@ -129,11 +148,20 @@ function AccountRow({ a }: { a: AccountValue }) {
       {a.since ? (
         <p class="muted acct-since">{t('finance.balance.since', { at: fmtAt(a.since) })}</p>
       ) : null}
+      {done ? (
+        <p class="muted" role="status">
+          {done}
+        </p>
+      ) : null}
       {editing ? (
         <div class="acct-edit">
-          <p class="muted">{t('finance.balance.setHelp')}</p>
+          <p class="muted">
+            {t(a.set ? 'finance.balance.reconcileHelp' : 'finance.balance.setHelp')}
+          </p>
           <label class="field">
-            <span class="field-label">{t('finance.balance.newValue')}</span>
+            <span class="field-label">
+              {t(a.set ? 'finance.balance.real' : 'finance.balance.newValue')}
+            </span>
             <input
               inputMode="decimal"
               value={text}
@@ -145,13 +173,43 @@ function AccountRow({ a }: { a: AccountValue }) {
               {err}
             </p>
           ) : null}
+          {a.set && diff != null ? (
+            <p class="acct-diff" role="status">
+              {diff === 0
+                ? t('finance.balance.noDiff')
+                : t('finance.balance.diff', { v: `${diff > 0 ? '+' : ''}${fmtK(diff)}` })}
+            </p>
+          ) : null}
+          {a.set ? (
+            <div class="field-row">
+              <button type="button" onClick={() => setEditing(false)}>
+                {t('finance.balance.cancel')}
+              </button>
+              <button
+                type="button"
+                class="primary"
+                disabled={!diff}
+                onClick={() => void doReconcile()}
+              >
+                {t('finance.balance.reconcile')}
+              </button>
+            </div>
+          ) : null}
           <div class="field-row">
-            <button type="button" onClick={() => setEditing(false)}>
-              {t('finance.balance.cancel')}
-            </button>
-            <button type="button" class="primary" onClick={() => void save()}>
-              {t('finance.balance.save')}
-            </button>
+            {a.set ? (
+              <button type="button" class="link" onClick={() => void save()}>
+                {t('finance.balance.resetBase')}
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={() => setEditing(false)}>
+                  {t('finance.balance.cancel')}
+                </button>
+                <button type="button" class="primary" onClick={() => void save()}>
+                  {t('finance.balance.save')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       ) : null}
@@ -164,7 +222,7 @@ function SpendCard({ today }: { today: string }) {
   const ctx = useFin();
   const s = periodStats(ctx, today);
   if (!s) return null;
-  const rows = [...s.cats].sort((a, b) => b.now - a.now);
+  const rows = [...s.cats].filter((c) => c.now || c.prev).sort((a, b) => b.now - a.now);
   const max = Math.max(
     1,
     ...rows.map((c) => Math.abs(c.now)),

@@ -3,11 +3,12 @@ import { t } from '../../core/i18n/i18n';
 import { Seg } from '../../core/ui/Seg';
 import { todayYmd } from '../../core/util/date';
 import { fmtDM } from '../model/dates';
-import { INPUT_NOTE_MAX } from '../model/schema';
+import { ACCOUNTS, INPUT_NOTE_MAX, JARS, type Acct, type JarKey } from '../model/schema';
 import {
   FUND_NAME_MAX,
   addFundRow,
   createFund,
+  fundLinks,
   fundRows,
   funds,
   removeFundRow,
@@ -88,6 +89,15 @@ export function FundScreen() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const fund = list.find((f) => f.id === sel) ?? list[0] ?? null;
+  const [acct, setAcct] = useState<Acct | null>(null);
+  const [jar, setJar] = useState<JarKey | null>(null);
+  const fundId = fund?.id;
+  useEffect(() => {
+    if (!fundId) return;
+    const d = fundLinks(ctx, fundId, kind);
+    setAcct(d.acct);
+    setJar(d.jar);
+  }, [ctx, fundId, kind]);
 
   const save = async (): Promise<void> => {
     if (!fund) return;
@@ -96,7 +106,7 @@ export function FundScreen() {
     setAmountErr(n == null ? t('errors.finance.bad_amount') : null);
     if (n == null) return;
     try {
-      await addFundRow(ctx, fund.id, { kind, amount: n, date, note });
+      await addFundRow(ctx, fund.id, { kind, amount: n, date, note, acct, jar });
       setAmount((cur) => (cur === amount ? '' : cur));
       setNote((cur) => (cur === note ? '' : cur));
       setMsg({ text: t('finance.funds.saved'), ok: true });
@@ -169,6 +179,37 @@ export function FundScreen() {
               onChange={setKind}
             />
             <AmountField value={amount} onInput={setAmount} error={amountErr} />
+            <Seg<Acct | 'none'>
+              label={t('finance.funds.acct')}
+              value={acct ?? 'none'}
+              options={[
+                { value: 'none', label: t('finance.funds.acctNone') },
+                ...ACCOUNTS.map((a) => ({ value: a, label: a })),
+              ]}
+              onChange={(v) => setAcct(v === 'none' ? null : v)}
+            />
+            <label class="field">
+              <span class="field-label">{t('finance.funds.jar')}</span>
+              <select
+                value={jar ?? ''}
+                onChange={(e) => {
+                  const v = e.currentTarget.value;
+                  setJar(v ? (Number(v) as JarKey) : null);
+                }}
+              >
+                <option value="">{t('finance.funds.jarNone')}</option>
+                {JARS.map((j) => (
+                  <option key={j.k} value={j.k}>
+                    {t('finance.funds.jarOpt', { k: j.k, name: j.name })}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {acct || jar ? (
+              <p class="muted small">
+                {t(kind === 'in' ? 'finance.funds.jarIn' : 'finance.funds.jarOut')}
+              </p>
+            ) : null}
             <label class="field">
               <span class="field-label">{t('finance.entry.note')}</span>
               <input
@@ -219,7 +260,13 @@ export function FundScreen() {
                       {fmtK(row.amount)}
                     </span>
                     <span class="recent-meta muted">
-                      {t('finance.funds.after', { v: fmtK(balance) })}
+                      {[
+                        row.acct ?? '',
+                        row.jar ? t('finance.funds.jarShort', { k: row.jar }) : '',
+                        t('finance.funds.after', { v: fmtK(balance) }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                     <button
                       type="button"

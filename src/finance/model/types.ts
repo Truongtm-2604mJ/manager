@@ -40,8 +40,13 @@ export interface FundRow extends BaseRecord {
   fundId: string;
   date: string;
   note: string;
+  /** + vào quỹ, − rút ra. */
   amount: number;
   at: string;
+  /** Tài khoản trả hoặc nhận tiền: vào quỹ thì trừ, rút ra thì cộng (theo lúc ghi). */
+  acct?: Acct | null;
+  /** Lọ lấy hoặc nhận tiền: vào quỹ thì trừ, rút ra thì cộng (theo ngày, vào kỳ chứa ngày). */
+  jar?: number | null;
 }
 
 export const emptyJars = (): Jars => ({ '1': null, '2': null, '3': null, '4': null, '5': null });

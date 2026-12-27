@@ -105,7 +105,7 @@ test('FIN-MONTH-UI chia lương, thống kê và quỹ trên trình duyệt', as
   await page.getByRole('button', { name: 'Thêm quỹ' }).click();
   await page.getByRole('textbox', { name: 'Tên quỹ mới' }).fill('Quỹ lớp');
   await page.getByRole('button', { name: 'Tạo quỹ' }).click();
-  await page.getByRole('radio', { name: 'Cộng (+)' }).click();
+  await page.getByRole('radio', { name: 'Gửi vào (+)' }).click();
   await page.getByRole('textbox', { name: 'Số tiền (nghìn đồng)' }).fill('200');
   await page.getByRole('button', { name: 'Lưu vào quỹ' }).click();
   await expect(page.locator('.fund-balance')).toContainText('200');

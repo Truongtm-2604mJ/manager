@@ -9,11 +9,16 @@ export const CATS = [
   'Nhà',
   'TD',
   'GD',
+  'Mua sắm',
+  'Giải trí',
+  'Hiếu hỉ',
   'Linh tinh',
 ] as const;
 export const INCOME = 'Lương';
 export const TRANSFER = 'Chuyển khoản';
-export const ALL_CATS: readonly string[] = [...CATS, INCOME, TRANSFER];
+/** Khoản bù khi đối chiếu số dư: là chi (Lọ 5) nhưng không chọn được trong lưới mục. */
+export const ADJUST = 'Chênh lệch';
+export const ALL_CATS: readonly string[] = [...CATS, ADJUST, INCOME, TRANSFER];
 
 export const ACCOUNTS = ['VTM', 'VCB'] as const;
 export type Acct = (typeof ACCOUNTS)[number];
@@ -40,7 +45,11 @@ export const JARMAP: Readonly<Record<string, JarKey>> = {
   GD: 3,
   Nước: 5,
   'Cầu lông': 5,
+  'Mua sắm': 5,
+  'Giải trí': 5,
+  'Hiếu hỉ': 5,
   'Linh tinh': 5,
+  [ADJUST]: 5,
 };
 
 /** Kho và Sheet nhận tới 200 ký tự; ô nhập trong app cắt ở 80, như app cũ. */
@@ -54,7 +63,10 @@ export const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 export const NOTE_CHIPS: Readonly<Record<string, readonly string[]>> = {
   Nhà: ['Nhà', 'Mạng', 'Quỹ', 'xăng', 'Giặt quần áo', 'Điện quê'],
   TD: ['Bố mẹ', 'Mẹ'],
-  'Linh tinh': ['Điện thoại', 'Quần áo', 'Xem phim'],
+  'Mua sắm': ['Quần áo', 'Giày', 'Đồ gia dụng', 'Đồ điện tử'],
+  'Giải trí': ['Ăn ngoài', 'Cà phê', 'Xem phim', 'Hát'],
+  'Hiếu hỉ': ['Cưới', 'Sinh nhật', 'Quà', 'Lì xì'],
+  'Linh tinh': ['Điện thoại', 'Đi lại', 'Sức khỏe'],
 };
 /** Mục cần ghi chú → khóa lời nhắc `finance.entry.noteHint.*`. */
 export const NOTE_HINT: Readonly<Record<string, 'home' | 'gift' | 'misc'>> = {

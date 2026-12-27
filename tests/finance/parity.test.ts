@@ -16,6 +16,8 @@ import type { FinCtx } from '../../src/finance/service/context';
 import { FINANCE_STORES, openFinanceStore } from '../../src/finance/store';
 import fixture from './fixtures/v1-ledger.json';
 
+const NEW_CATS = ['Mua sắm', 'Giải trí', 'Hiếu hỉ', 'Chênh lệch'];
+
 type Op = { at: string; op: string; args: Record<string, unknown> };
 const num = (v: unknown): number => Number(v);
 
@@ -82,7 +84,10 @@ it('FIN-PARITY kỳ, lọ và số dư tài khoản khớp app cũ', async () =>
     auto: r.p.auto,
     thu: r.thu,
     chi: r.chi,
-    spentCat: r.spentCat,
+    // Mục mới của bản 2 (Mua sắm, Giải trí, Hiếu hỉ, Chênh lệch) không có ở app cũ: chỉ so khi khác 0.
+    spentCat: Object.fromEntries(
+      Object.entries(r.spentCat).filter(([c, v]) => v !== 0 || !NEW_CATS.includes(c)),
+    ),
     open: r.open,
     alloc: r.alloc,
     close: r.close,

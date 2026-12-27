@@ -4,7 +4,7 @@ import { AppError } from '../../core/errors';
 import type { BaseRecord } from '../../core/storage/types';
 import { addDays, todayYmd, weekday } from '../../core/util/date';
 import { monday5, monthKey, prevMonth } from '../model/dates';
-import { INCOME, TRANSFER, defAcct, r3 } from '../model/schema';
+import { INCOME, TRANSFER, defAcct, r3, type Acct, type JarKey } from '../model/schema';
 import {
   emptyJars,
   type Account,
@@ -110,8 +110,12 @@ export async function loadFinanceSample(ctx: FinCtx): Promise<string> {
     add(addDays(start, 12), 'Nhà', 200, 'xăng');
     add(addDays(start, 5), 'TD', pick(300, 800), 'Bố mẹ');
     add(addDays(start, 15), 'GD', pick(150, 400), 'Sách');
-    add(addDays(start, 18), 'Linh tinh', pick(100, 500), 'Quần áo');
-    if (i === 2) add(addDays(start, 19), 'Linh tinh', 120, 'hoàn tiền áo');
+    add(addDays(start, 18), 'Mua sắm', pick(100, 500), 'Quần áo');
+    add(addDays(start, 8), 'Giải trí', pick(100, 300), 'Xem phim');
+    add(addDays(start, 4), 'Linh tinh', pick(20, 60), 'Gửi xe');
+    if (i === 1) add(addDays(start, 13), 'Hiếu hỉ', 500, 'Cưới bạn');
+    if (i === 2) add(addDays(start, 19), 'Mua sắm', 120, 'hoàn tiền áo');
+    if (i === 1) add(addDays(start, 27), 'Chênh lệch', 150, 'Đối chiếu số dư');
   });
   // Số tiền chi lưu âm (dương là thu và khoản hoàn).
   for (const e of entries) if (e.cat !== INCOME && e.note !== 'hoàn tiền áo') e.amount = -e.amount;
@@ -144,26 +148,39 @@ export async function loadFinanceSample(ctx: FinCtx): Promise<string> {
 
   const since = `${periods[0].start}T00:00:00.000Z`;
   const funds: Fund[] = [
-    { id: 'demo-f1', name: 'Du lịch', note: 'Để dành đi chơi cuối năm' } as Fund,
-    { id: 'demo-f2', name: 'Quỹ lớp', note: '' } as Fund,
+    { id: 'demo-f1', name: 'Bố mẹ giữ', note: 'Tiết kiệm dài hạn' } as Fund,
+    { id: 'demo-f2', name: 'Cho vay', note: '' } as Fund,
+    { id: 'demo-f3', name: 'Du lịch', note: 'Để dành đi chơi cuối năm' } as Fund,
   ];
-  const rows: FundRow[] = [
-    ['demo-f1', periods[0].start, 'Số dư ban đầu', 1500],
-    ['demo-f1', addDays(periods[1].start, 3), 'Góp tháng', 1000],
-    ['demo-f1', addDays(periods[2].start, 10), 'Vé máy bay', -1800],
-    ['demo-f1', addDays(periods[3].start, 1), 'Góp tháng', 1000],
-    ['demo-f2', periods[1].start, 'Thu quỹ', 600],
-    ['demo-f2', addDays(periods[2].start, 6), 'Liên hoan', -350],
-  ]
-    .filter(([, d]) => (d as string) <= today)
-    .map(([fundId, date, note, amount], i) => ({
+  // [quỹ, ngày, ghi chú, số tiền, tài khoản, lọ]
+  const plan: [string, string, string, number, Acct | null, JarKey | null][] = [
+    ['demo-f1', periods[0].start, 'Số dư ban đầu', 60000, null, null],
+    ...periods.map((p): [string, string, string, number, Acct | null, JarKey | null] => [
+      'demo-f1',
+      addDays(p.start, 1),
+      'Gửi về',
+      4000,
+      'VTM',
+      4,
+    ]),
+    ['demo-f1', addDays(periods[2].start, 9), 'Rút ra sửa xe', -1500, 'VTM', 5],
+    ['demo-f2', addDays(periods[1].start, 6), 'Bạn A vay', 1000, 'VTM', null],
+    ['demo-f2', addDays(periods[2].start, 4), 'Bạn A trả', -600, 'VTM', null],
+    ['demo-f3', periods[0].start, 'Số dư ban đầu', 1500, null, null],
+    ['demo-f3', addDays(periods[1].start, 3), 'Góp tháng', 1000, 'VTM', 5],
+  ];
+  const rows = plan
+    .filter(([, d]) => d <= today)
+    .map(([fundId, date, note, amount, acct, jar], i) => ({
       id: `demo-fr${i + 1}`,
       fundId,
       date,
       note,
       amount,
-      at: `${date as string}T08:00:00.000Z`,
-    })) as FundRow[];
+      acct,
+      jar,
+      at: `${date}T08:00:00.000Z`,
+    }));
 
   await ctx.store.batch((tx) => {
     // Kỳ app tự tạo trùng tháng với kỳ mẫu thì kỳ mẫu thay chỗ.
