@@ -4,6 +4,7 @@ import { todayYmd } from '../../core/util/date';
 import { fmtDM } from '../model/dates';
 import { JARS } from '../model/schema';
 import { periodStats, trend, type CatStat } from '../service/stats';
+import { CalendarCard } from './CalendarCard';
 import { HBars, XYChart } from './Charts';
 import { useFin } from './finance-context';
 import { fmtK } from './money';
@@ -89,6 +90,7 @@ export function StatsScreen() {
           ))}
         </div>
       </section>
+      <CalendarCard start={row.p.start} end={row.p.end} today={today} />
       <section class="card">
         <h2>
           {t('finance.stats.detail')}{' '}

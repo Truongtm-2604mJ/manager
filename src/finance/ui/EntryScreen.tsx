@@ -10,7 +10,9 @@ import {
   restoreEntries,
   type RecentRow,
 } from '../service/entries';
+import { StatusText, entryDate } from './CalendarCard';
 import { EntryEditor } from './EntryEditor';
+import { entryStatus } from '../service/calendar';
 import { finErrorText } from './errors';
 import { AcctSeg, AmountField, CatGrid, DirSeg, NoteField, dirAccts, type Dir } from './fields';
 import { useFin } from './finance-context';
@@ -28,7 +30,11 @@ export function EntryScreen() {
   const [acct, setAcct] = useState<Acct>('VTM');
   const [acctAuto, setAcctAuto] = useState(true);
   const [dir, setDir] = useState<Dir>('VTM>VCB');
-  const [date, setDate] = useState(() => todayYmd(ctx.now()));
+  const [date, setDate] = useState(() => {
+    const d = entryDate.value;
+    entryDate.value = null;
+    return d ?? todayYmd(ctx.now());
+  });
   const [note, setNote] = useState('');
   const [amountErr, setAmountErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -82,6 +88,9 @@ export function EntryScreen() {
     <>
       <h1 class="sr-only">{t('finance.entry.title')}</h1>
       <section class="card entry-form">
+        <p class="entry-status">
+          <StatusText s={entryStatus(ctx, todayYmd(ctx.now()))} list />
+        </p>
         <Seg<Kind>
           label={t('finance.entry.kindNav')}
           value={kind}

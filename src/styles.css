@@ -2849,3 +2849,126 @@ polyline.s-blue {
 .fin-gear {
   margin-left: auto;
 }
+
+/* Lịch chi (Thống kê) và dòng "Đã nhập đến" (Nhập). */
+.cal-status {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.cal-status b {
+  color: var(--fg);
+}
+.cal-miss {
+  color: var(--warn);
+  font-weight: 600;
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin-top: 8px;
+}
+.cal-w {
+  font-size: 0.6875rem;
+  text-align: center;
+  color: var(--muted);
+}
+.cal-d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 0;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+}
+.cal-d i {
+  font-style: normal;
+  font-size: 0.6875rem;
+  opacity: 0.8;
+}
+.cal-d b {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.cal-d.miss {
+  color: var(--warn);
+  background: none;
+  border: 1px dashed var(--warn);
+}
+.cal-d.today {
+  background: none;
+  border-color: var(--accent);
+}
+.cal-d.future {
+  opacity: 0.35;
+  background: none;
+}
+.cal-d[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.cal-legend {
+  margin: 6px 0 0;
+  font-size: 0.6875rem;
+}
+.cal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.cal-chip {
+  min-height: 32px;
+  padding: 2px 10px;
+  color: var(--fg);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+.cal-chip[aria-pressed='true'] {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.day-open {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.day-h,
+.day-grp,
+.day-row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.day-grp {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.day-row {
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  padding: 4px 0 4px 10px;
+  color: var(--fg);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.entry-status {
+  margin: 0 0 8px;
+}
