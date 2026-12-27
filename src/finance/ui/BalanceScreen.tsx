@@ -228,7 +228,6 @@ function SpendCard({ today }: { today: string }) {
     ...rows.map((c) => Math.abs(c.now)),
     ...rows.map((c) => Math.abs(c.prev ?? 0)),
   );
-  const prevTotal = s.prev ? s.prev.chi : null;
   return (
     <section class="card">
       <h2>{t('finance.spend.title')}</h2>
@@ -243,12 +242,7 @@ function SpendCard({ today }: { today: string }) {
           return (
             <li key={c.name} class={over ? 'over' : undefined}>
               <div class="hbar-head">
-                <span>
-                  {c.name}
-                  {c.prev != null ? (
-                    <span class="muted"> · {t('finance.spend.prev', { v: fmtK(c.prev) })}</span>
-                  ) : null}
-                </span>
+                <span>{c.name}</span>
                 <span class="num">{fmtK(c.now)}</span>
               </div>
               <div class="hbar">
@@ -263,12 +257,7 @@ function SpendCard({ today }: { today: string }) {
       </ul>
       <div class="stat-row total">
         <span>{t('finance.spend.total')}</span>
-        <span class="num">
-          {fmtK(s.row.chi)}
-          {prevTotal != null ? (
-            <span class="muted"> ({t('finance.spend.prev', { v: fmtK(prevTotal) })})</span>
-          ) : null}
-        </span>
+        <span class="num">{fmtK(s.row.chi)}</span>
       </div>
       <p class="muted small">{t('finance.spend.over')}</p>
     </section>

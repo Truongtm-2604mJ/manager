@@ -52,8 +52,9 @@ test('FIN-STAT-UI Số dư có thẻ Chi kỳ này, thanh cam khi vượt kỳ t
   expect(card).toHaveTextContent('Chi (nghìn đồng) · 2026-12, so với 2026-11');
   const nha = within(card).getByText('Nhà').closest('li')!;
   expect(nha).toHaveClass('over');
-  expect(nha).toHaveTextContent('trước 300');
-  expect(card).toHaveTextContent('Tổng chi445 (trước 300)');
+  expect(nha).not.toHaveTextContent('trước');
+  expect(card).toHaveTextContent('Tổng chi445');
+  expect(card).not.toHaveTextContent('(trước');
 });
 
 test('FIN-MONTH-UI tạo kỳ, nhập lương, chia lọ với Lọ 5 còn lại', async () => {

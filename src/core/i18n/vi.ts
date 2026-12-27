@@ -806,7 +806,6 @@ export const vi = {
       title: 'Chi kỳ này',
       head: 'Chi (nghìn đồng) · {id}',
       vs: 'Chi (nghìn đồng) · {id}, so với {prev}',
-      prev: 'trước {v}',
       total: 'Tổng chi',
       over: 'Thanh cam: mục đã chi nhiều hơn cả kỳ trước. Kỳ này có thể chưa hết.',
     },
